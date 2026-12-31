@@ -1,0 +1,17 @@
+[
+  {"unit":"u1","plant":"u1-a-cell-wires-no-widget.js","test":"SystemTest_macroSpreadsheetSliderCell","words":"B1 tracks A1 exported value"},
+  {"unit":"u1","plant":"u1-a-dying-target-keeps-the-wires-into-it.js","test":"scripts/graph-liveness-headless.js","rig":true,"words":"1. target death prunes the living producer wire record (sever-at-death)"},
+  {"unit":"u1","plant":"u1-a-fire-derives-no-edge.js","test":"SystemTest_macroSlidersControlTextWidget","words":"the right font slider changed the RIGHT text's size"},
+  {"unit":"u1","plant":"u1-a-fire-tells-the-engine-nothing.js","test":"SystemTest_scriptWirePinByItsLabel","words":"the slider's value reaches the pin"},
+  {"unit":"u1","plant":"u1-a-joining-widget-is-not-asked-for-its-tracking-edges.js","test":"scripts/serialization-roundtrip-headless.js","rig":true,"words":"spreadsheet.roundtrip.scrollBarsFollow"},
+  {"unit":"u1","plant":"u1-a-tracking-wire-declares-no-edge-back.js","test":"SystemTest_macroSliderPromotedToFollowAScrollPanel","words":"no screenshots like this one: SystemTest_macroSliderPromotedToFollowAScrollPanel_image_1"},
+  {"unit":"u1","plant":"u1-a-widget-lists-no-flow-edge.js","test":"SystemTest_macroBindTwoSlidersAndUnbind","words":"no screenshots like this one: SystemTest_macroBindTwoSlidersAndUnbind_image_4"},
+  {"unit":"u1","plant":"u1-a-wire-just-made-is-told-nothing.js","test":"SystemTest_macroTextMenuOffersOneConnectionBlock","words":"wiring pushed the string's text into the sink"},
+  {"unit":"u1","plant":"u1-a-wiring-adds-no-menu-row.js","test":"SystemTest_macroTextMenuOffersOneConnectionBlock","words":"UNCAUGHT ERROR during test"},
+  {"unit":"u1","plant":"u1-every-widget-answers-a-wiring.js","test":"SystemTest_scriptWirePinByItsLabel","words":"a rectangle, which produces no value, answers none"},
+  {"unit":"u1","plant":"u1-no-widget-answers-a-wiring.js","test":"SystemTest_scriptWirePinByItsLabel","words":"ResetWorld threw: TypeError: Cannot read properties of undefined (reading 'trackTarget')"},
+  {"unit":"u2","plant":"u2-a-switch-names-no-kind.js","test":"SystemTest_macroASwitchDrivesWhatItIsWiredTo","words":"a switch answers its wiring"},
+  {"unit":"u2","plant":"u2-a-switch-only-marks-itself-stale.js","test":"SystemTest_macroASwitchDrivesWhatItIsWiredTo","words":"the copy told the text its value down the wire that came with it"},
+  {"unit":"u2","plant":"u2-a-switch-tells-nothing-of-its-button.js","test":"SystemTest_macroASwitchDrivesWhatItIsWiredTo","words":"and the text reads the switch's value"},
+  {"unit":"u2","plant":"u2-a-switchs-menu-gains-no-connection-rows.js","test":"SystemTest_macroASwitchDrivesWhatItIsWiredTo","words":"UNCAUGHT ERROR during test"}
+]

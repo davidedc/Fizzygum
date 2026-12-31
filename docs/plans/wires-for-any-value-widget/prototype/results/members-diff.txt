@@ -1,0 +1,20 @@
+The member names reachable from an instance (own and inherited), on the build before the plan and on the build of U2.
+Taken by prototype/probes/members.js (WIRES_BUILD names the build), 2026-12-30.
+
+StringWdgt: superclass ControllerWdgt -> Widget; names 758 -> 723
+   gone  (36): _addTargetConnectionMenuEntries _addWire _addWireMenuEntries _bindableTargets _canBindTo _canTrackWire _ensureTrackingEdges _fireConnection _isTwoWayWire _popUpTargetPropertyMenu _pruneWiresOntoDestroyedTargets _trackingWire _wireFor bindTo bindToOnePickedFromMenu canBind declareWireTo disconnectWire isWireFiringPerEvent isWireTracking isWiredTo isWiredToActionOf openBindSelector openConnectionGestureMenu openTargetPropertySelector openTargetSelector openWireMenu reactToTargetConnection setTargetAndActionWithOnesPickedFromMenu toggleFiresPerEventOfWire toggleTrackingOfWire trackTarget unwireFrom updateTarget wirePinTo wireTo
+   joined (1): wiring
+SliderWdgt: superclass ControllerWdgt -> Widget; names 612 -> 577
+   gone  (37): _addTargetConnectionMenuEntries _addWire _addWireMenuEntries _bindableTargets _canBindTo _canReflectPin _canTrackWire _ensureTrackingEdges _fireConnection _isTwoWayWire _popUpTargetPropertyMenu _pruneWiresOntoDestroyedTargets _trackingWire _wireFor bindTo bindToOnePickedFromMenu canBind declareWireTo disconnectWire isWireFiringPerEvent isWireTracking isWiredTo isWiredToActionOf openBindSelector openConnectionGestureMenu openTargetPropertySelector openTargetSelector openWireMenu reactToTargetConnection setTargetAndActionWithOnesPickedFromMenu toggleFiresPerEventOfWire toggleTrackingOfWire trackTarget unwireFrom updateTarget wirePinTo wireTo
+   joined (2): canReflectPin wiring
+RectangleWdgt: superclass Widget -> Widget; names 532 -> 532
+   gone  (2): _popUpTargetPropertyMenu openTargetPropertySelector
+   joined (2): wires wiring
+ToggleButtonWdgt: superclass SwitchButtonWdgt -> SwitchButtonWdgt; names 544 -> 544
+   gone  (2): _popUpTargetPropertyMenu openTargetPropertySelector
+   joined (2): wires wiring
+SimpleTextWdgt: superclass TextWdgt -> TextWdgt; names 808 -> 773
+   gone  (36): _addTargetConnectionMenuEntries _addWire _addWireMenuEntries _bindableTargets _canBindTo _canTrackWire _ensureTrackingEdges _fireConnection _isTwoWayWire _popUpTargetPropertyMenu _pruneWiresOntoDestroyedTargets _trackingWire _wireFor bindTo bindToOnePickedFromMenu canBind declareWireTo disconnectWire isWireFiringPerEvent isWireTracking isWiredTo isWiredToActionOf openBindSelector openConnectionGestureMenu openTargetPropertySelector openTargetSelector openWireMenu reactToTargetConnection setTargetAndActionWithOnesPickedFromMenu toggleFiresPerEventOfWire toggleTrackingOfWire trackTarget unwireFrom updateTarget wirePinTo wireTo
+   joined (1): wiring
+
+classes defined: before {'ControllerWdgt': True, 'Wiring': False} ; after {'ControllerWdgt': False, 'Wiring': True}

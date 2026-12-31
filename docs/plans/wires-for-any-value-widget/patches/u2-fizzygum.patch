@@ -1,0 +1,79 @@
+diff --git a/docs/architecture/widget-authoring-guidelines.md b/docs/architecture/widget-authoring-guidelines.md
+index b079d4dc..ce01fcd5 100644
+--- a/docs/architecture/widget-authoring-guidelines.md
++++ b/docs/architecture/widget-authoring-guidelines.md
+@@ -928,7 +928,8 @@ filter and its tooltip cannot describe different things; a class that declares o
+ the `Wiring` of its wires, and one that declares none answers nothing), say `@wiring().fire()` where
+ your value is written, and append the shared connect block with `@wiring().addMenuEntriesTo menu`
+ after your own rows: it closes the menu, once. No base class is involved: a widget drives because it
+-has a value. A subclass that adds rows puts them before the block, through a rows method its
++has a value (`SwitchButtonWdgt`, a plain `Widget`, drives the index of the button it shows, and those
++three things are all it does for it). A subclass that adds rows puts them before the block, through a rows method its
+ parent calls ahead of it (`StringWdgt._addTextMenuEntries`, which `TextWdgt` extends), and never calls
+ the block again — a second call shows every wire twice. Your wires are a LIST
+ (`@wires`, one `WireSpec` each), so you drive as many things as you are connected to. Pick the
+diff --git a/src/SwitchButtonWdgt.coffee b/src/SwitchButtonWdgt.coffee
+index d085df89..c58bd3bc 100644
+--- a/src/SwitchButtonWdgt.coffee
++++ b/src/SwitchButtonWdgt.coffee
+@@ -38,6 +38,11 @@ class SwitchButtonWdgt extends Widget
+   ]
+   principalPinLabel: "shown button"
+ 
++  # ...and that value DRIVES what I am wired to: a number, the index of the button showing. Saying the kind is
++  # what makes me answer my wiring (Widget.wiring), so my menu offers "Connect" and a sheet's cell that hosts
++  # me wires me to itself (CellWdgt.wireValueWidget): a formula that reads the cell follows a press.
++  producesPinKind: "numerical"
++
+   # opts.showsAStateHeldElsewhere (default false) — see the field.
+   constructor: (@buttons, opts = {}) ->
+ 
+@@ -112,8 +117,8 @@ class SwitchButtonWdgt extends Widget
+   # The reactive-CONNECTOR entrypoint (check-layering [P]; the setFontSize/_setFontSizeConnector
+   # pattern): the dataflow engine delivers wired "setToggleState" deliveries HERE, JOINING the
+   # drain's enclosing settle instead of opening a nested one (which the public wrapper's
+-  # _settleLayoutsAfter would reject mid-window). No cycle guard: the core's announce is
+-  # markStale, which the engine echo-suppresses for the node it is applying into; downstream
++  # _settleLayoutsAfter would reject mid-window). No cycle guard: the core's fire marks me stale,
++  # which the engine echo-suppresses for the node it is applying into; downstream
+   # delivery belongs to the drain's own ordered walk.
+   _setToggleStateConnector: (whichOne) ->
+     @_settleLayoutsAfterOrJoinEnclosingPass => @_setToggleStateNoSettle whichOne
+@@ -132,10 +137,9 @@ class SwitchButtonWdgt extends Widget
+     if @buttonShown != whichOne
+       @buttonShown = whichOne
+       @_invalidateLayout()
+-      # markStale, not markNonValueChange: this pin IS my principal one, so what changed is my VALUE,
+-      # and the stronger verb wakes the re-readers too (DataflowEngine header: markStale fires EVERY
+-      # out-edge, the firesOnAnyChange ones included).
+-      world.dataflow.markStale @
++      # this pin IS my principal one, so what changed is my VALUE: the fire delivers it down my wires
++      # and wakes whoever re-reads me (Wiring.fire)
++      @wiring().fire()
+     whichOne
+ 
+   activated: (pos, arg2, arg3, arg4, arg5, arg6, arg7, arg8, arg9) ->
+@@ -156,3 +160,8 @@ class SwitchButtonWdgt extends Widget
+ 
+   _resetSwitchButton: ->
+     @_setToggleStateNoSettle 0
++
++  # my wires' rows close my menu (Wiring.addMenuEntriesTo)
++  addWidgetSpecificMenuEntries: (widgetOpeningThePopUp, menu) ->
++    super
++    @wiring().addMenuEntriesTo menu
+diff --git a/src/spreadsheet/CLAUDE.md b/src/spreadsheet/CLAUDE.md
+index 4661dbbc..8c32103b 100644
+--- a/src/spreadsheet/CLAUDE.md
++++ b/src/spreadsheet/CLAUDE.md
+@@ -227,8 +227,8 @@ the SAME cycle as the Enter event (deterministic, spec §10). `@` inside a formu
+   change.
+ - **Interactivity IN (spec §9.3 Scenario A).** The cell wires an interactive value-widget
+   (`wireValueWidget` → `widget.wiring()?.wireTo this, "cellInput"` — the two-operand wire verb, not the menu
+-  adapter): a
+-  drag fires `cellInput` → `SimpleSpreadsheetWdgt._markCellStaleFromHostedWidgetNoSettle` → `markStale` on the
++  adapter; any widget that answers a wiring, a slider and a switch button alike): a
++  drag or a press fires `cellInput` → `SimpleSpreadsheetWdgt._markCellStaleFromHostedWidgetNoSettle` → `markStale` on the
+   cell → the pooled drain recomputes the cell (retaining the widget) and its dependents in one cycle.
+   A presenter (branch 2) is "one-way glass" and is NOT wired. Drag-and-DROP of desktop widgets INTO
+   cells is OUT of Phase-4 scope (deferred).

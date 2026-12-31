@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Any widget with a value can drive a wire</title>
+<style>
+  body { font: 16px/1.5 -apple-system, "Helvetica Neue", Arial, sans-serif; color: #222; background: #f6f6f3; margin: 0; }
+  main { max-width: 1080px; margin: 0 auto; padding: 32px 24px 80px; }
+  h1 { font-size: 28px; margin: 0 0 8px; }
+  h2 { font-size: 21px; margin: 44px 0 8px; }
+  p { max-width: 70ch; }
+  .lead { color: #444; }
+  .pair { display: flex; gap: 28px; flex-wrap: wrap; align-items: flex-start; margin: 14px 0 6px; }
+  figure { margin: 0; }
+  figcaption { font-size: 14px; color: #555; margin-top: 6px; max-width: 46ch; }
+  .tag { display: inline-block; font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; padding: 2px 8px; border-radius: 4px; margin-bottom: 6px; }
+  .today { background: #e4e4df; color: #444; }
+  .proto { background: #dbe7ff; color: #1d3f91; }
+  img { display: block; border: 1px solid #cfcfc8; border-radius: 6px; background: #fff; }
+  .call { border-left: 4px solid #2f5fd0; background: #fff; padding: 12px 16px; margin: 16px 0; max-width: 72ch; border-radius: 0 6px 6px 0; }
+  .call b { color: #1d3f91; }
+  code { background: #ecece6; padding: 1px 5px; border-radius: 4px; font-size: 14px; }
+  .note { font-size: 14px; color: #555; }
+</style>
+</head>
+<body>
+<main>
+<h1>Any widget with a value can drive a wire</h1>
+<p class="lead">Survey item 13. Today six kinds of widget can drive another one through a wire (the slider, the text, the palette, the colour picker, the patch nodes and a fanout's pins), because they share one parent class. A switch button has a value too, and cannot. These pictures come from a prototype on today's build with no source change: the wire code is lent to the switch button while the page runs.</p>
+
+<h2>1. A switch button drives a text</h2>
+<p>A switch button and a text beside it. The switch was clicked once, so it shows its second face, "On".</p>
+<div class="pair">
+  <figure><span class="tag today">Today</span><img src="today-2-on.png" width="320" alt="Today: the switch reads On, the text still reads a question mark">
+    <figcaption>The switch cannot be wired. The text stays "?".</figcaption></figure>
+  <figure><span class="tag proto">Prototype</span><img src="proto-2-on.png" width="320" alt="Prototype: the switch reads On, the text reads 1">
+    <figcaption>Wired to the text, it delivers which face shows: 0 at first, 1 after the click.</figcaption></figure>
+</div>
+
+<h2>2. Its menu, in developer mode</h2>
+<p>A widget's own menu opens only in developer mode. The switch's menu would end with the rows a slider's menu ends with: "Connect", then one row per wire.</p>
+<div class="pair">
+  <figure><span class="tag today">Today</span><img src="today-3-menu.png" width="160" alt="Today's menu of a switch button, ending at Destroy">
+    <figcaption>Ends at "Destroy".</figcaption></figure>
+  <figure><span class="tag proto">Prototype</span><img src="proto-3-menu.png" width="160" alt="The prototype's menu, ending with Connect and a wire row">
+    <figcaption>Ends with "Connect" and the wire it holds, "Text · text".</figcaption></figure>
+</div>
+<p class="note">A window's own collapse switch is unaffected: a right-click on it opens the window's menu, today and in the prototype.</p>
+
+<h2>3. A switch button in a spreadsheet cell</h2>
+<p>The switch sits in cell A1. B1 holds <code>A1</code> and C1 holds <code>if A1 is 1 then "on" else "off"</code>. The switch was then clicked.</p>
+<div class="pair">
+  <figure><span class="tag today">Today</span><img src="cell-today-2-after.png" width="590" alt="Today: the switch reads On but B1 still shows 0 and C1 still shows off">
+    <figcaption>The switch reads "On", but B1 still shows 0 and C1 "off": the cells do not hear the click.</figcaption></figure>
+  <figure><span class="tag proto">Prototype</span><img src="cell-proto-2-after.png" width="590" alt="Prototype: B1 shows 1 and C1 shows on">
+    <figcaption>B1 shows 1 and C1 "on". This works in user mode too.</figcaption></figure>
+</div>
+
+<h2>Your call</h2>
+<div class="call"><b>1. The rule.</b> A widget drives because it has a value, not because of its parent class. I recommend yes.</div>
+<div class="call"><b>2. Who gains it now.</b> The switch button only. The text field waits (the text inside it already drives). A scroll position and a sheet have no single value, and a slider can already follow a scroll position. I recommend this scope.</div>
+<div class="call"><b>3. How a program says it.</b> Today <code>slider.wireTo(text, "setText")</code>. Proposed <code>slider.wiring().wireTo(text, "setText")</code>: the wire verbs live on one helper that a widget with a value answers, as a host's docks do, in place of about 35 more members on every widget. I recommend the helper.</div>
+</main>
+</body>
+</html>

@@ -1,0 +1,2 @@
+SystemTest_macroSheetScrollIndicators | speed normal   # fails the same way on the tree before this plan: "no sampled point of a FrameGripWdgt meets a press" (filed by U3)
+SystemTest_macroWrappingTextFieldResizesOK | speed normal   # does not finish within the single runner's wait at normal speed, on the tree before this plan too

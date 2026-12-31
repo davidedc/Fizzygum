@@ -1,0 +1,265 @@
+diff --git a/scripts/menu-click-sweep-headless.js b/scripts/menu-click-sweep-headless.js
+index 3c1d3f3531..00bc5ca005 100644
+--- a/scripts/menu-click-sweep-headless.js
++++ b/scripts/menu-click-sweep-headless.js
+@@ -893,6 +893,8 @@ const ROOT_MARK = '[menusweep-root] ';
+       'ColorPaletteWdgt', 'FolderWindowWdgt', ['StretchablePanelWdgt', undefined, holdARectangle], 'VerticalStackPanelWdgt',
+       'ColorPickerWdgt', 'StretchableWidgetContainerWdgt', 'VerticalStackViewportWdgt',
+       'CalculatingPatchNodeWdgt', 'HandleWdgt',
++      // a switch button, which drives the index of the button it shows: its own rows are its wiring's
++      ['SwitchButtonWdgt', () => [[new window.SimpleButtonWdgt({ face: 'off' }), new window.SimpleButtonWdgt({ face: 'on' })]]],
+       ['PointerWdgt', () => { const t = new window.RectangleWdgt(); world.add(t); return [t]; }],
+       ['ScriptShortcutWdgt',
+         () => { const t = new window.RectangleWdgt(); world.add(t); return [t, 'a script', undefined]; }],
+diff --git a/tests/SystemTest_macroASwitchDrivesWhatItIsWiredTo/SystemTest_macroASwitchDrivesWhatItIsWiredTo.js b/tests/SystemTest_macroASwitchDrivesWhatItIsWiredTo/SystemTest_macroASwitchDrivesWhatItIsWiredTo.js
+new file mode 100644
+index 0000000000..f52194134b
+--- /dev/null
++++ b/tests/SystemTest_macroASwitchDrivesWhatItIsWiredTo/SystemTest_macroASwitchDrivesWhatItIsWiredTo.js
+@@ -0,0 +1,24 @@
++// HIGH-LEVEL "macro" SystemTest (the new style). Its per-test semantics are the mandatory
++// `intent` / `scenario` / `assertions` / `provenance` string fields below; HOW macro tests
++// work in general is documented on AutomatorPlayer._startTheTestsMacro.
++var SystemTest_macroASwitchDrivesWhatItIsWiredTo;
++
++SystemTest_macroASwitchDrivesWhatItIsWiredTo = {
++    "timeRecorded": "2026-12-30T00:00:00.000Z",
++    "description": "Macro test: a switch button drives what it is wired to. Its menu ends with the connection block; a wire made there is told the switch's value at once, every press tells it again, a copy of the switch comes with a wire that works, and the wire's own row cuts it.",
++    "intent": "Verify that a widget drives others because it has a value, not because of its base class. SwitchButtonWdgt extends Widget and declares the kind of value it produces (producesPinKind: \"numerical\", the index of the button it shows), so it answers its wiring (Widget.wiring, a Wiring over its own wires) exactly as a slider, a text or a palette does: its menu ends with the connection block (Wiring.addMenuEntriesTo), the gesture wires it to another widget's pin, the new wire is offered the value at once (Wiring.wireTo), every change of the shown button fires the wiring (SwitchButtonWdgt._setToggleStateNoSettle -> Wiring.fire), a copied switch's wire delivers although the engine was told nothing of it (the fire derives the engine's edge from the wire list), and the wire's own row cuts it (Wiring.disconnectWire).",
++    "scenario": "A SimpleTextWdgt reading \"?\" and a two-button ToggleButtonWdgt (OFF / ON) over the text's right end, the switch added last so it stands above; the text's glyphs stand at its left, clear of the switch. (1) The switch answers its wiring and holds no wire. (2) Through the switch's own menu, opened at a quarter of its width: Connect -> Connect to -> the text -> its text pin (setControllerTargetToWidgetProperty_InputEvents_Macro). The text reads 0. Screenshot. (3) A press on the switch: it shows ON and the text reads 1. Screenshot. (4) The switch's menu is opened and read: one Connect row and one row standing for the text, the menu's last two rows, in that order. (5) The switch's menu -> Duplicate: the copy holds a wire of its own onto the same text, shows its first button and tells the text so (it reads 0 while the first switch shows ON); the copy is moved clear by call and pressed, and the text reads 1. (6) The first switch's wire row -> Disconnect (disconnectControllerWire_InputEvents_Macro); a further press moves that switch back to OFF and the text keeps reading 1. Everything the test made is destroyed.",
++    "assertions": "assertions: the switch answers a wiring; it holds 0 wires, then 1 after the gesture, onto setText; the text reads \"0\" at the connect and \"1\" after a press, the switch's state 0 then 1; its menu holds exactly one Connect row and one row standing for the text, and they are its last two rows; Duplicate makes one copy, which holds one wire that is no record of the first switch's, onto the same text, shows state 0 while the first switch shows 1, and has told the text \"0\"; a press on the copy shows state 1 and the text reads \"1\"; after Disconnect the first switch holds 0 wires and the copy 1, a press moves the first switch to state 0 and the text still reads \"1\". image_1: the text reads 0 and the switch at its right shows OFF. image_2: the text reads 1 and the switch shows ON.",
++    "provenance": "Written for the wires-for-any-value-widget plan (unification survey section 13), unit 2: the first widget that drives others without the base class the six earlier ones shared. Modelled on SystemTest_macroSliderDrivesAToggleButton (the same switch as a wire's TARGET) and SystemTest_macroTextMenuOffersOneConnectionBlock (the menu's last two rows read by meaning). Every act is a person's gesture through the toolkit's connect and disconnect verbs; the fixture is built by constructor, as those tests build theirs.",
++    "tags": [
++        "macro",
++        "dataflow",
++        "connection",
++        "Wiring",
++        "SwitchButtonWdgt",
++        "ToggleButtonWdgt",
++        "SimpleTextWdgt",
++        "menu"
++    ],
++    "testDuration": 30000
++};
+diff --git a/tests/SystemTest_macroASwitchDrivesWhatItIsWiredTo/SystemTest_macroASwitchDrivesWhatItIsWiredTo_automationCommands.js b/tests/SystemTest_macroASwitchDrivesWhatItIsWiredTo/SystemTest_macroASwitchDrivesWhatItIsWiredTo_automationCommands.js
+new file mode 100644
+index 0000000000..ab877d6199
+--- /dev/null
++++ b/tests/SystemTest_macroASwitchDrivesWhatItIsWiredTo/SystemTest_macroASwitchDrivesWhatItIsWiredTo_automationCommands.js
+@@ -0,0 +1,108 @@
++// A HIGH-LEVEL "macro" test: the test IS its macro, which the harness compiles and starts once the world is reset.
++// What THIS test does is the mandatory `intent`, `scenario`, `assertions` and `provenance` string fields on its
++// metadata file (SystemTest_macroASwitchDrivesWhatItIsWiredTo.js); HOW macro tests work in general is documented on
++// AutomatorPlayer._startTheTestsMacro.
++var SystemTest_macroASwitchDrivesWhatItIsWiredTo_automationCommands;
++
++SystemTest_macroASwitchDrivesWhatItIsWiredTo_automationCommands = {
++    "mainMacroSource":
++`theTest_InputEvents_Macro = ->
++  # A SWITCH HAS A VALUE, SO IT DRIVES. A switch button's value is the index of the button it shows ("shown
++  # button", its principal pin). It says what kind of value it produces (producesPinKind: "numerical"), so it
++  # answers its wiring as a slider does (Widget.wiring): its menu ends with the connection block, a wire made
++  # there is told the value at once, every press tells it again (SwitchButtonWdgt._setToggleStateNoSettle fires
++  # its wiring), and the wire's own row cuts it.
++  # FIXTURE: a text to read the value off, and a two-button switch over the text's right end ("Connect to"
++  # lists the widgets the switch overlaps): the text's glyphs stand at its left, clear of the switch. The switch
++  # is added last, so it stands above the text.
++  desktopAtStart = world.children.slice()
++  readout = new SimpleTextWdgt "?", fontSize: 28
++  readout.setWidth 160
++  readout.moveTo new Point 100, 160
++  world.add readout
++  theSwitch = new ToggleButtonWdgt (new SimpleButtonWdgt face: "OFF"), (new SimpleButtonWdgt face: "ON")
++  theSwitch.setExtent new Point 120, 60
++  theSwitch.moveTo new Point 240, 150
++  world.add theSwitch
++  yield "waitNoInputsOngoing"
++  wiresOf = (widget) -> (widget.wires ? []).length
++  @assertValuesEqual "a switch answers its wiring", true, theSwitch.wiring()?
++  @assertValuesEqual "an unwired switch holds no wire", 0, wiresOf theSwitch
++  @assertValuesEqual "the switch starts on its first button", 0, theSwitch.getToggleState()
++
++  # WIRE IT BY THE GESTURE, through the switch's own menu, opened at a quarter of its width (clear of the text):
++  # "Connect" -> "Connect to" -> the text -> its "text" pin.
++  setControllerTargetToWidgetProperty_InputEvents_Macro theSwitch, readout, "text", [0.25, 0.5]
++  @assertValuesEqual "the switch drives one wire", 1, wiresOf theSwitch
++  @assertValuesEqual "the wire is onto the text's setter", "setText", theSwitch.wires?[0]?.action
++  @assertValuesEqual "a wire just made is told the switch's value", "0", readout.text
++  @syntheticEventsMouseMove_InputEvents new Point 700, 600
++  yield "waitNoInputsOngoing"
++  yield "waitForScreenshotReady"
++  # image_1: the text reads 0 and the switch at its right shows OFF.
++  takeScreenshot_InputEvents_Macro "SystemTest_macroASwitchDrivesWhatItIsWiredTo_image_1"
++
++  # A PRESS shows the second button, and the text reads its index.
++  @moveToAndClickAtFractionOf_InputEvents theSwitch, [0.25, 0.5]
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "a press shows the second button", 1, theSwitch.getToggleState()
++  @assertValuesEqual "and the text reads the switch's value", "1", readout.text
++  @syntheticEventsMouseMove_InputEvents new Point 700, 600
++  yield "waitNoInputsOngoing"
++  yield "waitForScreenshotReady"
++  # image_2: the text reads 1 and the switch shows ON.
++  takeScreenshot_InputEvents_Macro "SystemTest_macroASwitchDrivesWhatItIsWiredTo_image_2"
++
++  # ITS MENU ENDS WITH THE CONNECTION BLOCK: one "Connect" row, then one row standing for the text.
++  openOwnMenuAtFractionOf_InputEvents_Macro theSwitch, [0.25, 0.5]
++  menu = @getMostRecentlyOpenedMenu()
++  rows = menu.testItems().filter (item) -> item instanceof MenuItemWdgt
++  @assertValuesEqual "the switch's menu: Connect rows", 1, (@getTextMenuItemsFromMenu menu, "Connect").length
++  @assertValuesEqual "the switch's menu: rows standing for the text", 1, (@rowsOfMenuStandingFor menu, readout).length
++  @assertValuesEqual "the switch's menu: next-to-last row", "Connect", rows[rows.length - 2]?.labelString
++  @assertValuesEqual "the switch's menu: last row stands for the text", true, (rows[rows.length - 1]?.representedWidget?() is readout)
++  @clickOnDesktopAt_InputEvents new Point 700, 600
++  yield "waitNoInputsOngoing"
++
++  # A COPY COMES WITH ITS WIRE. The person's "Duplicate" stands a copy of the switch on the desktop. A wire is its
++  # widget's own record, so the copy holds one of its own onto the same text, of which the engine's index has
++  # been told nothing. The copy joins the desktop showing its first button (a switch that shows no state held
++  # elsewhere starts there: SwitchButtonWdgt._reactToBeingAdded) and says so through its wiring, whose fire
++  # derives the engine's edge from the wire list (Wiring.fire): the text reads 0 while the first switch still
++  # shows ON. A funnel that only marked the switch stale would deliver nothing down a wire that came by copy.
++  openOwnMenuAtFractionOf_InputEvents_Macro theSwitch, [0.25, 0.5]
++  ownMenu = @getMostRecentlyOpenedMenu()
++  bringMenuRowIntoView_InputEvents_Macro (@getTextMenuItemFromMenu ownMenu, "Duplicate")
++  @moveToItemOfMenuAndClick_InputEvents ownMenu, "Duplicate"
++  yield "waitNoInputsOngoing"
++  copies = world.children.filter (each) -> each instanceof ToggleButtonWdgt and each isnt theSwitch
++  @assertValuesEqual "Duplicate made one copy of the switch", 1, copies.length
++  theCopy = copies[0]
++  @assertValuesEqual "the copy holds a wire of its own", 1, wiresOf theCopy
++  @assertValuesEqual "which is no record of the first switch's", true, theCopy.wires?[0] isnt theSwitch.wires?[0]
++  @assertValuesEqual "onto the same text", true, theCopy.wires?[0]?.target is readout
++  @assertValuesEqual "the copy shows its first button", 0, theCopy.getToggleState()
++  @assertValuesEqual "the first switch still shows its second", 1, theSwitch.getToggleState()
++  @assertValuesEqual "the copy told the text its value down the wire that came with it", "0", readout.text
++  # the copy moved clear of the first switch, by call, and pressed: the text follows the copy too
++  theCopy.moveTo new Point 240, 260
++  yield "waitNoInputsOngoing"
++  @moveToAndClickAtFractionOf_InputEvents theCopy, [0.25, 0.5]
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "a press on the copy shows its second button", 1, theCopy.getToggleState()
++  @assertValuesEqual "and the text reads the copy's value", "1", readout.text
++
++  # THE WIRE'S OWN ROW CUTS IT: a press then moves the first switch and leaves the text as it stood, while the
++  # copy's wire stands.
++  disconnectControllerWire_InputEvents_Macro theSwitch, readout, [0.25, 0.5]
++  @assertValuesEqual "the cut switch holds no wire", 0, wiresOf theSwitch
++  @assertValuesEqual "the copy's wire stands", 1, wiresOf theCopy
++  @moveToAndClickAtFractionOf_InputEvents theSwitch, [0.25, 0.5]
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "a press still moves the first switch", 0, theSwitch.getToggleState()
++  @assertValuesEqual "and the text no longer follows it", "1", readout.text
++
++  # put away what the test made
++  each.fullDestroy() for each in world.children.slice() when each not in desktopAtStart
++  yield "waitNoInputsOngoing"`
++};
+diff --git a/tests/SystemTest_macroASwitchInACellFeedsAFormula/SystemTest_macroASwitchInACellFeedsAFormula.js b/tests/SystemTest_macroASwitchInACellFeedsAFormula/SystemTest_macroASwitchInACellFeedsAFormula.js
+new file mode 100644
+index 0000000000..e5961394ac
+--- /dev/null
++++ b/tests/SystemTest_macroASwitchInACellFeedsAFormula/SystemTest_macroASwitchInACellFeedsAFormula.js
+@@ -0,0 +1,24 @@
++// HIGH-LEVEL "macro" SystemTest (the new style). Its per-test semantics are the mandatory
++// `intent` / `scenario` / `assertions` / `provenance` string fields below; HOW macro tests
++// work in general is documented on AutomatorPlayer._startTheTestsMacro.
++var SystemTest_macroASwitchInACellFeedsAFormula;
++
++SystemTest_macroASwitchInACellFeedsAFormula = {
++    "timeRecorded": "2026-12-30T00:00:00.000Z",
++    "description": "Macro test: a switch button standing in a spreadsheet cell is live. A press on it marks its cell stale, and the formulas that read the cell follow, as they follow a slider's drag.",
++    "intent": "Verify that a sheet's cell wires any widget that produces a value, by asking for the capability and no class (CellWdgt.wireValueWidget: widget.wiring()?.wireTo this, \"cellInput\"). A switch button produces a value, the index of the button it shows, so the cell that hosts one is its wire's target: a press fires the switch's wiring (SwitchButtonWdgt._setToggleStateNoSettle -> Wiring.fire), the wire delivers cellInput, the cell is marked stale and the drain recomputes it (keeping the same live switch) and every formula that reads it. A cell that hosts a widget with no value (a rectangle) is wired to nothing, since such a widget answers no wiring.",
++    "scenario": "From a freshly reset world, launch a spreadsheet. Commit A1 = a two-button ToggleButtonWdgt (Off / On), B1 = A1, C1 = if A1 is 1 then \"on\" else \"off\". The cell has wired the switch to itself; B1 reads 0 and C1 reads off. Screenshot. Press the switch in A1: it shows On, B1 reads 1 and C1 reads on, the cell still hosting the same switch. Screenshot. Press it again: Off, 0 and off. Everything the test made is destroyed.",
++    "assertions": "assertions: A1 hosts a ToggleButtonWdgt holding one wire; B1 is 0 and C1 is \"off\" before a press; after one press the switch's state is 1, the cell hosts the same switch, B1 is 1 and C1 is \"on\"; after a second press the state is 0, B1 is 0 and C1 is \"off\". image_1: A1 shows the switch on Off, B1 reads 0, C1 reads off. image_2: A1 shows the switch on On, B1 reads 1, C1 reads on.",
++    "provenance": "Written for the wires-for-any-value-widget plan (unification survey section 13), unit 2. Before it a cell wired only a widget of the one base class that held the wire verbs, so a switch in a cell showed its new button while the formulas reading its cell kept the old value. Modelled on SystemTest_macroSpreadsheetSliderCell: the same typed formulas, with a switch's press in place of a slider's drag.",
++    "tags": [
++        "macro",
++        "spreadsheet",
++        "SimpleSpreadsheetWdgt",
++        "dataflow",
++        "socket",
++        "Wiring",
++        "SwitchButtonWdgt",
++        "ToggleButtonWdgt"
++    ],
++    "testDuration": 30000
++};
+diff --git a/tests/SystemTest_macroASwitchInACellFeedsAFormula/SystemTest_macroASwitchInACellFeedsAFormula_automationCommands.js b/tests/SystemTest_macroASwitchInACellFeedsAFormula/SystemTest_macroASwitchInACellFeedsAFormula_automationCommands.js
+new file mode 100644
+index 0000000000..b4182330cd
+--- /dev/null
++++ b/tests/SystemTest_macroASwitchInACellFeedsAFormula/SystemTest_macroASwitchInACellFeedsAFormula_automationCommands.js
+@@ -0,0 +1,72 @@
++// A HIGH-LEVEL "macro" test: the test IS its macro, which the harness compiles and starts once the world is reset.
++// What THIS test does is the mandatory `intent`, `scenario`, `assertions` and `provenance` string fields on its
++// metadata file (SystemTest_macroASwitchInACellFeedsAFormula.js); HOW macro tests work in general is documented on
++// AutomatorPlayer._startTheTestsMacro.
++var SystemTest_macroASwitchInACellFeedsAFormula_automationCommands;
++
++SystemTest_macroASwitchInACellFeedsAFormula_automationCommands = {
++    "mainMacroSource":
++`theTest_InputEvents_Macro = ->
++  # A SWITCH IN A CELL IS LIVE. A cell whose value is a widget wires that widget to itself where the widget
++  # can drive (CellWdgt.wireValueWidget: widget.wiring()?.wireTo this, "cellInput"), and a switch can: it
++  # produces a value, the index of the button it shows. So a press on a switch standing in a cell marks the
++  # cell stale, and a formula that reads the cell follows in the same drain, as it follows a slider's drag.
++  desktopAtStart = world.children.slice()
++  (new SpreadsheetApp).launch()
++  yield "waitNoInputsOngoing"
++  sheet = @findTopWidgetByClassNameOrClass SimpleSpreadsheetWdgt
++  cellCentre = (col) => (@spreadsheetCellAt sheet, sheet.model.addressFor (sheet.viewOriginCol + col), (sheet.viewOriginRow + 0)).center()
++  # A1 = a live two-button switch. B1 reads its number; C1 says it in words.
++  @pressMustLandOn @spreadsheetCellAt sheet, "A1"
++  @moveToAndClick_InputEvents cellCentre 0
++  yield "waitNoInputsOngoing"
++  @syntheticEventsStringKeys_InputEvents 'new ToggleButtonWdgt (new SimpleButtonWdgt face: "Off"), (new SimpleButtonWdgt face: "On")'
++  @syntheticEventsShortcutsAndSpecialKeys_InputEvents "Enter"
++  yield "waitNoInputsOngoing"
++  @pressMustLandOn @spreadsheetCellAt sheet, "B1"
++  @moveToAndClick_InputEvents cellCentre 1
++  yield "waitNoInputsOngoing"
++  @syntheticEventsStringKeys_InputEvents "A1"
++  @syntheticEventsShortcutsAndSpecialKeys_InputEvents "Enter"
++  yield "waitNoInputsOngoing"
++  @pressMustLandOn @spreadsheetCellAt sheet, "C1"
++  @moveToAndClick_InputEvents cellCentre 2
++  yield "waitNoInputsOngoing"
++  @syntheticEventsStringKeys_InputEvents 'if A1 is 1 then "on" else "off"'
++  @syntheticEventsShortcutsAndSpecialKeys_InputEvents "Enter"
++  yield "waitNoInputsOngoing"
++  theSwitch = sheet.hostedWidgetAt "A1"
++  @assertValuesEqual "A1 hosts a switch", true, theSwitch instanceof ToggleButtonWdgt
++  @assertValuesEqual "the cell wired the switch to itself", 1, (theSwitch.wires ? []).length
++  @assertValuesEqual "B1 reads the switch's first button", 0, sheet.model.valueAt "B1"
++  @assertValuesEqual "C1 says so", "off", sheet.model.valueAt "C1"
++  @syntheticEventsMouseMove_InputEvents new Point 1300, 700
++  yield "waitNoInputsOngoing"
++  yield "waitForScreenshotReady"
++  # image_1: A1 shows the switch on "Off", B1 reads 0 and C1 reads off.
++  takeScreenshot_InputEvents_Macro "SystemTest_macroASwitchInACellFeedsAFormula_image_1"
++
++  # A PRESS on the switch: the cell and both formulas follow.
++  @moveToAndClick_InputEvents theSwitch
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "the press shows the second button", 1, (sheet.hostedWidgetAt "A1").getToggleState()
++  @assertValuesEqual "the cell kept the same live switch", true, (sheet.hostedWidgetAt "A1") is theSwitch
++  @assertValuesEqual "B1 follows the press", 1, sheet.model.valueAt "B1"
++  @assertValuesEqual "C1 follows the press", "on", sheet.model.valueAt "C1"
++  @syntheticEventsMouseMove_InputEvents new Point 1300, 700
++  yield "waitNoInputsOngoing"
++  yield "waitForScreenshotReady"
++  # image_2: A1 shows the switch on "On", B1 reads 1 and C1 reads on.
++  takeScreenshot_InputEvents_Macro "SystemTest_macroASwitchInACellFeedsAFormula_image_2"
++
++  # AND BACK: a second press returns all three.
++  @moveToAndClick_InputEvents theSwitch
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "a second press shows the first button again", 0, theSwitch.getToggleState()
++  @assertValuesEqual "B1 follows it back", 0, sheet.model.valueAt "B1"
++  @assertValuesEqual "C1 follows it back", "off", sheet.model.valueAt "C1"
++
++  # put away what the test made
++  each.fullDestroy() for each in world.children.slice() when each not in desktopAtStart
++  yield "waitNoInputsOngoing"`
++};

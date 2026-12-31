@@ -1,0 +1,18 @@
+The switch button drives a wire
+
+A switch button has a value (the index of the button it shows), declares it a pin and told
+the dataflow when it moved, and could still not drive another widget: the wire verbs were a
+base class's. They are an object a widget with a value answers now (Wiring), so the switch
+says the three things a driving class says:
+
+- producesPinKind: "numerical";
+- its funnel (_setToggleStateNoSettle) fires its wiring where it marked itself stale: the
+  fire marks stale too, and first derives the engine's edges from the wire list, so a wire
+  that came with a copied or loaded switch delivers;
+- its menu rows end with its wiring's ("Connect", then a row a wire).
+
+A person meets it in developer mode, where a switch's menu ends with "Connect" as a slider's
+does, and in a sheet: a switch in a cell is live, a formula reading the cell follows a press
+(CellWdgt.wireValueWidget wires any widget that answers a wiring).
+
+Plan: docs/plans/wires-for-any-value-widget/wires-for-any-value-widget-plan.md (U2).

@@ -1,0 +1,15 @@
+Tests and rigs ask a widget's wiring for the wire verbs
+
+The wire verbs moved from ControllerWdgt to Wiring, the object a widget that produces a
+value answers (Fizzygum: "A widget's wires are an object it answers").
+
+- Every call of a wire verb, in nine tests' macros and two rigs (graph liveness,
+  serialization round trip), says x.wiring().wireTo ... where it said x.wireTo ...
+- Comments, metadata and class tags name Wiring, Widget.wires and Wiring.fire where they
+  named the old members.
+- SystemTest_scriptWirePinByItsLabel gains three claims: a slider and a text answer their
+  wiring, a rectangle answers none.
+- Fifteen tests' pictures of an inspector or the code browser move: their lists hold other
+  members and classes (a text's superclass reads Widget; the wire verbs are Wiring's).
+
+Plan: wires-for-any-value-widget-plan.md (U1).

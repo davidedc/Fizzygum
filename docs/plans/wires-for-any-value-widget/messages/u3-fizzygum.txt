@@ -1,0 +1,14 @@
+Docs: every widget with a value can drive a wire, closed
+
+The plan is archived (docs/archive/wires-for-any-value-widget/): its three
+backlog items are in its ledger, what it leaves is filed under its name in
+docs/BACKLOG.md, and the survey's item 13 says done.
+
+With it, three small things:
+- two comments that called the drag's charging ring cursor-anchored say
+  where it stands, by what the hand carries (docs/BACKLOG.md asked this of
+  the next arc that edits src);
+- src/dataflow/CLAUDE.md names whose tail the engine's echo rule drops, and
+  says that a calculating node derives no edge from its wires: a copied or
+  loaded circuit is dead past it, measured and filed;
+- the byte ceiling of Fizzygum-tests/CLAUDE.md is banked one byte lower.

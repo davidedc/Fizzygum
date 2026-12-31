@@ -1,0 +1,23 @@
+A widget's wires are an object it answers; ControllerWdgt is gone
+
+A widget drove another through a wire only if it inherited from ControllerWdgt, which held
+the wire verbs, the questions about them, their menus and the fire. Driving is a capability
+of a widget that has a value, and the class already says who has one: producesPinKind.
+
+- Wiring (new, core, a plain class): everything that acts on a widget's wires. It holds
+  nothing but its widget and is made at each ask, as EdgeDocks is for a host's docks.
+- Widget answers it: wiring() where the widget names the kind of value it produces, nothing
+  otherwise. The list (wires) and the storage graph's flow edges (graphEdgesOut) are the
+  widget's own. Widget loses the two members only the wire menus used.
+- ControllerWdgt.coffee is deleted; the seven classes that extended it extend Widget.
+- A driving class says three things: its kind, @wiring().fire() where its value is written,
+  @wiring().addMenuEntriesTo menu last in its menu rows. A wire just made is told the value
+  by a fire unless the widget has its own offer (a palette, a fanout's pin); four one-line
+  hooks and five one-line updateTarget forwarders go.
+- Whoever asked "do you have this verb?" (a sheet's cell, the engine at a target's death, a
+  scroll host) asks aWidget.wiring()? and calls the verb on the answer.
+- Gates: the reactToTargetConnection entry leaves the kept-public allowlist; Widget's method
+  ceiling 423 -> 422; wiring is a scripting-API call.
+
+Nothing a person does or sees on a page changes. Plan:
+docs/plans/wires-for-any-value-widget/wires-for-any-value-widget-plan.md (U1).

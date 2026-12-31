@@ -1,0 +1,15 @@
+A switch drives what it is wired to, and feeds a formula from a cell
+
+Two new tests, for the switch button's new ability (Fizzygum: "The switch button drives a
+wire"):
+
+- SystemTest_macroASwitchDrivesWhatItIsWiredTo: through the switch's own menu it is wired to
+  a text's pin; the text reads its value at once and after a press; the menu ends with the
+  connection block; a copy of the switch comes with a wire that delivers; the wire's row
+  cuts it.
+- SystemTest_macroASwitchInACellFeedsAFormula: a switch made in a sheet's cell is wired to
+  the cell, and two formulas reading the cell follow a press.
+
+The menu sweep gains a recipe for SwitchButtonWdgt, which owns menu rows now.
+
+Plan: wires-for-any-value-widget-plan.md (U2).

@@ -1,0 +1,37 @@
+{
+ "original": {
+  "slider": 10,
+  "nodeOutput": 20,
+  "text": "20"
+ },
+ "copyBefore": {
+  "slider": 10,
+  "nodeOutput": 20,
+  "text": "20",
+  "sliderWires": 1,
+  "nodeWires": 1,
+  "sliderWireOntoCopy": true,
+  "nodeWireOntoCopy": true
+ },
+ "copyAfterDrive": {
+  "slider": 33,
+  "nodeInput1": 33,
+  "nodeOutput": 66,
+  "text": "20"
+ },
+ "originalAfter": {
+  "text": "20"
+ },
+ "loadedAfterDrive": {
+  "slider": 44,
+  "nodeInput1": 44,
+  "nodeOutput": 88,
+  "text": "20",
+  "nodeWireOntoLoaded": true
+ },
+ "copyAfterANewWire": {
+  "nodeOutput": 110,
+  "theOldText": "110",
+  "theNewText": "110"
+ }
+}

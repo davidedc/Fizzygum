@@ -1,0 +1,953 @@
+diff --git a/CLAUDE.md b/CLAUDE.md
+index c8ba104fb6..1e054bf4d1 100644
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -107,7 +107,7 @@ Node tooling here needs `npm i` here (Puppeteer) and `npm ci` in `../Fizzygum` (
+ - `node scripts/recapture.js [--dprs=1,2] [--pointer=finger] [--jobs=N] SystemTest_A …`  **or**  `node scripts/recapture.js --auto [--dprs=1,2] [--pointer=finger]` — **RELIABLE batch recapture with a COMPLETENESS GATE — prefer this over eyeballing a "footprint".** Then it RE-RUNS THE FULL SUITE at every recaptured density: `✅ RECAPTURE COMPLETE` (suite green AND every capture written), `❌ RECAPTURE INCOMPLETE` (stale references remain) or `❌ THE SUITE IS NOT GREEN` (recapturing changes nothing). The suite's verdict stands: a failed test is run ALONE only to say what it is — a stale reference, a fault to fix, UNSTABLE (it renders two ways: never recaptured again, DETERMINISM.md), failed by what another test LEFT BEHIND (the suite's log names that test), or failing in the suite only — and none of these is excused. The kinds and the words: `lib/recapture-verdict.js`.
+ 
+ - `node scripts/run-atlas-fuzz.js [--rounds=N] [--seed=N] [--max-ms=N] [--no-rigs|--rigs-only]` (or **`fg fuzz`**, or `npm run fuzz --`) — **ON-DEMAND fault injection that measures the COVERAGE of the SWCanvas text-settle gate.** ⛔ **NOT a test and NOT a gate** — it is nondeterministic by construction, must never live in `tests/`, and is deliberately not a gauntlet leg (owner-declined 2026-07-29). ⚠ **A fuzz failure is NEVER a reason to recapture a reference** — fix the READ (add `yield "waitForScreenshotReady"` before the measurement). **THREE verdicts, never two: PASS (0) / FAIL (1) / INVALID (2).** INVALID means the run measured *nothing* — injection not proven live in every shard, or a shard `DISCONNECTED`/`STALLED`/incomplete — and it exists because `failed: 0` is emitted by shards that died before running anything, so a no-op injector reporting 268/268 would certify coverage that was never tested. Its header has the rest.
+-- `node scripts/graph-liveness-headless.js` (or **`fg graph`**, a presuite and gauntlet leg) — **the widget-graph LIVENESS CONTRACT, end to end (~35s, one browser).** The `storage` leg below gates the classifier's IDEMPOTENCE; this gates its SEMANTICS, driving the REAL drain station through real chokepoints (never calling the classifier directly): wire death severs the living producer's record (no re-declaration onto the corpse, no delivery into it, no tracking re-subscription FROM it — before the graph-edges §4.3 arc all three happened silently); the collector files by the three-edge union (wire into a bin resident ⇒ shelf, un-wire ⇒ bin, nested targets shelve the whole resident, a LOST resident's wires confer nothing until a reference activates it and then RELAY in the same classification, a COMMAND edge confers nothing); the close paths' `anyReferenceOrWireIntoWdgt` (internal wiring never parks, an outside wire into a descendant does, bin-held holders count); `graphEdgesOut` terminates on SimpleTextWdgt/TitleWdgt, and a wired SimpleTextWdgt enumerates its flow edge through what it inherits from `ControllerWdgt` (`SUPER_CHAIN_TERMINATES`); and **trash = sever + close** (reference-widgets plan §4.3): `moveToTrash` cuts exactly the edges the query counts — the two ride ONE shared walk, so they cannot disagree — then files to the bin where the drain KEEPS it, the conditional menu row's `_wouldTrashSeverAnything` answers both ways, a referent's DEATH severs its dangling shortcuts (the reference half of no-edge-outlives-its-target), and BOTH bin drop surfaces — the open window and the desktop icon — carry trash intent (plan R5): a user drop severs and sticks, while automatic filing (the `_addNoSettle` path) never severs; and **the arrow contract** (reference-widgets plan §4.4, glyph = copy semantics): a FILING leaves a content-presenting icon (`representsContents` true, bare art) whose `fullCopy` DEEPENS — fresh referent figures filed to the SHELF, tracker-enrolled, transitive through in-folder content icons, the original untouched, the copies surviving a real drain (the declaration never feeds liveness) — while "Create shortcut" keeps the arrow'd alias whose copy SHARES the referent, the bin opener's context menu carries no "Duplicate" row where a plain widget's does, and the shortcut-class seam (`Widget._buildShortcutWidget`) holds on the FILING path (a filed script window keeps its script-ness). Its header has the rest.
++- `node scripts/graph-liveness-headless.js` (or **`fg graph`**, a presuite and gauntlet leg) — **the widget-graph LIVENESS CONTRACT, end to end (~35s, one browser).** The `storage` leg below gates the classifier's IDEMPOTENCE; this gates its SEMANTICS, driving the REAL drain station through real chokepoints (never calling the classifier directly): wire death severs the living producer's record (no re-declaration onto the corpse, no delivery into it, no tracking re-subscription FROM it — before the graph-edges §4.3 arc all three happened silently); the collector files by the three-edge union (wire into a bin resident ⇒ shelf, un-wire ⇒ bin, nested targets shelve the whole resident, a LOST resident's wires confer nothing until a reference activates it and then RELAY in the same classification, a COMMAND edge confers nothing); the close paths' `anyReferenceOrWireIntoWdgt` (internal wiring never parks, an outside wire into a descendant does, bin-held holders count); `graphEdgesOut` terminates on SimpleTextWdgt/TitleWdgt, and a wired SimpleTextWdgt enumerates its flow edge, read off its wires by `Widget.graphEdgesOut` (`SUPER_CHAIN_TERMINATES`); and **trash = sever + close** (reference-widgets plan §4.3): `moveToTrash` cuts exactly the edges the query counts — the two ride ONE shared walk, so they cannot disagree — then files to the bin where the drain KEEPS it, the conditional menu row's `_wouldTrashSeverAnything` answers both ways, a referent's DEATH severs its dangling shortcuts (the reference half of no-edge-outlives-its-target), and BOTH bin drop surfaces — the open window and the desktop icon — carry trash intent (plan R5): a user drop severs and sticks, while automatic filing (the `_addNoSettle` path) never severs; and **the arrow contract** (reference-widgets plan §4.4, glyph = copy semantics): a FILING leaves a content-presenting icon (`representsContents` true, bare art) whose `fullCopy` DEEPENS — fresh referent figures filed to the SHELF, tracker-enrolled, transitive through in-folder content icons, the original untouched, the copies surviving a real drain (the declaration never feeds liveness) — while "Create shortcut" keeps the arrow'd alias whose copy SHARES the referent, the bin opener's context menu carries no "Duplicate" row where a plain widget's does, and the shortcut-class seam (`Widget._buildShortcutWidget`) holds on the FILING path (a filed script window keeps its script-ness). Its header has the rest.
+ - `node scripts/storage-invariant-gate.js` (or **`fg storage`**, a gauntlet leg) — **the bin/shelf storage DEEP-AUDIT gate (Tier B).** Runs the full suite with `scripts/audit-preludes/storage-audit-prelude.js` injected: at each test's `resetWorld` seam it force-drains any pending storage sort, **RECLASSIFIES FROM SCRATCH**, and requires the fresh classification to propose ZERO moves — the fixpoint/idempotence check the always-on Tier A guard structurally cannot do, since Tier A only re-reads the drain's own marks — plus structural residue checks (destroyed residents, container parent-desync, destroyed tracker members). ⚠ **There is NO baseline file, on purpose:** the gate asserts the profile is EMPTY, because a legitimate standing exception should not exist — if one ever appears that is a design conversation, not a baseline entry. Its header has the rest.
+ - `node scripts/island-truth-gate.js` (or **`fg islandtruth`**, a gauntlet leg) — **the island buffer cache's standing check**: the suite under `audit-preludes/island-truth-prelude.js`, asking after every cycle whether each current island buffer is a fresh raster of its content and whether the screen is a whole repaint; its truth pass heals nothing, and the profile must be EMPTY (no baseline file). Its header has the rest.
+ - `node scripts/vm-truth-gate.js` (or **`fg vmtruth`**, `npm run vmtruth`; a gauntlet leg) — **the VM-truth object-lifetime gate (Arc B; doctrine: `Fizzygum/docs/architecture/world-lifetime-and-inventory.md` §6).** The in-band `WORLD_INVENTORY` audit walks properties and NEVER walks functions, so a widget pinned by a closure/listener/promise reaction is invisible to it by design; this leg asks V8 instead. It runs the full suite with `scripts/audit-preludes/vm-truth-prelude.js` injected and Chrome launched with `--js-flags=--expose-gc --enable-precise-memory-info` (BOTH flags are the dose — unquantized `performance.memory` is what makes the floor gate see) and asserts that **NO destroyed widget has a retaining heap edge** — in **TWO TIERS, because the cheap question and the true question are not the same question.** ⭐ **TIER 1** (in the page, every `resetWorld`): a STACKLESS forced GC (`gc({type:'major', execution:'async'})`), then every widget still alive at the FIRST sweep after the reset that destroyed it. Those are **SUSPECTS, not findings** — *"the collector has not got to it yet"* and *"something is holding it"* are indistinguishable from there — so tier 1 declares nothing and holds each one WEAKLY. ⭐ **TIER 2** (in the runner, `--retainer-confirm`): at shard end the page collects once more and PINS each one still alive, however many, then a heap snapshot is marked forward from the GC root **with the pin arrays subtracted BY NODE** (never by edge name — an array reaches its elements through a backing store whose edges are numeric slots, so dropping the array's node is what drops the store with it); a suspect still marked is genuinely retained, and its **retainer PATH is printed** — a `context:<var>` hop names the closure variable holding it. ⚠ **There is NO grace period and NO exemption table, and the absence is the design**: a grace existed only to absorb tier 1's false positives, and reachability has none to absorb. ⚠ The collection is **stackless** because conservative stack scanning treats live frames as roots — measured: a synchronous `gc()` inline in the world cycle leaves **20781** corpses alive one sweep later across a 307-sweep run, from a `setTimeout 0` task **40**, and under load it still lets a replaced world through. **Verdicts: OK / FAILED / INVALID = exit 0 / 1 / 2** (a dropped shard fails the embedded suite: no retry turns it into a pass) — INVALID means the run measured NOTHING: a bucket with no heap sample (no stackless `gc`: no `window.gc`, or a `gc(options)` answering no promise; prelude not installed), a test the runner played with no bucket, no reset ever seen to replace the world, **or a suspect tier 1 raised that tier 2 never answered** — and must never read as a pass (the fuzz lesson). ⚠ Attribution: findings fire at the INCOMING test's opening reset — the leaker is the PREVIOUS test on that shard page; a shard's LAST test is never swept (the storage prelude's stated hole). Its header has the rest.
+diff --git a/scripts/graph-liveness-headless.js b/scripts/graph-liveness-headless.js
+index 07e6d8eb6f..c5f39009b8 100644
+--- a/scripts/graph-liveness-headless.js
++++ b/scripts/graph-liveness-headless.js
+@@ -26,9 +26,8 @@
+ //      un-wiring clears it; a wire held by a bin resident still counts.
+ //   4. SUPER-CHAIN TERMINATION — graphEdgesOut must terminate on SimpleTextWdgt and on its
+ //      subclass TitleWdgt, answering [] when unwired: neither overrides it (nor do TextWdgt and
+-//      StringWdgt between them and ControllerWdgt), so the call runs ControllerWdgt's, whose
+-//      `super()` reaches Widget's. And a wired SimpleTextWdgt must enumerate its flow edge through
+-//      the members it INHERITS from ControllerWdgt.
++//      StringWdgt between them and Widget), so the call runs Widget's, which reads the widget's
++//      own wires. And a wired SimpleTextWdgt must enumerate its flow edge through it.
+ //   5. TRASH = SEVER + CLOSE (reference-widgets plan §4.3, ratified 2026-08-18) — moveToTrash
+ //      must cut every inbound liveness edge (the shortcut dies, the wire record is revoked —
+ //      but only edges into the trashed figure: the producer's OTHER wires survive) and then
+@@ -101,13 +100,13 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+     window.__delivered = [];
+     const s = new SliderWdgt(0, 100, 30, 10); s.setExtent(new Point(20, 80)); world.add(s);
+     const t = new StringWdgt('death-probe'); world.add(t);
+-    s.wireTo(t, 'setText');
++    s.wiring().wireTo(t, 'setText');
+     const protoConn = t._setTextConnector; const protoSet = t.setText;
+     if (protoConn) t._setTextConnector = function (v) { window.__delivered.push('conn'); return protoConn.call(this, v); };
+     t.setText = function (v) { window.__delivered.push('set'); return protoSet.call(this, v); };
+     t.destroy();
+     check('target death prunes the living producer wire record (sever-at-death)', !s.wires);
+-    s._fireConnection(s.value);
++    s.wiring().fire();
+     const out = world.dataflow.edgesFrom.get(s);
+     let redeclared = false;
+     if (out) out.forEach((rec) => { if (rec.consumer === t) redeclared = true; });
+@@ -116,9 +115,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+     // tracking lane: the reverse firesOnAnyChange subscription must not re-declare either
+     const s2 = new SliderWdgt(0, 100, 30, 10); s2.setExtent(new Point(20, 80)); world.add(s2);
+     const t2 = new StringWdgt('death-probe-2'); world.add(t2);
+-    s2.trackTarget(t2, 'setText');
++    s2.wiring().trackTarget(t2, 'setText');
+     t2.destroy();
+-    s2._fireConnection(s2.value);
++    s2.wiring().fire();
+     const out2 = world.dataflow.edgesFrom.get(t2);
+     let deadSub = false;
+     if (out2) out2.forEach((rec) => { if (rec.consumer === s2 && rec.firesOnAnyChange) deadSub = true; });
+@@ -145,13 +144,13 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+   await stage(() => {
+     const R = [];
+     R.push((window.__place(window.__t) === 'bin' ? 'PASS ' : 'FAIL ') + '2. unreferenced closed widget files to the bin (got ' + window.__place(window.__t) + ')');
+-    window.__s.wireTo(window.__t, 'setText');
++    window.__s.wiring().wireTo(window.__t, 'setText');
+     return R;
+   });
+   await stage(() => {
+     const R = [];
+     R.push((window.__place(window.__t) === 'shelf' ? 'PASS ' : 'FAIL ') + '2. wiring INTO a bin resident re-files it to the shelf (got ' + window.__place(window.__t) + ')');
+-    window.__s.unwireFrom(window.__t, 'setText');
++    window.__s.wiring().unwireFrom(window.__t, 'setText');
+     return R;
+   });
+   await stage(() => {
+@@ -165,13 +164,13 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+   await stage(() => {
+     const R = [];
+     R.push((window.__place(window.__panel) === 'bin' ? 'PASS ' : 'FAIL ') + '2. closed panel files to the bin (got ' + window.__place(window.__panel) + ')');
+-    window.__s.wireTo(window.__inner, 'setText');
++    window.__s.wiring().wireTo(window.__inner, 'setText');
+     return R;
+   });
+   await stage(() => {
+     const R = [];
+     R.push((window.__place(window.__panel) === 'shelf' ? 'PASS ' : 'FAIL ') + '2. a wire onto a NESTED widget shelves the whole resident (got ' + window.__place(window.__panel) + ')');
+-    window.__s.unwireFrom(window.__inner, 'setText');
++    window.__s.wiring().unwireFrom(window.__inner, 'setText');
+     // fixpoint relay: lost host holding a controller wired at a second bin resident
+     const host = new PanelWdgt(); host.setExtent(new Point(140, 100)); world.add(host); window.__host = host;
+     const hostSlider = new SliderWdgt(0, 100, 30, 10); hostSlider.setExtent(new Point(20, 80)); host.add(hostSlider); window.__hostSlider = hostSlider;
+@@ -182,7 +181,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+   await stage(() => {
+     const R = [];
+     R.push((window.__place(window.__host) === 'bin' && window.__place(window.__b2) === 'bin' ? 'PASS ' : 'FAIL ') + '2. host and relay target both start lost (got ' + window.__place(window.__host) + '/' + window.__place(window.__b2) + ')');
+-    window.__hostSlider.wireTo(window.__b2, 'setText');
++    window.__hostSlider.wiring().wireTo(window.__b2, 'setText');
+     return R;
+   });
+   await stage(() => {
+@@ -201,7 +200,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+   await stage(() => {
+     const btn = new ButtonWdgt({ target: window.__b3, action: 'hide' }); world.add(btn); window.__btn = btn;
+     // a command edge deliberately fires no chokepoint; force a classification through a real one
+-    window.__s.wireTo(window.__t, 'setText');
++    window.__s.wiring().wireTo(window.__t, 'setText');
+     return [];
+   });
+   await stage(() => {
+@@ -216,15 +215,15 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+     const f = new PanelWdgt(); f.setExtent(new Point(150, 100)); world.add(f); window.__f = f;
+     const fInner = new StringWdgt('f-inner'); f.add(fInner); window.__fInner = fInner;
+     const fSlider = new SliderWdgt(0, 100, 30, 10); fSlider.setExtent(new Point(20, 80)); f.add(fSlider);
+-    fSlider.wireTo(fInner, 'setText');
++    fSlider.wiring().wireTo(fInner, 'setText');
+     R.push((!world.anyReferenceOrWireIntoWdgt(f) ? 'PASS ' : 'FAIL ') + '3. internal wiring does not argue park');
+     const sOut = new SliderWdgt(0, 100, 30, 10); sOut.setExtent(new Point(20, 80)); world.add(sOut); window.__sOut = sOut;
+-    sOut.wireTo(fInner, 'setText');
++    sOut.wiring().wireTo(fInner, 'setText');
+     R.push((world.anyReferenceOrWireIntoWdgt(f) ? 'PASS ' : 'FAIL ') + '3. an outside wire into a DESCENDANT argues park');
+-    sOut.unwireFrom(fInner, 'setText');
++    sOut.wiring().unwireFrom(fInner, 'setText');
+     R.push((!world.anyReferenceOrWireIntoWdgt(f) ? 'PASS ' : 'FAIL ') + '3. un-wiring clears the park argument');
+     const parkedHolder = new SliderWdgt(0, 100, 30, 10); parkedHolder.setExtent(new Point(20, 80)); world.add(parkedHolder); window.__parkedHolder = parkedHolder;
+-    parkedHolder.wireTo(fInner, 'setText');
++    parkedHolder.wiring().wireTo(fInner, 'setText');
+     parkedHolder.close();
+     return R;
+   });
+@@ -244,10 +243,10 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+     try { edges = st.graphEdgesOut(); } catch (e) { threw = String(e.message); }
+     check('SimpleTextWdgt.graphEdgesOut terminates and returns [] (threw: ' + threw + ')', !threw && edges && edges.length === 0);
+     const t = new StringWdgt('tgt'); world.add(t);
+-    st.wireTo(t, 'setText');
++    st.wiring().wireTo(t, 'setText');
+     edges = st.graphEdgesOut();
+-    check('a wired SimpleTextWdgt enumerates ONE flow edge via its inherited ControllerWdgt members', edges.length === 1 && edges[0].kind === 'flow' && edges[0].to === t);
+-    st.unwireFrom(t, 'setText');
++    check('a wired SimpleTextWdgt enumerates ONE flow edge, read off its wires by Widget.graphEdgesOut', edges.length === 1 && edges[0].kind === 'flow' && edges[0].to === t);
++    st.wiring().unwireFrom(t, 'setText');
+     if (typeof TitleWdgt !== 'undefined') {
+       const tw = new TitleWdgt('title-probe');
+       let e2 = null, th2 = null;
+@@ -267,8 +266,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+     const sc = new ShortcutWdgt(w, 'trash-me'); world.add(sc); window.__trSc = sc;
+     const p = new SliderWdgt(0, 100, 30, 10); p.setExtent(new Point(20, 80)); world.add(p); window.__trP = p;
+     const other = new StringWdgt('bystander'); world.add(other); window.__trOther = other;
+-    p.wireTo(w, 'setText');
+-    p.wireTo(other, 'setText');
++    p.wiring().wireTo(w, 'setText');
++    p.wiring().wireTo(other, 'setText');
+     const plain = new StringWdgt('nobody-points-at-me'); world.add(plain); window.__trPlain = plain;
+     check('fixture is reachable: shortcut + wire argue park', world.anyReferenceOrWireIntoWdgt(w));
+     check('_wouldTrashSeverAnything answers true with inbound edges (the menu row shows)', w._wouldTrashSeverAnything());
+diff --git a/scripts/serialization-roundtrip-headless.js b/scripts/serialization-roundtrip-headless.js
+index 26ab2a7ad1..5c11fa6c81 100644
+--- a/scripts/serialization-roundtrip-headless.js
++++ b/scripts/serialization-roundtrip-headless.js
+@@ -1418,8 +1418,8 @@ async function inPageSamePageChecks(backend) {
+     const facts = (sh) => {
+       const bars = sh.children.filter((c) => c instanceof SliderWdgt);
+       const mine = bars.length === 2 && bars.includes(sh.vBar) && bars.includes(sh.hBar) && sh.vBar !== sh.hBar;
+-      const wired = mine && sh.vBar.isWiredTo(sh) && sh.hBar.isWiredTo(sh) &&
+-        (sh === orig || (!sh.vBar.isWiredTo(orig) && !sh.hBar.isWiredTo(orig)));
++      const wired = mine && sh.vBar.wiring().isWiredTo(sh) && sh.hBar.wiring().isWiredTo(sh) &&
++        (sh === orig || (!sh.vBar.wiring().isWiredTo(orig) && !sh.hBar.wiring().isWiredTo(orig)));
+       const thin = mine && sh.vBar.indicatorMode === 'thin' && sh.hBar.indicatorMode === 'thin';
+       const overCells = mine && sh.children.indexOf(sh._cellsPanel) < Math.min(sh.children.indexOf(sh.vBar), sh.children.indexOf(sh.hBar));
+       return { n: bars.length, mine, wired, thin, overCells };
+@@ -1498,11 +1498,11 @@ async function inPageSamePageChecks(backend) {
+         restored.model.cellAt('B2').widgetEntry === rB2.hostedWidget &&
+         rB2.hostedWidget.value === 77 &&
+         restored.model.exportedValueAt('B2') === 77 && restored.model.valueAt('C2') === 154 &&
+-        rB2.hostedWidget.isWiredTo(rB2)),
++        rB2.hostedWidget.wiring().isWiredTo(rB2)),
+       'entry=' + (rB2 && rB2.hostedWidget && rB2.hostedWidget.constructor.name) +
+       ' value=' + (rB2 && rB2.hostedWidget && rB2.hostedWidget.value) +
+       ' exported=' + restored.model.exportedValueAt('B2') + ' C2=' + restored.model.valueAt('C2') +
+-      ' wired=' + (rB2 && rB2.hostedWidget && rB2.hostedWidget.isWiredTo(rB2)));
++      ' wired=' + (rB2 && rB2.hostedWidget && rB2.hostedWidget.wiring().isWiredTo(rB2)));
+     restored.fullDestroy();
+     await R.settle(4);
+   } catch (e) { add('spreadsheet.duplicate.widgetEntryIndependence', false, 'threw: ' + e.message); add('spreadsheet.roundtrip.widgetEntry', false, 'threw: ' + e.message); }
+diff --git a/tests/SystemTest_macroANonValueAnnouncementDeliversNothing/SystemTest_macroANonValueAnnouncementDeliversNothing.js b/tests/SystemTest_macroANonValueAnnouncementDeliversNothing/SystemTest_macroANonValueAnnouncementDeliversNothing.js
+index deb9b3cfae..62d4631fde 100644
+--- a/tests/SystemTest_macroANonValueAnnouncementDeliversNothing/SystemTest_macroANonValueAnnouncementDeliversNothing.js
++++ b/tests/SystemTest_macroANonValueAnnouncementDeliversNothing/SystemTest_macroANonValueAnnouncementDeliversNothing.js
+@@ -17,7 +17,7 @@ SystemTest_macroANonValueAnnouncementDeliversNothing = {
+         "menu",
+         "pinned",
+         "PaletteWdgt",
+-        "ControllerWdgt",
++        "Wiring",
+         "DataflowEngine"
+     ],
+     "testDuration": 25000
+diff --git a/tests/SystemTest_macroANonValueAnnouncementDeliversNothing/SystemTest_macroANonValueAnnouncementDeliversNothing_automationCommands.js b/tests/SystemTest_macroANonValueAnnouncementDeliversNothing/SystemTest_macroANonValueAnnouncementDeliversNothing_automationCommands.js
+index d6965e97c6..1c6e2049cb 100644
+--- a/tests/SystemTest_macroANonValueAnnouncementDeliversNothing/SystemTest_macroANonValueAnnouncementDeliversNothing_automationCommands.js
++++ b/tests/SystemTest_macroANonValueAnnouncementDeliversNothing/SystemTest_macroANonValueAnnouncementDeliversNothing_automationCommands.js
+@@ -28,8 +28,8 @@ SystemTest_macroANonValueAnnouncementDeliversNothing_automationCommands = {
+   r = new RectangleWdgt (new Point 150, 110), (Color.create 230, 224, 205)
+   world.add r
+   r.moveTo new Point 580, 90
+-  a.wireTo b, "setChoice"
+-  b.wireTo r, "setColor"
++  a.wiring().wireTo b, "setChoice"
++  b.wiring().wireTo r, "setColor"
+   yield "waitNoInputsOngoing"
+ 
+   # 1) B's wire menu by the person's path (B's own menu, then the row standing for R), pinned and set clear: its
+@@ -73,7 +73,7 @@ SystemTest_macroANonValueAnnouncementDeliversNothing_automationCommands = {
+   #    B's re-readers, so the row ticks.
+   @moveToItemOfMenuAndClick_InputEvents wireMenu, "Fires per event"
+   yield "waitNoInputsOngoing"
+-  @assertValuesEqual "the press makes the wire fire per event", true, (b.isWireFiringPerEvent r, "setColor")
++  @assertValuesEqual "the press makes the wire fire per event", true, (b.wiring().isWireFiringPerEvent r, "setColor")
+   @assertValuesEqual "the row ticks: the announcement still reaches the palette's re-readers", "Fires per event: ticked | Disconnect: no tick", tickStatesOf wireMenu
+ 
+   # 5) The person picks the script's colour on B, at the same place as before: a genuine fire of B's value, which
+diff --git a/tests/SystemTest_macroAttachTargetExcludesClippedWidget/SystemTest_macroAttachTargetExcludesClippedWidget.js b/tests/SystemTest_macroAttachTargetExcludesClippedWidget/SystemTest_macroAttachTargetExcludesClippedWidget.js
+index a0a3aeb1a1..6294d86614 100644
+--- a/tests/SystemTest_macroAttachTargetExcludesClippedWidget/SystemTest_macroAttachTargetExcludesClippedWidget.js
++++ b/tests/SystemTest_macroAttachTargetExcludesClippedWidget/SystemTest_macroAttachTargetExcludesClippedWidget.js
+@@ -6,7 +6,7 @@ var SystemTest_macroAttachTargetExcludesClippedWidget;
+ SystemTest_macroAttachTargetExcludesClippedWidget = {
+     "timeRecorded": "2026-06-08T00:00:00.000Z",
+     "description": "Macro assertion test: a widget that is CLIPPED by its panel parent is excluded from the 'Attach' and 'Connect to' candidate menus when the probe sits over the clipped-away part -- attach offers nothing, connect to offers only the world.",
+-    "intent": "Verify that the attach/target candidate lists EXCLUDE a widget that is clipped away by its panel parent, even though the widget's raw bounds underlie the probe. Both 'Attach' (Widget.attach) and a controller's 'Connect to' (ControllerWdgt.openTargetSelector) build their candidate menus from world.plausibleTargetAndDestinationWidgets (Widget.coffee:846). A PanelWdgt is a ClippingWdgt, which OVERRIDES that method (ClippingWdgt.plausibleTargetAndDestinationWidgets) to recurse into the panel's children ONLY where the PANEL's OWN bounds intersect the probe. So a child whose raw bounds stick out past the panel edge (clipped there) is unreachable as a candidate when the probe overlaps only that clipped-away part: panel-bounds-intersect-probe is false there, so the recursion that would reach the child never runs. The exclusion is due to CLIPPING, not absence -- the child's raw bounds are right under the probe. Distinct from macroAttachShowsNoTargetsMessage (a LONE widget with genuinely nothing overlapping) and macroLonelySliderTargetsWorldOnly (a lone slider) -- here something IS overlapping, but it is clipped out of the candidate list.",
++    "intent": "Verify that the attach/target candidate lists EXCLUDE a widget that is clipped away by its panel parent, even though the widget's raw bounds underlie the probe. Both 'Attach' (Widget.attach) and a controller's 'Connect to' (Wiring.openTargetSelector) build their candidate menus from world.plausibleTargetAndDestinationWidgets (Widget.coffee:846). A PanelWdgt is a ClippingWdgt, which OVERRIDES that method (ClippingWdgt.plausibleTargetAndDestinationWidgets) to recurse into the panel's children ONLY where the PANEL's OWN bounds intersect the probe. So a child whose raw bounds stick out past the panel edge (clipped there) is unreachable as a candidate when the probe overlaps only that clipped-away part: panel-bounds-intersect-probe is false there, so the recursion that would reach the child never runs. The exclusion is due to CLIPPING, not absence -- the child's raw bounds are right under the probe. Distinct from macroAttachShowsNoTargetsMessage (a LONE widget with genuinely nothing overlapping) and macroLonelySliderTargetsWorldOnly (a lone slider) -- here something IS overlapping, but it is clipped out of the candidate list.",
+     "scenario": "Build a panel and add a rectangle as its child, moved to STRADDLE the panel's right edge (a coloured sliver shows inside the panel; the rest is clipped off to the right, invisible but with its raw bounds present). Drop a string over the clipped-away part (entirely right of the panel) and choose 'Attach' -- no targets, the 'no widgets to attach to' message. Then drop a slider over the same clipped-away region, open 'Connect' -> 'Connect to', and read its candidate list -- only the world.",
+     "assertions": "This is a (mostly) assertion test with two screenshots. image_1: after 'Attach' on the string over the clipped region, assertTopMenuItemCount 0 -- the 'no widgets to attach to' message menu has zero items (the clipped rect is excluded from the attach candidates); the shot shows the rect's sliver at the panel edge, the string just right of it, and the message. image_2: after 'Connect to' on the slider over the clipped region, assertTopMenuItemCount 1 and assertTopMenuItemStrings ['Desktop'] -- only the world is offered (the clipped rect excluded again; the panel is not overlapped) -- and assertValuesEqual that the 'Desktop' row opens a submenu (the row standing for the world carries the opensSubmenu flag its drawn chevron shows, leading on to the world's 'target property' menu). The two assertions, with the rect's raw bounds demonstrably under each probe, prove the exclusion is caused by clipping.",
+     "provenance": "Migrated from the recorded SystemTest_attachingAndTargetingCorrectlyExcludeClippedMorphs (1204 cmds, 36 steps, 2 screenshots + CheckNumberOfItemsInMenu/CheckStringsOfItemsInMenu assertions). The recording drops a rectangle into a panel so it is clipped at the panel's right edge, then (a) attaches a string over the clipped region -> 0 targets, and (b) set-targets a slider over it -> only the world ('Desktop'). The macro reproduces both candidate-exclusion paths with a direct fixture (new PanelWdgt; panel.add rect; rect.moveTo to straddle the right edge) and the assertion verbs assertTopMenuItemCount / assertTopMenuItemStrings. Mechanic verified in src/ via an agent before authoring: the exclusion is a logical-AND of two raw-bounds intersections (panel-intersects-probe AND child-intersects-probe), supplied by ClippingWdgt.plausibleTargetAndDestinationWidgets -- NOT a per-pixel hit-test; so a probe over the clipped-away part (panel-intersect-probe = false) cannot reach the child. KEY GEOMETRY: the probe must overlap ONLY the clipped-away (outside-panel) part of the rect -- if it also overlaps the panel, the recursion runs and the rect reappears as a candidate; leave a clear gap between probe and panel edge. The first attach/target candidate-EXCLUSION test (clipping interaction). No new verb. U17 of the gate-contortions loop (2026-11-22): the row locators stopped scrolling a menu inside a query (MacroToolkit._menuRowScrolledIntoView is gone) and a press at a row its pop-up's rows clip is refused (MENU ROW OUT OF VIEW), so the slider's 'Connect' row, past the fold of its over-tall menu, is brought into view before its press (bringMenuRowIntoView_InputEvents_Macro: one wheel over the rows, centring the row). Measured (the dpr 1 and dpr 2 suites, both pointers): no shot of this test moved.",
+diff --git a/tests/SystemTest_macroAttachTargetExcludesClippedWidget/SystemTest_macroAttachTargetExcludesClippedWidget_automationCommands.js b/tests/SystemTest_macroAttachTargetExcludesClippedWidget/SystemTest_macroAttachTargetExcludesClippedWidget_automationCommands.js
+index 827eaa8ae5..34e4eb1e27 100644
+--- a/tests/SystemTest_macroAttachTargetExcludesClippedWidget/SystemTest_macroAttachTargetExcludesClippedWidget_automationCommands.js
++++ b/tests/SystemTest_macroAttachTargetExcludesClippedWidget/SystemTest_macroAttachTargetExcludesClippedWidget_automationCommands.js
+@@ -7,7 +7,7 @@ var SystemTest_macroAttachTargetExcludesClippedWidget_automationCommands;
+ SystemTest_macroAttachTargetExcludesClippedWidget_automationCommands = {
+     "mainMacroSource":
+ `theTest_InputEvents_Macro = ->
+-  # "Attach" (Widget.attach) and a controller's "Connect to" (ControllerWdgt.openTargetSelector) both build their
++  # "Attach" (Widget.attach) and a controller's "Connect to" (Wiring.openTargetSelector) both build their
+   # candidate menus from world.plausibleTargetAndDestinationWidgets (Widget.coffee:846). That walk offers a widget only
+   # where the PROBE's bounds intersect it -- BUT a PanelWdgt (a ClippingWdgt)
+   # overrides plausibleTargetAndDestinationWidgets (ClippingWdgt.coffee) to recurse into its
+diff --git a/tests/SystemTest_macroBindTwoSlidersAndUnbind/SystemTest_macroBindTwoSlidersAndUnbind.js b/tests/SystemTest_macroBindTwoSlidersAndUnbind/SystemTest_macroBindTwoSlidersAndUnbind.js
+index db9b770dbb..d4f44c3f12 100644
+--- a/tests/SystemTest_macroBindTwoSlidersAndUnbind/SystemTest_macroBindTwoSlidersAndUnbind.js
++++ b/tests/SystemTest_macroBindTwoSlidersAndUnbind/SystemTest_macroBindTwoSlidersAndUnbind.js
+@@ -6,10 +6,10 @@ var SystemTest_macroBindTwoSlidersAndUnbind;
+ SystemTest_macroBindTwoSlidersAndUnbind = {
+     "timeRecorded": "2026-08-17T00:00:00.000Z",
+     "description": "Macro test: the 'Bind ⇄' gesture binds two sliders in ONE step so each drives the other; the side whose menu opened the gesture pushes its value; and disconnecting the resulting two-way row ends the relationship in BOTH directions.",
+-    "intent": "Verify the bind gesture (connector plan §P2) end to end, as a gesture over two ordinary wires rather than a new edge kind. `ControllerWdgt.bindTo` makes both wires at once — `@wireTo theTarget, theTarget.principalPin().setterName` plus `theTarget.declareWireTo @, @principalPin().setterName` — so the pair keeps one value between them, and the engine's visit-once + equal-value cutoff + echo suppression walk the two-node ring exactly one lap (no new failure mode, and nothing new in the engine or in serialization). Three separable claims are under test. (1) PRECEDENCE (§8 q3): the two sliders start at DIFFERENT values, and after the gesture both hold the value of the slider whose menu was opened — `wireTo` pushes, `declareWireTo` moves nothing, so the answer is a rule rather than the accident of whichever wire was made second. (2) THE REVERSE DIRECTION: dragging the slider that did NOT initiate the bind moves the other one, which a one-way 'Connect to' could never do — this is the capability G2 and §P2 together open up. (3) SYMMETRIC REMOVAL: the connection row of a two-way wire is drawn '⇄' rather than '➜' (derived by asking whether the target wires back onto my principal pin — nothing records it), and its 'Disconnect' cuts the wire held by the OTHER widget as well, so one gesture undoes what one gesture made.",
++    "intent": "Verify the bind gesture (connector plan §P2) end to end, as a gesture over two ordinary wires rather than a new edge kind. `Wiring.bindTo` makes both wires at once — `@wireTo theTarget, theTarget.principalPin().setterName` plus `theTarget.wiring().declareWireTo @widget, @widget.principalPin().setterName` — so the pair keeps one value between them, and the engine's visit-once + equal-value cutoff + echo suppression walk the two-node ring exactly one lap (no new failure mode, and nothing new in the engine or in serialization). Three separable claims are under test. (1) PRECEDENCE (§8 q3): the two sliders start at DIFFERENT values, and after the gesture both hold the value of the slider whose menu was opened — `wireTo` pushes, `declareWireTo` moves nothing, so the answer is a rule rather than the accident of whichever wire was made second. (2) THE REVERSE DIRECTION: dragging the slider that did NOT initiate the bind moves the other one, which a one-way 'Connect to' could never do — this is the capability G2 and §P2 together open up. (3) SYMMETRIC REMOVAL: the connection row of a two-way wire is drawn '⇄' rather than '➜' (derived by asking whether the target wires back onto my principal pin — nothing records it), and its 'Disconnect' cuts the wire held by the OTHER widget as well, so one gesture undoes what one gesture made.",
+     "scenario": "Build two vertical sliders side by side, bounding boxes overlapping by ~1px, with distinct track colours and different starting values (30 and 75). Screenshot them unbound. Bind them with 'Bind ⇄' from the LEFT slider's menu and screenshot (both now hold the left slider's value). Drag the RIGHT slider down and screenshot (the left one follows — the reverse direction). Open the RIGHT slider's menu and screenshot its connection row (which reads '⇄'), then click that row and 'Disconnect'. Drag the LEFT slider up and screenshot (the right one does NOT follow — the reciprocal wire was cut too), and finally drag the RIGHT slider to mid-track and screenshot (the left one does not follow either).",
+     "assertions": "image_1: two sliders side by side, unbound and independent — A's button high (value 30), B's low (value 75). image_2: after 'Bind ⇄' from A's menu, BOTH buttons sit at A's value: B has jumped UP to meet A, so the initiating side's value won and the return wire moved nothing (precedence, §8 q3). image_3: B dragged to the bottom and A has followed it down — the B→A wire delivers, which is the direction a one-way connection from A could not carry. image_4: B's open context menu, showing that the bind left EXACTLY ONE connection row, sitting below the single 'Connect' row that opens the gesture submenu. That one-row-for-the-gestures shape is deliberate: both gestures live one level down so that adding a second one costs every controller's menu nothing, which matters because a pop-up taller than the world has no handling at all here — an unconditional second row pushed a full-height merged menu's last item off the bottom edge, unclickable. ⚠ The image shows the row and its direction glyph (⇄, wording from the symbols atlas), but the two arrows are a few pixels apart at 15 px, so WHICH arrow the row carries is pinned by the label assertion, not by the picture. (The chevron drawn at the row's right edge is a different fact: the row opens the wire's own menu.) The arrow is asserted on the LABEL STRING instead — the row standing for A (the wire's target) must read 'Slider · value ⇄' (an assertValuesEqual), and only then is it clicked, by the widget it stands for. That assertion, not the picture, is what pins the derived direction. image_5: after disconnecting, A dragged to the top while B STAYS at the bottom. This is the discriminating image: A's wire is the half a one-sided cut would leave standing, so B not following proves 'Disconnect' on a ⇄ row cut the wire held by the other widget too. image_6: B dragged to mid-track while A STAYS at the top — the other half is gone as well, so the pair is fully independent, not half-bound. Across images 3, 5 and 6 the two sliders hold three distinct PAIRS of positions, which is what distinguishes 'unbound' from 'still bound but coincidentally equal'.",
+-    "provenance": "Written for connector plan §P2 as the acceptance test for the bind gesture. Two sliders rather than the slider+text pairing of SystemTest_macroSliderTextTwoWayPatchCycle: the pair is symmetric, both ends show their value as a thumb POSITION (so 'A followed B' is legible without reading text), and starting them at different values is what lets the precedence rule be photographed rather than merely asserted. The fixture geometry (22x140 sliders at x=430 and x=451, y=145, ~1px bounding overlap, tinted tracks over the default black-on-black) is the proven one from SystemTest_macroSliderTextSliderPatchCycle. The bind target is picked BY THE WIDGET its chooser row stands for, as every row naming a widget is. The bind chooser filters to widgets that can ACTUALLY be bound — a read/write principal pin, being a ControllerWdgt, and a kind each side accepts — and a SliderButtonWdgt owns no value, so no knob ever appears. Mechanic verified in src/: SliderWdgt is a ControllerWdgt with principalPinLabel 'value' and a read/write 'value' pin (set setValue / get getValue), which is exactly the ControllerWdgt.canBind test; a wire delivers its producer's PRINCIPAL value (DataflowEngine.pullValue -> Widget.dataflowValue), which is why a bind is principal-to-principal and needs no property step. New verb: bindControllerTo_InputEvents_Macro. The removal is hand-rolled rather than reusing P4's disconnectControllerWire_InputEvents_Macro, for two reasons that are the same reason: that verb finds the row by the widget it stands for, never by its wording (so it is deliberately blind to direction, which is right for a shared verb and useless as an assertion here), and it clicks straight through, leaving no moment at which the menu can be photographed. Gotchas banked: right-click a slider's track CLEAR OF ITS BUTTON or the button's own menu opens instead — which side is clear depends on the current value, so the bind uses the lower track (button high at 30) and the disconnect uses the UPPER track (button at the bottom after the drag). U17 of the gate-contortions loop (2026-11-22): the row locators stopped scrolling a menu inside a query (MacroToolkit._menuRowScrolledIntoView is gone) and a press at a row its pop-up's rows clip is refused (MENU ROW OUT OF VIEW), so B's connection row, past the fold of B's over-tall menu, is brought into view before its press (bringMenuRowIntoView_InputEvents_Macro: one wheel over the rows, centring the row; image_4 is taken before it, the menu unscrolled), and the shared bindControllerTo verb brings A's 'Connect' row in the same way. Measured (the dpr 1 and dpr 2 suites, both pointers): no shot of this test moved.",
++    "provenance": "Written for connector plan §P2 as the acceptance test for the bind gesture. Two sliders rather than the slider+text pairing of SystemTest_macroSliderTextTwoWayPatchCycle: the pair is symmetric, both ends show their value as a thumb POSITION (so 'A followed B' is legible without reading text), and starting them at different values is what lets the precedence rule be photographed rather than merely asserted. The fixture geometry (22x140 sliders at x=430 and x=451, y=145, ~1px bounding overlap, tinted tracks over the default black-on-black) is the proven one from SystemTest_macroSliderTextSliderPatchCycle. The bind target is picked BY THE WIDGET its chooser row stands for, as every row naming a widget is. The bind chooser filters to widgets that can ACTUALLY be bound — a read/write principal pin, producing a value (Widget.wiring), and a kind each side accepts — and a SliderButtonWdgt owns no value, so no knob ever appears. Mechanic verified in src/: SliderWdgt produces a value (producesPinKind) and has principalPinLabel 'value' and a read/write 'value' pin (set setValue / get getValue), which is exactly the Wiring.canBind test; a wire delivers its producer's PRINCIPAL value (DataflowEngine.pullValue -> Widget.dataflowValue), which is why a bind is principal-to-principal and needs no property step. New verb: bindControllerTo_InputEvents_Macro. The removal is hand-rolled rather than reusing P4's disconnectControllerWire_InputEvents_Macro, for two reasons that are the same reason: that verb finds the row by the widget it stands for, never by its wording (so it is deliberately blind to direction, which is right for a shared verb and useless as an assertion here), and it clicks straight through, leaving no moment at which the menu can be photographed. Gotchas banked: right-click a slider's track CLEAR OF ITS BUTTON or the button's own menu opens instead — which side is clear depends on the current value, so the bind uses the lower track (button high at 30) and the disconnect uses the UPPER track (button at the bottom after the drag). U17 of the gate-contortions loop (2026-11-22): the row locators stopped scrolling a menu inside a query (MacroToolkit._menuRowScrolledIntoView is gone) and a press at a row its pop-up's rows clip is refused (MENU ROW OUT OF VIEW), so B's connection row, past the fold of B's over-tall menu, is brought into view before its press (bringMenuRowIntoView_InputEvents_Macro: one wheel over the rows, centring the row; image_4 is taken before it, the menu unscrolled), and the shared bindControllerTo verb brings A's 'Connect' row in the same way. Measured (the dpr 1 and dpr 2 suites, both pointers): no shot of this test moved.",
+     "tags": [
+         "macro",
+         "patchProgramming",
+diff --git a/tests/SystemTest_macroConnectionFiresPerEventToggle/SystemTest_macroConnectionFiresPerEventToggle.js b/tests/SystemTest_macroConnectionFiresPerEventToggle/SystemTest_macroConnectionFiresPerEventToggle.js
+index 681c790e78..856788fe7c 100644
+--- a/tests/SystemTest_macroConnectionFiresPerEventToggle/SystemTest_macroConnectionFiresPerEventToggle.js
++++ b/tests/SystemTest_macroConnectionFiresPerEventToggle/SystemTest_macroConnectionFiresPerEventToggle.js
+@@ -6,7 +6,7 @@ var SystemTest_macroConnectionFiresPerEventToggle;
+ SystemTest_macroConnectionFiresPerEventToggle = {
+     "timeRecorded": "2026-07-05T00:00:00.000Z",
+     "description": "Macro test: firesPerEvent — a WIRE's per-event delivery policy, toggled from that wire's own row in the controller's connection menu. Wire a slider to another slider, open the row for that connection, drive the REAL 'Fires per event' item and assert the boolean flips both ways on the WireSpec. The policy is DARK (nothing reads the flag yet), so the desktop is visually unchanged; the screenshot only anchors that toggling left no visual trace.",
+-    "intent": "Verify the firesPerEvent deliverable (implementation-plan §3 Phase 6a; spec §4/§8) end to end BEFORE the engine reads it: it is a PER-WIRE property — a WireSpec field since connector §P4, where it belongs, because a controller owns a LIST of wires and a controller-level flag could only ever have stated one policy for all of them. It defaults false (a WireSpec prototype default, so an untoggled wire carries no own property and serializes as just its target and action), it is reachable only through the menu row that a LIVE wire puts there, and it is flipped by ControllerWdgt.toggleFiresPerEventOfWire — which also re-declares the edge, since the policy rides the edge record and the index must not disagree with the wire. This exercises the public menu path so the dead-method gate is satisfied by real use, and pins the dark-phase guarantee that storing/toggling the policy changes no pixels.",
++    "intent": "Verify the firesPerEvent deliverable (implementation-plan §3 Phase 6a; spec §4/§8) end to end BEFORE the engine reads it: it is a PER-WIRE property — a WireSpec field since connector §P4, where it belongs, because a controller owns a LIST of wires and a controller-level flag could only ever have stated one policy for all of them. It defaults false (a WireSpec prototype default, so an untoggled wire carries no own property and serializes as just its target and action), it is reachable only through the menu row that a LIVE wire puts there, and it is flipped by Wiring.toggleFiresPerEventOfWire — which also re-declares the edge, since the policy rides the edge record and the index must not disagree with the wire. This exercises the public menu path so the dead-method gate is satisfied by real use, and pins the dark-phase guarantee that storing/toggling the policy changes no pixels.",
+     "scenario": "From a freshly reset world: add two sliders (slider1, slider2) as direct world children and wire slider1 -> slider2.setValue via the public wireTo (fixture-building, so a direct call is sanctioned). Assert the resulting wire reads isFiringPerEvent() false by default. Right-click slider1's LOWER track ([0.5, 0.85] — at value 50 the thumb covers the centre, which would open no menu) to open its own menu; click the row for this connection ('Slider · value ➜': the target plus the PIN's label, not the setter, then the one-way direction arrow; found by the widget it stands for, the wire's target); in the little menu it opens, click its 'Fires per event' item (by its exact label); assert the wire now reads true. Repeat (the item now shows its drawn tick beside the unchanged label, so the same match finds it) and assert it reads false again. Assert the controller still holds exactly ONE wire, then park the hand away from both sliders and screenshot. Any assertion mismatch fails the macro.",
+     "assertions": "The four in-macro assertions hold (the wire's firesPerEvent defaults false, turns true after one menu toggle, false after a second, and the controller still holds exactly one wire — a toggle re-declares the edge, it does not rebuild the wire, so the list a duplicate or a snapshot would carry is untouched), AND image_1: the two sliders are visually identical to the freshly-built fixture — toggling the delivery policy left no visual trace, proving the policy is pixel-inert. ⭐ image_1 keeps its pre-§P4 dataHash unchanged, which is the tightest available evidence that moving the flag onto the wire and burying its toggle one menu level deeper changed no rendered state.",
+     "provenance": "Authored for the dataflow engine implementation (Phase 6a, 2026-07-05, docs/plans/dataflow-engine-implementation-plan.md — start of the patch-programming strangler port). New behavior, no recorded original. Doubles as the dead-method gate's reference for the public methods (toggleFiresPerEventOfWire / openWireMenu) while the per-event lane is dark and the flag has no in-src reader yet. Rewritten by connector §P4 (2026-08-17), which moved the flag from the controller onto the WireSpec and the toggle from a flat menu item into the per-wire row: the assertions now read the wire rather than the controller, and the navigation gained the row hop. The wiring is a fixture (direct public call); the TOGGLE is driven as real menu input, the way a user sets the policy. U17 of the gate-contortions loop (2026-11-22): the row locators stopped scrolling a menu inside a query (MacroToolkit._menuRowScrolledIntoView is gone) and a press at a row its pop-up's rows clip is refused (MENU ROW OUT OF VIEW), so the wire's row, past the fold of the slider's over-tall menu, is brought into view before each of its two presses (bringMenuRowIntoView_InputEvents_Macro: one wheel over the rows, centring the row). Measured (the dpr 1 and dpr 2 suites, both pointers): no shot of this test moved.",
+@@ -14,7 +14,7 @@ SystemTest_macroConnectionFiresPerEventToggle = {
+         "macro",
+         "dataflow",
+         "connection",
+-        "ControllerWdgt",
++        "Wiring",
+         "SliderWdgt",
+         "firesPerEvent"
+     ],
+diff --git a/tests/SystemTest_macroConnectionFiresPerEventToggle/SystemTest_macroConnectionFiresPerEventToggle_automationCommands.js b/tests/SystemTest_macroConnectionFiresPerEventToggle/SystemTest_macroConnectionFiresPerEventToggle_automationCommands.js
+index 18f7718889..15c283c871 100644
+--- a/tests/SystemTest_macroConnectionFiresPerEventToggle/SystemTest_macroConnectionFiresPerEventToggle_automationCommands.js
++++ b/tests/SystemTest_macroConnectionFiresPerEventToggle/SystemTest_macroConnectionFiresPerEventToggle_automationCommands.js
+@@ -25,7 +25,7 @@ SystemTest_macroConnectionFiresPerEventToggle_automationCommands = {
+   slider2 = new SliderWdgt
+   world.add slider2
+   slider2.moveTo new Point 170, 80
+-  slider1.wireTo slider2, "setValue"
++  slider1.wiring().wireTo slider2, "setValue"
+   yield "waitNoInputsOngoing"
+   wire = slider1.wires[0]
+   # Default: an untoggled wire reads firesPerEvent false (a WireSpec prototype default — no own property,
+diff --git a/tests/SystemTest_macroCopiedWireMenuDrivesTheRealWire/SystemTest_macroCopiedWireMenuDrivesTheRealWire.js b/tests/SystemTest_macroCopiedWireMenuDrivesTheRealWire/SystemTest_macroCopiedWireMenuDrivesTheRealWire.js
+index a346c9c0ac..b5cacc8153 100644
+--- a/tests/SystemTest_macroCopiedWireMenuDrivesTheRealWire/SystemTest_macroCopiedWireMenuDrivesTheRealWire.js
++++ b/tests/SystemTest_macroCopiedWireMenuDrivesTheRealWire/SystemTest_macroCopiedWireMenuDrivesTheRealWire.js
+@@ -6,7 +6,7 @@ var SystemTest_macroCopiedWireMenuDrivesTheRealWire;
+ SystemTest_macroCopiedWireMenuDrivesTheRealWire = {
+     "timeRecorded": "2026-11-19T00:00:00.000Z",
+     "description": "Macro test: a person's duplicate of a pinned wire menu toggles the real wire and re-ticks with the original; a copy made while the wire tracks demotes the real wire rather than cutting its back edge under it.",
+-    "intent": "Verify that a wire menu's rows name the wire by its (target, action) identity, resolve it at the press and tick by asking the controller (ControllerWdgt.isWireFiringPerEvent / isWireTracking, MenuRowReflectionSpec.readerArguments), never holding the WireSpec record a copied menu would deep-copy; and that every toggle and a cut wire announce the controller, so every open menu re-ticks. Before, a copied menu's rows held a cloned record: the copy ticked from and toggled the clone, and a copy made while the wire tracked cut the real wire's back edge while the real wire still said it tracked.",
++    "intent": "Verify that a wire menu's rows name the wire by its (target, action) identity, resolve it at the press and tick by asking the controller (Wiring.isWireFiringPerEvent / isWireTracking, MenuRowReflectionSpec.readerArguments), never holding the WireSpec record a copied menu would deep-copy; and that every toggle and a cut wire announce the controller, so every open menu re-ticks. Before, a copied menu's rows held a cloned record: the copy ticked from and toggled the clone, and a copy made while the wire tracked cut the real wire's back edge while the real wire still said it tracked.",
+     "scenario": "Wire a slider to a scroll panel's scroll position (code). Open the slider's wire menu (right-click its lower track, then the row standing for the panel), pin it and drag it clear. Duplicate it by its own menu (right-click its Disconnect row, the hierarchy menu's row for the menu, Duplicate) and drag the copy clear. Press the original's Fires per event, then the copy's; press the copy's Follows it too and wheel the panel. Make a second copy the same way, press its Follows it too and wheel the panel back. Press the original's Fires per event again, then the copy's Disconnect, then the second copy's Fires per event. Destroy the menus, the slider and the panel.",
+     "assertions": "Values: the pinned menu shows Fires per event and Follows it too unticked and Disconnect with no tick; the copy shows the same rows and ticks; after the original's Fires per event the wire fires per event and both menus tick it; after the copy's, it does not and both untick; after the copy's Follows it too the wire tracks with its back edge (panel to slider) declared and both menus tick it, and a wheel on the panel moves the slider; the second copy ticks Follows it too; after its press the wire stops tracking, the back edge is gone, all three menus untick it, and a wheel scrolls the panel and leaves the slider; the original's Fires per event again ticks it in all three menus; after the copy's Disconnect the slider holds no wire and every menu's toggles read unticked; a press on a row naming the cut wire brings no wire back and the menu stays; no step opens the error console.",
+     "provenance": "Authored 2026-11-19 for the editing-residue plan's U11 (research R2 §H: measured a copied pinned wire menu holding a cloned WireSpec, and a copy made while tracking cutting the real wire's back edge). Bite plants under Fizzygum-tests/.scratch/overnight-editing-residue/u11/: the rows holding the record again, the toggles not announcing the controller, holds ignoring readerArguments, unwireFrom unannounced, and a copied row not re-subscribing. U17 of the gate-contortions loop (2026-11-22): the row locators stopped scrolling a menu inside a query (MacroToolkit._menuRowScrolledIntoView is gone) and a press at a row its pop-up's rows clip is refused (MENU ROW OUT OF VIEW), so the wire's row, past the fold of the slider's over-tall menu, is brought into view before its press (bringMenuRowIntoView_InputEvents_Macro: one wheel over the rows, centring the row); the pinned wire menu is then dragged to an authored spot as before. Measured (the dpr 1 and dpr 2 suites, both pointers): no screenshot to move, and every value held as before.",
+diff --git a/tests/SystemTest_macroCopiedWireMenuDrivesTheRealWire/SystemTest_macroCopiedWireMenuDrivesTheRealWire_automationCommands.js b/tests/SystemTest_macroCopiedWireMenuDrivesTheRealWire/SystemTest_macroCopiedWireMenuDrivesTheRealWire_automationCommands.js
+index edc0431247..f8d10c6c1c 100644
+--- a/tests/SystemTest_macroCopiedWireMenuDrivesTheRealWire/SystemTest_macroCopiedWireMenuDrivesTheRealWire_automationCommands.js
++++ b/tests/SystemTest_macroCopiedWireMenuDrivesTheRealWire/SystemTest_macroCopiedWireMenuDrivesTheRealWire_automationCommands.js
+@@ -9,7 +9,7 @@ SystemTest_macroCopiedWireMenuDrivesTheRealWire_automationCommands = {
+ `theTest_InputEvents_Macro = ->
+   # A COPY OF A PINNED WIRE MENU DRIVES THE REAL WIRE. A wire menu's rows name the wire by its identity, the
+   # (target, action) pair, resolve it at the press and tick by asking the controller about it
+-  # (ControllerWdgt.isWireFiringPerEvent / isWireTracking, through MenuRowReflectionSpec's readerArguments): a row
++  # (Wiring.isWireFiringPerEvent / isWireTracking, through MenuRowReflectionSpec's readerArguments): a row
+   # never holds the WireSpec record, which a copied menu would deep-copy. So a person's "Duplicate" of a pinned wire
+   # menu toggles the real wire and re-ticks with the original, and a copy made while the wire tracks cannot cut the real
+   # wire's back edge. Values only: a row's tick is a stored field that only an announcement moves, so a value sees
+@@ -53,7 +53,7 @@ SystemTest_macroCopiedWireMenuDrivesTheRealWire_automationCommands = {
+   slider.setExtent new Point 24, 300
+   world.add slider
+   slider.moveTo new Point 360, 70
+-  slider.wireTo panel, "setScrollY"
++  slider.wiring().wireTo panel, "setScrollY"
+   yield "waitNoInputsOngoing"
+   wire = slider.wires[0]
+   copies = []
+diff --git a/tests/SystemTest_macroDegreesConverterFourWayDrive/SystemTest_macroDegreesConverterFourWayDrive.js b/tests/SystemTest_macroDegreesConverterFourWayDrive/SystemTest_macroDegreesConverterFourWayDrive.js
+index 331785d289..4520fe4af3 100644
+--- a/tests/SystemTest_macroDegreesConverterFourWayDrive/SystemTest_macroDegreesConverterFourWayDrive.js
++++ b/tests/SystemTest_macroDegreesConverterFourWayDrive/SystemTest_macroDegreesConverterFourWayDrive.js
+@@ -8,7 +8,7 @@ var SystemTest_macroDegreesConverterFourWayDrive;
+ SystemTest_macroDegreesConverterFourWayDrive = {
+     "timeRecorded": "2026-07-03T00:00:00.000Z",
+     "description": "Macro test: the °C↔°F converter app is a closed reactive patch-programming loop -- slider1(°C) drives a text, which drives a °C→°F calc node, which drives the °F text, which drives slider2(°F), which drives a °F→°C calc node, which drives slider1 back. Driving ANY of the four wired widgets propagates a converted value all the way round (the connectionsCalculationToken guard stops the cascade after one lap). This drives it from every entry point -- drag slider1, drag slider2, type into the °C box, type into the °F box -- and confirms every widget follows the conversion each time.",
+-    "intent": "Verify the °C↔°F converter (DegreesConverterApp) propagates a converted value from ALL FOUR wired entry points: dragging either slider handle and typing into either text box. This is the regression guard for the connector-lane fix (reactive connection cascades settle ONCE): the circuit slider1(°C)-setText->cText-setInput1->calc1(°C→°F)-setText->fText-setValue->slider2(°F)-setInput1->calc2(°F→°C)-setValue->slider1 makes each node's update fire a self-settling public setter (setText/setValue) deeper in the same synchronous cascade; before the fix that reached the layout flow-violation guard and THREW, and the app had zero test coverage (which is why the bug shipped). Driving each widget runs setValue/setText->updateTarget->target[setter] round the loop, minting/propagating world.makeNewConnectionsCalculationToken() so the cascade stops after exactly one lap instead of looping. The converter's two value-sliders are built smallestValueIsAtBottomEnd=true (inverted: thumb DOWN = smaller value).",
++    "intent": "Verify the °C↔°F converter (DegreesConverterApp) propagates a converted value from ALL FOUR wired entry points: dragging either slider handle and typing into either text box. This is the regression guard for the connector-lane fix (reactive connection cascades settle ONCE): the circuit slider1(°C)-setText->cText-setInput1->calc1(°C→°F)-setText->fText-setValue->slider2(°F)-setInput1->calc2(°F→°C)-setValue->slider1 makes each node's update fire a self-settling public setter (setText/setValue) deeper in the same synchronous cascade; before the fix that reached the layout flow-violation guard and THREW, and the app had zero test coverage (which is why the bug shipped). Driving each widget runs setValue/setText->Wiring.fire->target[setter] round the loop, minting/propagating world.makeNewConnectionsCalculationToken() so the cascade stops after exactly one lap instead of looping. The converter's two value-sliders are built smallestValueIsAtBottomEnd=true (inverted: thumb DOWN = smaller value).",
+     "scenario": "Build the converter directly as a fixture ((new DegreesConverterApp).buildWindow() adds the window to the world and returns it), then resolve its two value-sliders (by class) and its two editable text inputs (by isEditable, which excludes the two °C/°F labels that are also TextWdgt), each sorted left-to-right. Then drive the converter from each of the four entry points in turn, screenshotting after each: (1) drag slider1's thumb (the °C side); (2) drag slider2's thumb (the °F side); (3) type a °C value into the left text; (4) type a °F value into the right text. Text focus uses world.edit (an escape hatch -- clicking a short number in a wide box overshoots the SWCanvas caret slotAt) followed by select-all and real synthetic keystrokes.",
+     "assertions": "image_0: slider1's thumb dragged low -- the °C text, the °C→°F calc node, the °F text and slider2 all followed to the converted value (slider1 drove the whole loop, and nothing threw). image_1: slider2's thumb dragged -- slider1 and the °C text followed the °F side back through the °F→°C calc node (reverse propagation round the same loop). image_2: typing '20' into the °C text drove the °F text to 68 and both slider buttons to their matching positions (forward conversion from a typed °C). image_3: typing '50' into the °F text drove the °C text to 10 and both sliders (reverse conversion from a typed °F). Each of the four wired widgets has been shown driving the whole conversion, and the reactive cascade never threw nor ran away.",
+     "provenance": "Authored fresh 2026-07-03 as the regression guard for the connector-lane fix (Fizzygum commit 'fix(layout): reactive connection cascades settle once'): the DegreesConverterApp had ZERO SystemTest coverage, which is exactly why the mid-cascade settle-throw shipped. Topology and drive pattern mirror SystemTest_macroSliderTextSliderPatchCycle (a slider->text->slider reactive loop driven by dragSliderButtonToFraction + typing, proven byte-exact at dpr1≡dpr2). Gotchas banked: the converter's value-sliders are built smallestValueIsAtBottomEnd=true (INVERTED -- dragging the thumb DOWN yields a SMALLER value), so the drag targets are chosen to keep the converted value within the sliders' [1,100] range (no clamp); the slider THUMB-drag still changes the value after buildWindow's patchProgrammingWdgt.disableDragsDropsAndEditing() because SliderButtonWdgt defines nonFloatDragging, so Widget.findFirstLooseWidget returns the thumb as the grab target before any lock-to-panels/grabs-to-parent test (dragsDropsAndEditingEnabled never appears in the thumb-drag path); the two value-sliders are DIRECT container children (added via _addNoSettle) and the container is a plain StretchablePanelWdgt (no scrollbar SliderWdgts to pollute the class filter); the °C/°F labels are TextWdgt too, so the inputs are picked by isEditable (buildWindow sets only cText/fText editable); text edit focus uses world.edit (a sanctioned escape hatch) while the keystrokes are real synthetic input. Built directly as a fixture (macro rule 2). No new verb.",
+@@ -20,7 +20,7 @@ SystemTest_macroDegreesConverterFourWayDrive = {
+         "connector",
+         "SliderWdgt",
+         "TextWdgt",
+-        "ControllerWdgt",
++        "Wiring",
+         "CalculatingPatchNodeWdgt"
+     ],
+     "testDuration": 30000
+diff --git a/tests/SystemTest_macroFontsMenuFollowsAChangeByACall/SystemTest_macroFontsMenuFollowsAChangeByACall_automationCommands.js b/tests/SystemTest_macroFontsMenuFollowsAChangeByACall/SystemTest_macroFontsMenuFollowsAChangeByACall_automationCommands.js
+index 26c220c527..e76a08116e 100644
+--- a/tests/SystemTest_macroFontsMenuFollowsAChangeByACall/SystemTest_macroFontsMenuFollowsAChangeByACall_automationCommands.js
++++ b/tests/SystemTest_macroFontsMenuFollowsAChangeByACall/SystemTest_macroFontsMenuFollowsAChangeByACall_automationCommands.js
+@@ -19,7 +19,7 @@ SystemTest_macroFontsMenuFollowsAChangeByACall_automationCommands = {
+   drivenText = new StringWdgt "world"
+   drivenText.moveTo new Point 700, 150
+   world.add drivenText
+-  driverText.wireTo drivenText, "setText"
++  driverText.wiring().wireTo drivenText, "setText"
+   yield "waitNoInputsOngoing"
+   # The marker word is SHORT on purpose: a bare StringWdgt takes a default extent rather than hugging
+   # its text, so a longer one elides in the reference images — and those images are half the evidence
+diff --git a/tests/SystemTest_macroHandleAttachShowsNoTargetsMessage/SystemTest_macroHandleAttachShowsNoTargetsMessage.js b/tests/SystemTest_macroHandleAttachShowsNoTargetsMessage/SystemTest_macroHandleAttachShowsNoTargetsMessage.js
+index 7a841bcc51..7b9719c43e 100644
+--- a/tests/SystemTest_macroHandleAttachShowsNoTargetsMessage/SystemTest_macroHandleAttachShowsNoTargetsMessage.js
++++ b/tests/SystemTest_macroHandleAttachShowsNoTargetsMessage/SystemTest_macroHandleAttachShowsNoTargetsMessage.js
+@@ -6,7 +6,7 @@ var SystemTest_macroHandleAttachShowsNoTargetsMessage;
+ SystemTest_macroHandleAttachShowsNoTargetsMessage = {
+     "timeRecorded": "2026-11-06T00:00:00.000Z",
+     "description": "Macro assertion test: 'Attach' on a free handle with nothing to attach to (the handle wholly off the canvas) pops the 'no widgets to attach to' message instead of doing nothing.",
+-    "intent": "Verify that a free HandleWdgt's own 'Attach' says so when it has nothing to offer. HandleWdgt.attach builds its 'target' chooser from world.plausibleTargetAndDestinationWidgets (Widget._isSelfPlausibleAttachTargetFor: visible, not collapsed, not inside the handle, overlapping it on screen); with no candidate it builds a message pop-up titled 'no widgets to attach to' and pops it at the hand, like every other chooser in the family (Widget._attachToChosenParent, ControllerWdgt.openTargetSelector, Widget._popUpTargetPropertyMenu). Unlike Widget.attach it keeps the handle's parent, so the world qualifies for any handle on the canvas, and the empty case is the handle wholly off the canvas. The message is what keeps that case honest: a click that silently did nothing would also be what a broken chooser looks like.",
++    "intent": "Verify that a free HandleWdgt's own 'Attach' says so when it has nothing to offer. HandleWdgt.attach builds its 'target' chooser from world.plausibleTargetAndDestinationWidgets (Widget._isSelfPlausibleAttachTargetFor: visible, not collapsed, not inside the handle, overlapping it on screen); with no candidate it builds a message pop-up titled 'no widgets to attach to' and pops it at the hand, like every other chooser in the family (Widget._attachToChosenParent, Wiring.openTargetSelector, Wiring.openTargetPropertySelector). Unlike Widget.attach it keeps the handle's parent, so the world qualifies for any handle on the canvas, and the empty case is the handle wholly off the canvas. The message is what keeps that case honest: a click that silently did nothing would also be what a broken chooser looks like.",
+     "scenario": "Build a bare HandleWdgt (no target) on the desktop, the artifact the demo 'Handle' item makes. Right-click it to open its context menu. With the menu still open, move the handle wholly off the canvas, 200 px past the world's bottom-right corner. Click 'Attach' in the open menu. Assert the pop-up it opened; dismiss it on the bare desktop and destroy the handle.",
+     "assertions": "This is a non-screenshot assertion test. After 'Attach', the pop-up the toolkit finds (getMostRecentlyOpenedMenu, the most recently BUILT one): (1) is SHOWN (popUpIsShown: in the world's tree, the product's own isOrphan test); (2) is titled exactly 'no widgets to attach to'; (3) that title is a message (its titleKind 'message'), not a chooser's name nor a value; (4) has zero rows (assertTopMenuItemCount 0, which also requires the menu shown). (1) and (4) are the ones that see the defect: a message built and never popped passes (2) and (3), because the toolkit's fresh-pop-up set records construction, not opening (MenuWdgt's constructor adds to world.freshlyCreatedPopUps).",
+     "provenance": "Authored 2026-11-06 (Fizzygum docs/archive/hand-lists-residue-plan.md section 1): HandleWdgt.attach built its message and then discarded it behind a 'popUpAtHand() if choices.length' guard, so the click did nothing; the owner ruled the message shows. The off-canvas move is a direct call because no gesture can leave a widget wholly off the canvas; it goes past the bottom-right corner because Widget._moveToNoSettle floors a free widget's position at 0. The candidates are computed at the click, so moving the handle between opening the menu and clicking the row reaches the case through the real menu. The fixture is the one macroHandleWdgtIsItselfResizable and macroHandleAttachedToNothing use (new HandleWdgt, 55x45). The plain-widget twin is macroAttachShowsNoTargetsMessage. Proven by a PRELUDE_JS plant restoring the guard: the title assertions alone stayed green under it, which is why the toolkit's menu assertions now require the menu shown (popUpIsShown, added with this test); with that the planted run fails. Then a follower on both pointers. Ported 2026-11-25 for unit S of the inspector follow-ups: a menu states what its title is in ONE field of three values (MenuWdgt.titleKind: 'name', 'message' or 'value'), which replaced the titleIsAMessage flag, so assertion (3) reads 'message' there. Seen passing under mouse and under finger, and, under a plant building the message with no titleKind (HandleWdgt.attach), failing (3) alone, under mouse (found 'name').",
+diff --git a/tests/SystemTest_macroInspectorScrollbarUnplugged/SystemTest_macroInspectorScrollbarUnplugged.js b/tests/SystemTest_macroInspectorScrollbarUnplugged/SystemTest_macroInspectorScrollbarUnplugged.js
+index c352657f19..2f02acce37 100644
+--- a/tests/SystemTest_macroInspectorScrollbarUnplugged/SystemTest_macroInspectorScrollbarUnplugged.js
++++ b/tests/SystemTest_macroInspectorScrollbarUnplugged/SystemTest_macroInspectorScrollbarUnplugged.js
+@@ -6,7 +6,7 @@ var SystemTest_macroInspectorScrollbarUnplugged;
+ SystemTest_macroInspectorScrollbarUnplugged = {
+     "timeRecorded": "2026-06-07T00:00:00.000Z",
+     "description": "Macro test: an inspector's member-list scrollbar is picked up onto the desktop yet still scrolls the list; a duplicate of it drives the list too, and the two are SYMMETRIC — dragging either one scrolls the list and the other one follows.",
+-    "intent": "Verify that an inspector's list scrollbar can be UNPLUGGED and KEEPS controlling the list, that it can be DUPLICATED, and that the resulting controller relationship is SYMMETRIC in both directions. An inspector's member list (MemberListWdgt, the first inspector of the row an 'Inspect' window holds) shows its subject's members in a list (ListWdgt / ViewportWdgt) with a vertical scrollbar list.vBar (a Slider; target = the list, action = setScrollY). Picking it up (Widget.pickUp re-parents it but does NOT clear its target) leaves it driving the list. Duplicating it (fullCopy keeps the target reference) makes a second scrollbar that ALSO drives the list. And each bar FOLLOWS the list when the other one scrolls it: the list does not push its position into particular bars, it ANNOUNCES that its scroll geometry changed (DataflowEngine.markNonValueChange) and every bar holding a tracking edge re-reads the pin it drives (ControllerWdgt.trackTarget / SliderWdgt.reflectTarget). ⚠ This test previously recorded the OPPOSITE for the last step, and that is what connector §P8 changed: the reverse channel used to be a hand-rolled push into the panel's own @hBar/@vBar FIELDS, so a duplicate — which the panel holds no field for — stayed frozen wherever it was left. The test is kept precisely because it is the acceptance test for that fix.",
++    "intent": "Verify that an inspector's list scrollbar can be UNPLUGGED and KEEPS controlling the list, that it can be DUPLICATED, and that the resulting controller relationship is SYMMETRIC in both directions. An inspector's member list (MemberListWdgt, the first inspector of the row an 'Inspect' window holds) shows its subject's members in a list (ListWdgt / ViewportWdgt) with a vertical scrollbar list.vBar (a Slider; target = the list, action = setScrollY). Picking it up (Widget.pickUp re-parents it but does NOT clear its target) leaves it driving the list. Duplicating it (fullCopy keeps the target reference) makes a second scrollbar that ALSO drives the list. And each bar FOLLOWS the list when the other one scrolls it: the list does not push its position into particular bars, it ANNOUNCES that its scroll geometry changed (DataflowEngine.markNonValueChange) and every bar holding a tracking edge re-reads the pin it drives (Wiring.trackTarget / SliderWdgt.reflectTarget). ⚠ This test previously recorded the OPPOSITE for the last step, and that is what connector §P8 changed: the reverse channel used to be a hand-rolled push into the panel's own @hBar/@vBar FIELDS, so a duplicate — which the panel holds no field for — stayed frozen wherever it was left. The test is kept precisely because it is the acceptance test for that fix.",
+     "scenario": "Inspect a 'Hello, World!' string widget (a window holding an inspector browser, via the 'Inspect' item: one inspector, its member list); park the window (1000 x 808, the browser's default extent) at the left, at (20, 12), so the strip to its right is clear. Capture the member list's list scrollbar by reference (memberList.list.vBar), then right-click its knob -> 'Slider' -> 'Pick up', carry it to the clear strip right of the window and drop. Drag its knob down — the list scrolls (it still controls the list). Right-click it again -> 'Slider' -> 'Duplicate': the copy (scrb2) appears in place, 10px down-right, all but on top of the original, so take the same route on the COPY (it is topmost) to reach its 'Pick up' and stand it further right, leaving a clear gap — images 3 and 4 exist to COMPARE the two knob positions, so the two scrollbars must read separately. Drag scrb2 down — the list scrolls and the first scrollbar follows. Drag the first scrollbar up — the list scrolls and scrb2 follows.",
+     "assertions": "image_1: scrollbar1 unplugged, sitting on the desktop right of the inspector window; the member list still at the top (and its own scrollbar gone). image_2: after dragging scrollbar1 down, the member list has scrolled (asserted: its scroll offset is above 0) and scrollbar1's knob is ~60% down (the detached scrollbar still drives the list). image_3: after dragging scrb2 down, the list scrolled further (asserted) and BOTH knobs are at ~85% (asserted: the first bar's knob stands as far down its track as the copy's) -- dragging the duplicate moved the list AND the first scrollbar. image_4: after dragging scrollbar1 up, its knob is back near the top, the list scrolled up with it (asserted), and scrb2's knob has come up to meet it (asserted: the same knob offset) -- BOTH bars follow the list whichever one was dragged. The SYMMETRY across images 3 and 4 is the assertion: comparing the two knob positions in each is what the test exists to do, in pixels and in values. Also asserted: Duplicate stands the copy in place, at the original's position + (10, 10).",
+     "provenance": "Migrated from the recorded SystemTest_unpluggingOfInspectorScrollBar (890 cmds, 4 screenshots), then re-authored against the single InspectorWdgt when the old inspector was removed and every inspect path was made windowed. The recording detaches the inspector's list scrollbar, drags it (the list scrolls), duplicates it, then drags each of the two to show the asymmetric control; it targets the scrollbars by which-of-six-slider-buttons occurrence index. This macro reproduces ALL FOUR states by REFERENCE: scrollbar1 = inspector.list.vBar captured before detaching (the list does not rebuild its vBar), scrb2 = the world-child SliderWdgt that isn't scrollbar1, and dragSliderButtonToFraction_InputEvents to drive each. Arc 3 phase 7 unified 'Duplicate' onto copy-in-place, so the copy no longer arrives on the hand and an explicit 'Pick up' does the carry; the reference images are byte-identical to the pre-arc ones, since the copy ends up in the same place by a different route. The InspectorWdgt window is parked at the left so the two detached scrollbars have room and the list visibly scrolls. First inspector-disassembly + detached-controller test. No new verb. Connector §P8 (2026-08-17) INVERTED its final assertion — the duplicate now tracks the list like any other bar — so images 3 and 4 were recaptured and every sentence above that described the old asymmetry was rewritten; the earlier wording survives only in git history and in the plan's §P8 'As landed'. Ported 2026-11-25 to the one inspector tool (Fizzygum docs/plans/inspector-overhaul-plan.md, U2): the scrollbar is the member list's (found by the topMemberList locator; its window by structure, the row's parent), in the 760 x 480 window that holds one inspector when no member is chosen, so its list runs the window's width; the two detached bars stand where they stood relative to the window's right edge. The symmetry the shots show on two 4-px indicators is now also asserted as values (each scroll moved the list, and after each drag the two knobs stand equally far down their tracks). All four shots changed with the tool; the live renders were looked at. Ported 2026-11-26 to the browser's body below its lists (Fizzygum docs/plans/inspector-browser-plan.md, U2): the macro is unchanged -- the bars' drop points are read off the window's right edge, so they stay clear of the 1000-wide window -- and the member list stands in the strip of lists, its pane 120 px tall, so the bar unplugged from it is shorter. All four shots change with the tool.",
+diff --git a/tests/SystemTest_macroInspectorScrollbarUnplugged/SystemTest_macroInspectorScrollbarUnplugged_automationCommands.js b/tests/SystemTest_macroInspectorScrollbarUnplugged/SystemTest_macroInspectorScrollbarUnplugged_automationCommands.js
+index da850174a7..8abc215fbe 100644
+--- a/tests/SystemTest_macroInspectorScrollbarUnplugged/SystemTest_macroInspectorScrollbarUnplugged_automationCommands.js
++++ b/tests/SystemTest_macroInspectorScrollbarUnplugged/SystemTest_macroInspectorScrollbarUnplugged_automationCommands.js
+@@ -17,7 +17,7 @@ SystemTest_macroInspectorScrollbarUnplugged_automationCommands = {
+   #   That symmetry is the point of the test. Until connector §P8 the list reflected its scroll position by
+   # pushing four numbers into the two bars it held FIELDS for (@hBar / @vBar), so only those two ever learned
+   # anything and a duplicate stayed frozen wherever it was left -- the asymmetry this test used to record.
+-  # A bar now DECLARES a tracking edge (ControllerWdgt.trackTarget) and re-reads the pin it drives, so any
++  # A bar now DECLARES a tracking edge (Wiring.trackTarget) and re-reads the pin it drives, so any
+   # number of bars follow, this duplicate included.
+   # The list does NOT rebuild a fresh vBar when one is picked up, so we capture scrollbar1 = the member list's
+   # list.vBar BEFORE detaching and that reference stays valid (nothing below re-filters the member list, which is
+diff --git a/tests/SystemTest_macroLonelySliderCantBeAttachedToAnything/SystemTest_macroLonelySliderCantBeAttachedToAnything.js b/tests/SystemTest_macroLonelySliderCantBeAttachedToAnything/SystemTest_macroLonelySliderCantBeAttachedToAnything.js
+index 51c270bbeb..7ed37a3ad4 100644
+--- a/tests/SystemTest_macroLonelySliderCantBeAttachedToAnything/SystemTest_macroLonelySliderCantBeAttachedToAnything.js
++++ b/tests/SystemTest_macroLonelySliderCantBeAttachedToAnything/SystemTest_macroLonelySliderCantBeAttachedToAnything.js
+@@ -6,7 +6,7 @@ var SystemTest_macroLonelySliderCantBeAttachedToAnything;
+ SystemTest_macroLonelySliderCantBeAttachedToAnything = {
+     "timeRecorded": "2026-06-10T00:00:00.000Z",
+     "description": "Macro assertion test: 'Attach' on a slider alone on the desktop offers NOTHING — not even the world — so the 'no widgets to attach to' menu pops with zero items (while 'Connect to' on the same fixture offers the world).",
+-    "intent": "Verify that a 'lonely' widget cannot be attached to ANYTHING — not even the world. Widget.attach (Widget.coffee:3657) builds its candidates from world.plausibleTargetAndDestinationWidgets (widgets whose bounds INTERSECT the widget) and then EXCLUDES the widget's direct parent; for a slider sitting bare on the desktop that parent IS the world, so the candidate list is EMPTY and attach pops the titled, item-less 'no widgets to attach to' menu (Widget.coffee:3680) instead of a 'new parent' list. The instructive contrast is with 'Connect to' (ControllerWdgt.openTargetSelector), which does NOT exclude the parent: the same lonely slider offers exactly one set-target candidate, the world (macroLonelySliderTargetsWorldOnly). Re-attaching a widget to its own parent would be a no-op so attach hides it; controlling the parent is meaningful so set-target keeps it.",
++    "intent": "Verify that a 'lonely' widget cannot be attached to ANYTHING — not even the world. Widget.attach (Widget.coffee:3657) builds its candidates from world.plausibleTargetAndDestinationWidgets (widgets whose bounds INTERSECT the widget) and then EXCLUDES the widget's direct parent; for a slider sitting bare on the desktop that parent IS the world, so the candidate list is EMPTY and attach pops the titled, item-less 'no widgets to attach to' menu (Widget.coffee:3680) instead of a 'new parent' list. The instructive contrast is with 'Connect to' (Wiring.openTargetSelector), which does NOT exclude the parent: the same lonely slider offers exactly one set-target candidate, the world (macroLonelySliderTargetsWorldOnly). Re-attaching a widget to its own parent would be a no-op so attach hides it; controlling the parent is meaningful so set-target keeps it.",
+     "scenario": "Drop a slider alone on the desktop, clear of everything else (the same fixture as macroLonelySliderTargetsWorldOnly). Right-click its lower track to open its context menu and choose 'Attach'. Assert that the resulting 'no widgets to attach to' menu has zero items.",
+     "assertions": "This is a non-screenshot assertion test. After clicking 'Attach' on the lonely slider, two assertions are recorded: (1) the popped menu has exactly ZERO items (assertTopMenuItemCount 0 — its 'no widgets to attach to' header is a menu TITLE, which testItems() excludes, not an item); (2) its item-label list is exactly empty (assertTopMenuItemStrings []). Both passing proves attach offers no candidate parent at all for an overlap-free widget — the world, offered by set-target on this very fixture, is correctly excluded by attach.",
+     "provenance": "Migrated from the recorded SystemTest_lonelySliderCantBeAttachedToAnything (302 cmds, 9 steps, 0 screenshots — an assertion-only recording). The recording created a slider via the world's demo menu, dropped it on the empty desktop, opened its menu, clicked 'Attach', and asserted the menu's item count (0) and strings ([]) via CheckNumberOfItemsInMenu + CheckStringsOfItemsInMenu(OrderUnimportant/OrderImportant). The macro builds the same lonely-slider fixture directly (reusing macroLonelySliderTargetsWorldOnly's fixture verbatim, so the set-target and attach edge cases are asserted on an identical scene), right-clicks the slider's LOWER track (its button covers the centre at value 50), clicks 'Attach', and records both assertions with assertTopMenuItemCount 0 + assertTopMenuItemStrings []. Completes the attach-family negatives alongside macroAttachShowsNoTargetsMessage (which screenshots the same message menu for a plain rectangle); this one pins down the ZERO-ITEM shape of that menu and the attach-vs-set-target parent-exclusion contrast on a controller. No new verb.",
+diff --git a/tests/SystemTest_macroLonelySliderCantBeAttachedToAnything/SystemTest_macroLonelySliderCantBeAttachedToAnything_automationCommands.js b/tests/SystemTest_macroLonelySliderCantBeAttachedToAnything/SystemTest_macroLonelySliderCantBeAttachedToAnything_automationCommands.js
+index ddcdeeeb01..805be51a8c 100644
+--- a/tests/SystemTest_macroLonelySliderCantBeAttachedToAnything/SystemTest_macroLonelySliderCantBeAttachedToAnything_automationCommands.js
++++ b/tests/SystemTest_macroLonelySliderCantBeAttachedToAnything/SystemTest_macroLonelySliderCantBeAttachedToAnything_automationCommands.js
+@@ -12,7 +12,7 @@ SystemTest_macroLonelySliderCantBeAttachedToAnything_automationCommands = {
+   # EXCLUDES the widget's direct parent — for a slider sitting bare on the desktop that parent IS the world, so the
+   # list comes out EMPTY and attach pops the titled, item-less "no widgets to attach to" menu (Widget.coffee:3680)
+   # instead of a "new parent" list. The instructive CONTRAST is with "Connect to"
+-  # (ControllerWdgt.openTargetSelector), which does NOT exclude the parent: the SAME lonely slider offers exactly
++  # (Wiring.openTargetSelector), which does NOT exclude the parent: the SAME lonely slider offers exactly
+   # one set-target candidate, the world (macroLonelySliderTargetsWorldOnly) — re-attaching to your own parent is a
+   # no-op so attach hides it, but CONTROLLING your parent is meaningful so set-target keeps it.
+   # Same fixture as the set-target sibling; menu-count assertions, no screenshots.
+diff --git a/tests/SystemTest_macroLonelySliderTargetsWorldOnly/SystemTest_macroLonelySliderTargetsWorldOnly.js b/tests/SystemTest_macroLonelySliderTargetsWorldOnly/SystemTest_macroLonelySliderTargetsWorldOnly.js
+index 086ca0ef34..ad421a185b 100644
+--- a/tests/SystemTest_macroLonelySliderTargetsWorldOnly/SystemTest_macroLonelySliderTargetsWorldOnly.js
++++ b/tests/SystemTest_macroLonelySliderTargetsWorldOnly/SystemTest_macroLonelySliderTargetsWorldOnly.js
+@@ -6,7 +6,7 @@ var SystemTest_macroLonelySliderTargetsWorldOnly;
+ SystemTest_macroLonelySliderTargetsWorldOnly = {
+     "timeRecorded": "2026-06-08T00:00:00.000Z",
+     "description": "Macro assertion test: a slider alone on the desktop, with nothing overlapping it, can only target the world — its 'Connect to' menu lists exactly one item, 'Desktop'.",
+-    "intent": "Verify that a 'lonely' controller can only target the WORLD. A controller's 'Connect to' (ControllerWdgt.openTargetSelector) builds its 'target' menu from world.plausibleTargetAndDestinationWidgets (Widget.coffee:846), which collects only widgets whose bounds INTERSECT the controller (excluding the controller itself and its ancestors). When nothing overlaps the controller, the only intersecting widget is the WORLD (whose bounds cover the whole desktop), so the menu contains exactly ONE item, labelled 'Desktop' (each candidate's row reads its widget's human name: the world's is 'Desktop'), which opens a submenu -- the target's 'target property' menu -- and shows it as a drawn chevron (its opensSubmenu flag). This is the edge/negative of the set-target family (the positive cases bind a controller that OVERLAPS a target).",
++    "intent": "Verify that a 'lonely' controller can only target the WORLD. A controller's 'Connect to' (Wiring.openTargetSelector) builds its 'target' menu from world.plausibleTargetAndDestinationWidgets (Widget.coffee:846), which collects only widgets whose bounds INTERSECT the controller (excluding the controller itself and its ancestors). When nothing overlaps the controller, the only intersecting widget is the WORLD (whose bounds cover the whole desktop), so the menu contains exactly ONE item, labelled 'Desktop' (each candidate's row reads its widget's human name: the world's is 'Desktop'), which opens a submenu -- the target's 'target property' menu -- and shows it as a drawn chevron (its opensSubmenu flag). This is the edge/negative of the set-target family (the positive cases bind a controller that OVERLAPS a target).",
+     "scenario": "Drop a slider alone on the desktop, clear of everything else. Right-click its lower track to open its menu and choose 'Connect' -> 'Connect to'. Assert that the resulting 'target' menu has exactly one item, that item is the world ('Desktop'), and its row opens a submenu.",
+     "assertions": "This is a non-screenshot assertion test (like macroCheckNumberOfItemsInWorldMenu). After opening the lonely slider's 'Connect to' menu, three assertions are recorded: (1) the menu has exactly ONE item (assertTopMenuItemCount 1); (2) that single item's label is 'Desktop' (assertTopMenuItemStrings ['Desktop'] -- the world is the only plausible target); (3) that row opens a submenu (assertValuesEqual on the opensSubmenu flag of the row standing for the world: the flag its drawn chevron shows). Passing proves a controller with nothing overlapping it can target only the world, and that choosing it leads on to the world's properties.",
+     "provenance": "Migrated from the recorded SystemTest_lonelySliderCanOnlyTargetWorld (327 cmds, 10 steps, 0 screenshots — an assertion-only recording). The recording dropped a lone slider, opened 'Connect to', and asserted the menu's item count (1) and its single item's label string (the world's row) via CheckNumberOfItemsInMenu + CheckStringsOfItemsInMenu. The macro reproduces both assertions on the freshly-opened target menu (getMostRecentlyOpenedMenu()): the count with assertTopMenuItemCount 1, the label with assertTopMenuItemStrings ['Desktop'], and that the row opens a submenu with assertValuesEqual on the opensSubmenu flag of the row standing for the world (rowOfMenuStandingFor; a row's chevron is drawn beside its label, never part of it). The slider is right-clicked on its LOWER track (its button covers the centre at value 50). The second non-screenshot assertion test (after macroCheckNumberOfItemsInWorldMenu) and the negative/edge counterpart of the set-target tests. No new verb. U17 of the gate-contortions loop (2026-11-22): the row locators stopped scrolling a menu inside a query (MacroToolkit._menuRowScrolledIntoView is gone) and a press at a row its pop-up's rows clip is refused (MENU ROW OUT OF VIEW), so the slider's 'Connect' row, past the fold of its over-tall menu, is brought into view before its press (bringMenuRowIntoView_InputEvents_Macro: one wheel over the rows, centring the row). Measured (the dpr 1 and dpr 2 suites, both pointers): no screenshot to move, and every value held as before.",
+@@ -15,7 +15,7 @@ SystemTest_macroLonelySliderTargetsWorldOnly = {
+         "slider",
+         "SliderWdgt",
+         "set-target",
+-        "ControllerWdgt",
++        "Wiring",
+         "assertion",
+         "no-screenshot"
+     ],
+diff --git a/tests/SystemTest_macroLonelySliderTargetsWorldOnly/SystemTest_macroLonelySliderTargetsWorldOnly_automationCommands.js b/tests/SystemTest_macroLonelySliderTargetsWorldOnly/SystemTest_macroLonelySliderTargetsWorldOnly_automationCommands.js
+index a0be0b4a2d..5bdabf78b6 100644
+--- a/tests/SystemTest_macroLonelySliderTargetsWorldOnly/SystemTest_macroLonelySliderTargetsWorldOnly_automationCommands.js
++++ b/tests/SystemTest_macroLonelySliderTargetsWorldOnly/SystemTest_macroLonelySliderTargetsWorldOnly_automationCommands.js
+@@ -8,7 +8,7 @@ SystemTest_macroLonelySliderTargetsWorldOnly_automationCommands = {
+     "mainMacroSource":
+ `theTest_InputEvents_Macro = ->
+   # A "lonely" controller — a Slider alone on the desktop with NOTHING overlapping it — can only target the
+-  # WORLD. A controller's "Connect to" (ControllerWdgt.openTargetSelector) builds its "target" menu from
++  # WORLD. A controller's "Connect to" (Wiring.openTargetSelector) builds its "target" menu from
+   # world.plausibleTargetAndDestinationWidgets (Widget.coffee:846), which lists only widgets whose bounds INTERSECT the
+   # controller (excluding itself/ancestors). With nothing overlapping the slider, the only intersecting widget is the
+   # WORLD (its bounds are the whole desktop), so the menu has exactly ONE item, labelled "Desktop"
+diff --git a/tests/SystemTest_macroPaletteFansOutAndDisconnects/SystemTest_macroPaletteFansOutAndDisconnects.js b/tests/SystemTest_macroPaletteFansOutAndDisconnects/SystemTest_macroPaletteFansOutAndDisconnects.js
+index fb35fc176b..4bfdd0af29 100644
+--- a/tests/SystemTest_macroPaletteFansOutAndDisconnects/SystemTest_macroPaletteFansOutAndDisconnects.js
++++ b/tests/SystemTest_macroPaletteFansOutAndDisconnects/SystemTest_macroPaletteFansOutAndDisconnects.js
+@@ -6,7 +6,7 @@ var SystemTest_macroPaletteFansOutAndDisconnects;
+ SystemTest_macroPaletteFansOutAndDisconnects = {
+     "timeRecorded": "2026-06-07T00:00:00.000Z",
+     "description": "Macro test: one controller, many connections — a ColorPaletteWdgt wired to a Panel's colour is ALSO wired to a Rectangle's colour (both then follow it), and the Panel's connection is then cut from the palette's own menu, leaving the Rectangle's standing.",
+-    "intent": "Verify that a controller (ColorPaletteWdgt, a ControllerWdgt) drives ANY NUMBER of targets, and that a single connection can be removed without disturbing the others. A controller owns an ordered list of WireSpec records (ControllerWdgt.wires, connector plan §P4); 'Connect to' -> openTargetSelector -> the target chooser -> the target property chooser runs setTargetAndActionWithOnesPickedFromMenu -> wireTo, which ADDS a record (idempotent per target+action) rather than overwriting the one before it, and DataflowEngine.ensureWireEdges mirrors the whole list into the edge index. So a second invocation on a DIFFERENT widget leaves the first connection live and the palette drives both. Each live wire also gets its own menu row, labelled by what it drives ('Panel · color ➜'), whose 'Disconnect' calls ControllerWdgt.unwireFrom — the un-wire idiom single-slot wiring could not have (gap G2). This closes both halves of G2: fan-out reachable from the UI without FanoutWdgt, and un-wiring reachable at all.",
++    "intent": "Verify that a controller (ColorPaletteWdgt, which produces a colour) drives ANY NUMBER of targets, and that a single connection can be removed without disturbing the others. A controller owns an ordered list of WireSpec records (Widget.wires, connector plan §P4); 'Connect to' -> openTargetSelector -> the target chooser -> the target property chooser runs setTargetAndActionWithOnesPickedFromMenu -> wireTo, which ADDS a record (idempotent per target+action) rather than overwriting the one before it, and DataflowEngine.ensureWireEdges mirrors the whole list into the edge index. So a second invocation on a DIFFERENT widget leaves the first connection live and the palette drives both. Each live wire also gets its own menu row, labelled by what it drives ('Panel · color ➜'), whose 'Disconnect' calls Wiring.unwireFrom — the un-wire idiom single-slot wiring could not have (gap G2). This closes both halves of G2: fan-out reachable from the UI without FanoutWdgt, and un-wiring reachable at all.",
+     "scenario": "Build a pale Panel (left) and a pale Rectangle (right) with one ColorPaletteWdgt overlapping both (openTargetSelector lists only widgets whose bounds intersect the controller; each target is picked by the widget its chooser row stands for). Wire the palette to the panel's colour and click — the panel recolours. Wire the SAME palette to the rectangle's colour too and click — BOTH recolour. Then open the palette's menu, pick its 'Panel · color ➜' row, choose 'Disconnect', and click again — only the rectangle follows.",
+     "assertions": "image_1: the setup — pale panel, pale rectangle, palette overlapping both, nothing wired. image_2: after wiring to the panel + clicking, the panel is orange and the rectangle is still pale. image_3: after ALSO wiring the rectangle + clicking, panel AND rectangle are BOTH blue — one controller driving two targets in the same click, which is the fan-out claim and is exactly what the single-slot predecessor could not do. image_4: after DISCONNECTING the panel's wire + clicking, the rectangle is magenta while the panel stayed blue — the un-wire removed exactly one connection and left the other live. Images 3 and 4 together are the assertion: 3 proves the wires coexist, 4 proves they are individually removable (had disconnect cut everything, the rectangle would have stayed blue too).",
+     "provenance": "Descended from SystemTest_macroPaletteRetargetsToNewWidget (itself migrated from the recorded SystemTest_retargetingOfColorPickerMorphsColorPalette), which used this same fixture to record the OPPOSITE fact: 'set target' OVERWROTE @target/@action, so a controller had 'exactly one live target at a time' and re-targeting silently dropped the previous connection. Connector §P4 replaced the @target/@action pair with a list, which makes that statement false by construction — so the test was rewritten (and renamed) to assert the capability instead of the limitation, with the third step becoming the fan-out and the fourth the un-wire. Its old intent was a recording of gap G2, not of a desired behaviour. New verb: disconnectControllerWire_InputEvents_Macro(controller, targetWidget, ...) — right-click the controller, pick the wire row standing for the target, click 'Disconnect'; the sibling of setControllerTargetToWidgetProperty_InputEvents_Macro. Complements macroTwoPalettesShareOneTarget (fan-IN: two controllers, one target) — this is fan-OUT.",
+@@ -19,7 +19,7 @@ SystemTest_macroPaletteFansOutAndDisconnects = {
+         "ColorPaletteWdgt",
+         "PanelWdgt",
+         "RectangleWdgt",
+-        "ControllerWdgt"
++        "Wiring"
+     ],
+     "testDuration": 15000
+ };
+diff --git a/tests/SystemTest_macroPaletteFansOutAndDisconnects/SystemTest_macroPaletteFansOutAndDisconnects_automationCommands.js b/tests/SystemTest_macroPaletteFansOutAndDisconnects/SystemTest_macroPaletteFansOutAndDisconnects_automationCommands.js
+index 5a1d54d464..6f8fded7e8 100644
+--- a/tests/SystemTest_macroPaletteFansOutAndDisconnects/SystemTest_macroPaletteFansOutAndDisconnects_automationCommands.js
++++ b/tests/SystemTest_macroPaletteFansOutAndDisconnects/SystemTest_macroPaletteFansOutAndDisconnects_automationCommands.js
+@@ -7,7 +7,7 @@ var SystemTest_macroPaletteFansOutAndDisconnects_automationCommands;
+ SystemTest_macroPaletteFansOutAndDisconnects_automationCommands = {
+     "mainMacroSource":
+ `theTest_InputEvents_Macro = ->
+-  # FAN-OUT and UN-WIRING: a controller owns a LIST of wires (ControllerWdgt.wires, connector plan
++  # FAN-OUT and UN-WIRING: a controller owns a LIST of wires (Widget.wires, connector plan
+   # §P4), so "Connect to" ADDS a connection rather than replacing the one before it, and every live
+   # connection gets its own menu row from which it can be cut. Build a Panel (left) and a Rectangle
+   # (right) with ONE palette placed to OVERLAP BOTH (required: openTargetSelector only lists widgets
+diff --git a/tests/SystemTest_macroPaletteSetTargetRecolorsPanel/SystemTest_macroPaletteSetTargetRecolorsPanel.js b/tests/SystemTest_macroPaletteSetTargetRecolorsPanel/SystemTest_macroPaletteSetTargetRecolorsPanel.js
+index 319a720820..bdcca3cb63 100644
+--- a/tests/SystemTest_macroPaletteSetTargetRecolorsPanel/SystemTest_macroPaletteSetTargetRecolorsPanel.js
++++ b/tests/SystemTest_macroPaletteSetTargetRecolorsPanel/SystemTest_macroPaletteSetTargetRecolorsPanel.js
+@@ -6,7 +6,7 @@ var SystemTest_macroPaletteSetTargetRecolorsPanel;
+ SystemTest_macroPaletteSetTargetRecolorsPanel = {
+     "timeRecorded": "2026-06-06T00:00:00.000Z",
+     "description": "Macro test: patch-programming 'Connect to' — wire a colour palette and a gray palette to a Panel's 'color' property, then clicking each palette repaints the panel.",
+-    "intent": "Verify the patch-programming 'Connect to' wiring: a controller widget (ColorPaletteWdgt / GrayPaletteWdgt, a ControllerWdgt) can be told to drive another widget's property, after which acting on the controller updates that property live. Right-click -> 'Connect to' (openTargetSelector) lists the widgets whose bounds INTERSECT the controller, each labelled by class name; picking one opens its setter list; picking 'Color' binds controller.target/action. Thereafter a click on the palette calls panel.setColor(pickedColour). Two distinct controllers can target the SAME property independently, and a binding persists until changed.",
++    "intent": "Verify the patch-programming 'Connect to' wiring: a controller widget (ColorPaletteWdgt / GrayPaletteWdgt, each producing a colour) can be told to drive another widget's property, after which acting on the controller updates that property live. Right-click -> 'Connect to' (openTargetSelector) lists the widgets whose bounds INTERSECT the controller, each labelled by class name; picking one opens its setter list; picking 'Color' binds controller.target/action. Thereafter a click on the palette calls panel.setColor(pickedColour). Two distinct controllers can target the SAME property independently, and a binding persists until changed.",
+     "scenario": "Build a pale Panel and two palettes (a full hue/lightness ColorPaletteWdgt and a thin black-to-white GrayPaletteWdgt) overlapping the panel. Wire the colour palette to the panel's 'color' and click a vivid spot — the panel recolours. Wire the gray palette to the same 'color' and click it — the panel turns grey. Click the colour palette again at a new spot — the panel takes the new colour, showing its binding is still live.",
+     "assertions": "image_1: the initial layout — the pale-cream panel with the two palettes overlapping it, nothing wired yet. image_2: after wiring + clicking the colour palette, the panel is orange. image_3: after wiring + clicking the gray palette, the panel is grey (the last controller acted-upon wins; both drive the same property). image_4: after clicking the colour palette again at a different point, the panel is blue — proving the colour-palette binding persisted and was not undone by the gray palette's connection.",
+     "provenance": "Migrated from the recorded SystemTest_paletteSetTargetToPanel (914 cmds, 4 screenshots). The recording demo-dropped a panel, a gray scale palette and a color palette, set BOTH palettes' target to the panel's 'color' (right-click -> Connect to -> Panel -> Color), then clicked the palettes in turn to recolour the panel across 4 shots. The macro builds the three widgets directly (panel sized big, palettes sized and placed to overlap it — the bounds-intersection openTargetSelector requires) and reproduces the same wire-then-click flow, qualitatively (it does not replicate the recorded colours/positions). New verb: setControllerTargetToWidgetProperty_InputEvents_Macro(controller, targetWidget, propertyLabel) — an L3 generator that drives the Connect to -> target chooser (picking the row by the widget it stands for, since a row reads a human name that only the menu tells apart from its neighbours') -> target property chooser chain, capturing each menu fresh from getMostRecentlyOpenedMenu after it opens. It is the reusable piece for the whole set-target / patch-programming family (useSlidersToControlTextMorph, patchProgrammingBasicCycleSliderTextSlider, retargetingOfColorPickerMorphsColorPalette, lonelySliderCanOnlyTargetWorld, ...). First test to exercise the controller/target subsystem.",
+@@ -17,7 +17,7 @@ SystemTest_macroPaletteSetTargetRecolorsPanel = {
+         "ColorPaletteWdgt",
+         "GrayPaletteWdgt",
+         "PanelWdgt",
+-        "ControllerWdgt"
++        "Wiring"
+     ],
+     "testDuration": 14000
+ };
+diff --git a/tests/SystemTest_macroSheetScrollIndicators/SystemTest_macroSheetScrollIndicators_automationCommands.js b/tests/SystemTest_macroSheetScrollIndicators/SystemTest_macroSheetScrollIndicators_automationCommands.js
+index 99e86700cc..d4b2d1e862 100644
+--- a/tests/SystemTest_macroSheetScrollIndicators/SystemTest_macroSheetScrollIndicators_automationCommands.js
++++ b/tests/SystemTest_macroSheetScrollIndicators/SystemTest_macroSheetScrollIndicators_automationCommands.js
+@@ -40,7 +40,7 @@ SystemTest_macroSheetScrollIndicators_automationCommands = {
+   # a bar the sheet holds: a live child of that sheet, read off the tree, not off the sheet's own
+   # question (which answers from the very fields it would be checking)
+   livesIn = (bar, sh) -> bar.parent is sh and not bar.destroyed
+-  ownBars = (sh) -> [(slidersOf sh).length, (livesIn sh.vBar, sh), (livesIn sh.hBar, sh), (sh.vBar.isWiredTo sh), (sh.hBar.isWiredTo sh), (barsAbovePanel sh), sh.vBar.indicatorMode, sh.hBar.indicatorMode].join()
++  ownBars = (sh) -> [(slidersOf sh).length, (livesIn sh.vBar, sh), (livesIn sh.hBar, sh), (sh.vBar.wiring().isWiredTo sh), (sh.hBar.wiring().isWiredTo sh), (barsAbovePanel sh), sh.vBar.indicatorMode, sh.hBar.indicatorMode].join()
+   shown = ->
+     cells = sheet.collectAllChildrenBottomToTopSuchThat (w) -> w.cellInput? and w.isVisible
+     return "no cells" if cells.length is 0
+@@ -150,7 +150,7 @@ SystemTest_macroSheetScrollIndicators_automationCommands = {
+   yield "waitNoInputsOngoing"
+   copy = copyWin.contents
+   @assertValuesEqual "E2: the copy holds two bars of its own, wired to it, above its cells panel, thin", "2,true,true,true,true,true,thin,thin", ownBars copy
+-  @assertValuesEqual "E2: ... neither the original's nor wired to it", "true,true,false,false", [(copy.vBar isnt sheet.vBar), (copy.hBar isnt sheet.hBar), (copy.vBar.isWiredTo sheet), (copy.hBar.isWiredTo sheet)].join()
++  @assertValuesEqual "E2: ... neither the original's nor wired to it", "true,true,false,false", [(copy.vBar isnt sheet.vBar), (copy.hBar isnt sheet.hBar), (copy.vBar.wiring().isWiredTo sheet), (copy.hBar.wiring().isWiredTo sheet)].join()
+   # the copy's vertical track: its right line (the thumb spans the 10 lines left of it), 5 above the end,
+   # inside the bottom cap; the jump rests the thumb at the end: row 100 - 3 = 97. The press is made only
+   # where the copy holds its two bars, so a copy without them fails the reads, not the macro.
+diff --git a/tests/SystemTest_macroSheetScrollPins/SystemTest_macroSheetScrollPins_automationCommands.js b/tests/SystemTest_macroSheetScrollPins/SystemTest_macroSheetScrollPins_automationCommands.js
+index 4c4476ba9c..709134da28 100644
+--- a/tests/SystemTest_macroSheetScrollPins/SystemTest_macroSheetScrollPins_automationCommands.js
++++ b/tests/SystemTest_macroSheetScrollPins/SystemTest_macroSheetScrollPins_automationCommands.js
+@@ -79,8 +79,8 @@ SystemTest_macroSheetScrollPins_automationCommands = {
+   # A. THE BIND PULLS. trackTarget adds the wire and the reverse edge and re-reads at once: the sheet
+   # moves nothing, and each slider adopts the sheet's scale. The row thumb covers 9 of the 90-row
+   # scale, a tenth of the 300 px track: 30 px, at the top.
+-  rowSlider.trackTarget sheet, "setViewOriginRow"
+-  colSlider.trackTarget sheet, "setViewOriginCol"
++  rowSlider.wiring().trackTarget sheet, "setViewOriginRow"
++  colSlider.wiring().trackTarget sheet, "setViewOriginCol"
+   yield "waitNoInputsOngoing"
+   @assertValuesEqual "A: the bind moves nothing on the sheet", "0,0", originOf()
+   @assertValuesEqual "A: the row slider adopts the sheet's row scale at row 0", "0,90,0,9.00", (scaleOf rowSlider)
+@@ -207,7 +207,7 @@ SystemTest_macroSheetScrollPins_automationCommands = {
+   @assertTopMenuItemStrings ["Alpha 0-100", "Height", "Padding", "Padding bottom", "Padding left", "Padding right", "Padding top", "Scroll column", "Scroll row", "Width"]
+   @moveToItemOfMenuAndClick_InputEvents @getMostRecentlyOpenedMenu(), "Scroll row"
+   yield "waitNoInputsOngoing"
+-  @assertValuesEqual "G: the wire is made and one-way, and its push of 15 moved nothing", "true,false,0,15,1,100,15,10.00", [(slider2.isWiredToActionOf sheet, "setViewOriginRow"), slider2.wires?[0]?.isTracking(), originOf(), (scaleOf slider2)].join()
++  @assertValuesEqual "G: the wire is made and one-way, and its push of 15 moved nothing", "true,false,0,15,1,100,15,10.00", [(slider2.wiring().isWiredToActionOf sheet, "setViewOriginRow"), slider2.wires?[0]?.isTracking(), originOf(), (scaleOf slider2)].join()
+   @moveToAndClickAtFractionOf_InputEvents slider2, [0.5, 0.9], "right button"
+   yield "waitNoInputsOngoing"
+   sliderMenu = @getMostRecentlyOpenedMenu()
+diff --git a/tests/SystemTest_macroSliderDrivesAToggleButton/SystemTest_macroSliderDrivesAToggleButton.js b/tests/SystemTest_macroSliderDrivesAToggleButton/SystemTest_macroSliderDrivesAToggleButton.js
+index f3068376de..ff1e1080eb 100644
+--- a/tests/SystemTest_macroSliderDrivesAToggleButton/SystemTest_macroSliderDrivesAToggleButton.js
++++ b/tests/SystemTest_macroSliderDrivesAToggleButton/SystemTest_macroSliderDrivesAToggleButton.js
+@@ -14,7 +14,7 @@ SystemTest_macroSliderDrivesAToggleButton = {
+         "macro",
+         "dataflow",
+         "connection",
+-        "ControllerWdgt",
++        "Wiring",
+         "SliderWdgt",
+         "ToggleButtonWdgt",
+         "SwitchButtonWdgt",
+diff --git a/tests/SystemTest_macroSliderPromotedToFollowAScrollPanel/SystemTest_macroSliderPromotedToFollowAScrollPanel.js b/tests/SystemTest_macroSliderPromotedToFollowAScrollPanel/SystemTest_macroSliderPromotedToFollowAScrollPanel.js
+index 1bbe206e06..491b489add 100644
+--- a/tests/SystemTest_macroSliderPromotedToFollowAScrollPanel/SystemTest_macroSliderPromotedToFollowAScrollPanel.js
++++ b/tests/SystemTest_macroSliderPromotedToFollowAScrollPanel/SystemTest_macroSliderPromotedToFollowAScrollPanel.js
+@@ -6,7 +6,7 @@ var SystemTest_macroSliderPromotedToFollowAScrollPanel;
+ SystemTest_macroSliderPromotedToFollowAScrollPanel = {
+     "timeRecorded": "2026-08-18T00:00:00.000Z",
+     "description": "Macro test: the PIN-GRANULARITY follow gesture — promoting an existing one-way wire into a two-way one from that wire's own menu row ('Follows it too'), and demoting it again. A slider wired onto a ViewportWdgt's 'scroll y' drives the panel but does not follow it; after the promotion it adopts the panel's position and scale and tracks every wheel scroll; after the demotion it freezes again while the forward direction survives.",
+-    "intent": "Verify the connector plan's §P2 residue end to end: a bind at PIN granularity, reachable from a menu, offered only where it is honest. §P2 restricted `Bind ⇄` to principal ⇄ principal because at NODE granularity the precondition ('both sides announce') is equivalent to a checkable one, and at PIN granularity it is not — so the gesture waited on a `PinSpec` declaration saying a pin ANNOUNCES. It is not a second target chooser: the wire the gesture needs already exists ('Connect to' has always offered `scroll y`), so the gesture is a PROMOTION of the wire you are looking at, living in that wire's own menu beside 'Fires per event' and costing the enclosing menu no row. The three preconditions are asked of whoever owns the answer — the pin is readable and announces (PinSpec), the follower can render it (SliderWdgt._canReflectPin wants a SliderRange), and only one wire may be followed at a time — which is why the row appears on this wire and on almost no other in the tree.",
++    "intent": "Verify the connector plan's §P2 residue end to end: a bind at PIN granularity, reachable from a menu, offered only where it is honest. §P2 restricted `Bind ⇄` to principal ⇄ principal because at NODE granularity the precondition ('both sides announce') is equivalent to a checkable one, and at PIN granularity it is not — so the gesture waited on a `PinSpec` declaration saying a pin ANNOUNCES. It is not a second target chooser: the wire the gesture needs already exists ('Connect to' has always offered `scroll y`), so the gesture is a PROMOTION of the wire you are looking at, living in that wire's own menu beside 'Fires per event' and costing the enclosing menu no row. The three preconditions are asked of whoever owns the answer — the pin is readable and announces (PinSpec), the follower can render it (SliderWdgt.canReflectPin wants a SliderRange), and only one wire may be followed at a time — which is why the row appears on this wire and on almost no other in the tree.",
+     "scenario": "From a freshly reset world: build a ViewportWdgt (220x300) holding a 200x1600 content panel with eight 'row N' labels down it, and a bare 24x300 SliderWdgt beside it. Wire the slider onto the panel's setScrollY with the public wireTo (fixture-building, so a direct call is sanctioned; the connect-push settles the panel at the slider's constructed 50). Screenshot. Wheel the panel down and assert the thumb did NOT move — a wire is one-way. Screenshot. Right-click the slider's LOWER track ([0.5, 0.95]; the thumb covers the centre), click the row for this connection ('Viewport · scroll y ➜', found by the panel it stands for), assert the little menu's three rows by exact string and by tick state (both toggles unticked, 'Disconnect' carrying none), and click 'Follows it too'. Assert the wire now tracks, that promoting moved the PANEL not at all, and that the slider adopted the panel's value. Screenshot. Wheel again and assert the thumb followed and shows exactly what the panel holds. Screenshot. Re-open the same row, assert its 'Follows it too' toggle is now ticked and 'Fires per event' still is not, click it to demote, assert the wire is one-way again, is still the same single wire, and still drives; wheel once more and assert the thumb is frozen. Screenshot. Any assertion mismatch fails the macro.",
+     "assertions": "Every in-macro assertion holds, and the five images show the difference the assertions measure: image_1 the fixture (list scrolled to 50 by the connect-push, thumb at its constructed mid-track); image_2 the list scrolled further down with the thumb UNMOVED — the one-way state; image_3 the list in exactly the same place as image_2 while the thumb has jumped to the panel's position AND changed size, because a tracking bind pulls the whole SCALE (SliderRange) and never pushes; image_4 both moved together — the thumb followed a scroll it did not cause; image_5 the list scrolled once more with the thumb frozen again — demotion restored the one-way relationship without disturbing the wire. ⭐ image_2 vs image_3 is the discriminating pair: the ONLY thing that changes between them is the slider, which is what proves the promotion is a pull and not a push. The wire menu is asserted by its rows' exact labels and their TICK STATES (read from the rows: each toggle's tick is drawn beside its plain label, so a picture shows a tick but only the assertion says which relationship it stands for). The wire row's own direction arrow is the same story: ➜ (one-way) and ⇄ (two-way) are wording glyphs from the symbols atlas, a few pixels apart, so the picture shows that the row carries an arrow far more surely than which one; the direction is a label fact (connector §P2's own lesson).",
+     "provenance": "Authored for connector plan §P2's residue (2026-08-18, docs/archive/connector-ubiquity-and-reflection-plan.md; BACKLOG 'P2 residue — the pin-granularity bind GESTURE'). New behaviour, no recorded original. The fixture is deliberately plain — a ViewportWdgt with a tall content panel rather than an inspector's property list — so the images depend on nothing but this arc's own mechanism. The wiring is fixture-building (a direct public call); the PROMOTION and the DEMOTION are driven as real menu input, the way a user reaches them. The right-click fraction [0.5, 0.95] is authored, not significant: it just has to land on TRACK rather than on the thumb, which sits mid-track at both visits. U17 of the gate-contortions loop (2026-11-22): the row locators stopped scrolling a menu inside a query (MacroToolkit._menuRowScrolledIntoView is gone) and a press at a row its pop-up's rows clip is refused (MENU ROW OUT OF VIEW), so the wire's row, past the fold of the slider's over-tall menu, is brought into view before each of its two presses (bringMenuRowIntoView_InputEvents_Macro: one wheel over the rows, centring the row). Measured (the dpr 1 and dpr 2 suites, both pointers): no shot of this test moved.",
+@@ -14,7 +14,7 @@ SystemTest_macroSliderPromotedToFollowAScrollPanel = {
+         "macro",
+         "dataflow",
+         "connection",
+-        "ControllerWdgt",
++        "Wiring",
+         "SliderWdgt",
+         "ViewportWdgt",
+         "PinSpec",
+diff --git a/tests/SystemTest_macroSliderPromotedToFollowAScrollPanel/SystemTest_macroSliderPromotedToFollowAScrollPanel_automationCommands.js b/tests/SystemTest_macroSliderPromotedToFollowAScrollPanel/SystemTest_macroSliderPromotedToFollowAScrollPanel_automationCommands.js
+index 3677e5f904..873c498bf6 100644
+--- a/tests/SystemTest_macroSliderPromotedToFollowAScrollPanel/SystemTest_macroSliderPromotedToFollowAScrollPanel_automationCommands.js
++++ b/tests/SystemTest_macroSliderPromotedToFollowAScrollPanel/SystemTest_macroSliderPromotedToFollowAScrollPanel_automationCommands.js
+@@ -14,7 +14,7 @@ SystemTest_macroSliderPromotedToFollowAScrollPanel_automationCommands = {
+   # and after.
+   #   The row is offered only where the relationship can really carry values back: the pin must be
+   # READABLE and must declare it ANNOUNCES (PinSpec), and the follower must be able to render it
+-  # (SliderWdgt._canReflectPin wants a scale). That is the honesty §P2 refused to fake, so at each visit
++  # (SliderWdgt.canReflectPin wants a scale). That is the honesty §P2 refused to fake, so at each visit
+   # the wire menu's rows are asserted BY STRING and each toggle's tick by the row's own STATE: the tick
+   # is drawn beside a plain label, and a screenshot shows a tick without saying which relationship it
+   # stands for. (The wire row's own direction arrow, ➜ one-way and ⇄ two-way, is typed wording that no
+@@ -46,7 +46,7 @@ SystemTest_macroSliderPromotedToFollowAScrollPanel_automationCommands = {
+   # sibling); the PROMOTION below is driven as real menu input, the way a user reaches it.
+   # ⚠ The connect-push lands on the NEXT drain — making a wire marks the controller stale — so
+   # the panel settles at the slider's constructed 50 before anything else happens here.
+-  slider.wireTo panel, "setScrollY"
++  slider.wiring().wireTo panel, "setScrollY"
+   yield "waitNoInputsOngoing"
+   wire = slider.wires[0]
+   @assertValuesEqual "a fresh wire is one-way", false, wire.isTracking()
+@@ -123,7 +123,7 @@ SystemTest_macroSliderPromotedToFollowAScrollPanel_automationCommands = {
+   yield "waitNoInputsOngoing"
+   @assertValuesEqual "the wire is one-way again", false, wire.isTracking()
+   @assertValuesEqual "and it is still the SAME single wire", 1, slider.wires.length
+-  @assertValuesEqual "the forward direction survived the round trip", true, (slider.isWiredToActionOf panel, "setScrollY")
++  @assertValuesEqual "the forward direction survived the round trip", true, (slider.wiring().isWiredToActionOf panel, "setScrollY")
+   valueAfterDemote = slider.value
+   @wheelOn_InputEvents panel, 300
+   yield "waitNoInputsOngoing"
+diff --git a/tests/SystemTest_macroSliderTextSliderPatchCycle/SystemTest_macroSliderTextSliderPatchCycle.js b/tests/SystemTest_macroSliderTextSliderPatchCycle/SystemTest_macroSliderTextSliderPatchCycle.js
+index f624a2199e..35b992da41 100644
+--- a/tests/SystemTest_macroSliderTextSliderPatchCycle/SystemTest_macroSliderTextSliderPatchCycle.js
++++ b/tests/SystemTest_macroSliderTextSliderPatchCycle/SystemTest_macroSliderTextSliderPatchCycle.js
+@@ -6,10 +6,10 @@ var SystemTest_macroSliderTextSliderPatchCycle;
+ SystemTest_macroSliderTextSliderPatchCycle = {
+     "timeRecorded": "2026-06-09T00:00:00.000Z",
+     "description": "Macro test: a THREE-node patch-programming cycle -- slider1.value drives a text's content, the text drives slider2's value, and slider2 drives slider1's value. The loop links all three, so driving ANY one (drag slider1, drag slider2, or type into the text) drives the other TWO; the connectionsCalculationToken guard stops the cascade after one lap. The whole cycle is wired with NOTHING repositioned.",
+-    "intent": "Verify a 'Connect to' (ControllerWdgt) wiring closed into a 3-node CYCLE across two sliders and a text, where EACH component drives the other two, plus the cycle-break guard -- and verify it can all be wired through the overlap-based 'Connect to' UI WITHOUT repositioning any widget. slider1.value -> text 'text' (setText), text -> slider2 'value' (setValue), slider2 -> slider1 'value' (setValue). Driving any node runs setValue/setText -> updateTarget -> target[setter](value) round the loop; each setter mints/propagates world.makeNewConnectionsCalculationToken() and returns early when it re-sees its own token (SliderWdgt.setValue, SimpleTextWdgt.setText), so the cascade stops after exactly one lap instead of looping forever. The text is a controller SOURCE (typing into it drives both sliders). The key wiring point: 'Connect to' lists only widgets whose bounds INTERSECT the controller; two of the three legs are unambiguous (slider1 overlaps only the text; slider2 overlaps only slider1), and the one ambiguous leg -- text -> slider2, because the text hub overlaps BOTH sliders -- is wired by picking slider2's 'target' menu item BY MEANING (each item carries its target widget as argumentToAction1) rather than by the prefix-first verb, so no slider is parked/teleported.",
++    "intent": "Verify a 'Connect to' (Wiring) wiring closed into a 3-node CYCLE across two sliders and a text, where EACH component drives the other two, plus the cycle-break guard -- and verify it can all be wired through the overlap-based 'Connect to' UI WITHOUT repositioning any widget. slider1.value -> text 'text' (setText), text -> slider2 'value' (setValue), slider2 -> slider1 'value' (setValue). Driving any node runs setValue/setText -> Wiring.fire -> target[setter](value) round the loop; each setter mints/propagates world.makeNewConnectionsCalculationToken() and returns early when it re-sees its own token (SliderWdgt.setValue, SimpleTextWdgt.setText), so the cascade stops after exactly one lap instead of looping forever. The text is a controller SOURCE (typing into it drives both sliders). The key wiring point: 'Connect to' lists only widgets whose bounds INTERSECT the controller; two of the three legs are unambiguous (slider1 overlaps only the text; slider2 overlaps only slider1), and the one ambiguous leg -- text -> slider2, because the text hub overlaps BOTH sliders -- is wired by picking slider2's 'target' menu item BY MEANING (each item carries its target widget as argumentToAction1) rather than by the prefix-first verb, so no slider is parked/teleported.",
+     "scenario": "Build a wide editable text (its number visible on the left) with two adjacent vertical sliders over its right -- their bounding boxes overlap ~1px (so 'Connect to' treats them as intersecting for the slider2->slider1 wire) but their buttons stay distinct, with different track colours. Wire slider1.value -> text.text (right-click slider1's lower track), text -> slider2.value (right-click the text -> Connect to -> pick slider2 by meaning -> 'Value'), and slider2.value -> slider1.value (right-click slider2's lower track). Screenshot the wired loop. Then drag slider1 and confirm the text and slider2 follow; drag slider2 and confirm slider1 and the text follow; type a value into the text and confirm both sliders follow.",
+     "assertions": "image_1: slider1, the text and slider2 wired into a loop; the binds settled them all at value 50 (text reads '50', both slider buttons mid-track) and the two sliders sit side by side with distinct colours/buttons -- neither was moved by the wiring (no jump). image_2: slider1 dragged down -- the text shows that value and slider2's button has tracked to the same position (slider1 drove the text and slider2). image_3: slider2 dragged up -- slider1's button and the text now follow the slider the user did NOT touch (slider2 drove slider1 and the text, round the loop). image_4: after typing '60' into the text, BOTH slider buttons moved to ~60's position -- the text drove both sliders. Each of the three components has been shown driving the other two, and the loop never ran away.",
+-    "provenance": "Migrated from the recorded SystemTest_patchProgrammingBasicCycleSliderTextSlider (3395 cmds, 17 screenshots) -- the THREE-node sibling of macroSliderTextTwoWayPatchCycle (which distils the same recording to a 2-node slider<->text cycle). The recording wired slider1 -> text -> a second slider into a closed ring and drove it from every node. A first 3-node migration PARKED a slider with moveTo to disambiguate the text->slider2 leg (the text hub overlaps both sliders), which the owner flagged as the slider 'jumping around' (a reposition by a call = a teleport). This version wires the IDENTICAL cycle with NOTHING repositioned: the two unambiguous legs use the set-target verb, and the ambiguous text->slider2 leg picks slider2's 'target' item BY MEANING -- ControllerWdgt.openTargetSelector labels each item with its target and passes the target widget as the item's argumentToAction1 (MenuWdgt.addMenuItem -> MenuItemWdgt), so the macro selects the item whose argumentToAction1 == slider2. The two sliders are placed adjacent with a ~1px bounding overlap so 'Connect to' sees them as intersecting (needed for slider2->slider1) while their buttons stay visually distinct; they also get different track colours. Gotchas banked: a slider's 'Connect to' opens by right-clicking its LOWER TRACK [0.5,0.85]; a directly-built SimpleTextWdgt must KEEP the ctor's maxTextWidth=true (maxTextWidth=undefined shrinks the box to its content, so it stops overlapping the sliders); SliderWdgt track AND SliderButtonWdgt.normalColor are both Color.BLACK, so the tracks are tinted to make the buttons visible; the text edit focus uses world.edit (left-clicking a short number in a wide box overshoots the caret slotAt under SWCanvas, text widget.coffee:283) while the typing is real synthetic input; binding a controller applies its current value immediately. Mechanic verified in src/: SimpleTextWdgt is a ControllerWdgt; setText/setValue -> updateTarget; the connectionsCalculationToken guard prevents the infinite cascade; openTargetSelector/addMenuItem store the target as argumentToAction1. No new verb. U17 of the gate-contortions loop (2026-11-22): the row locators stopped scrolling a menu inside a query (MacroToolkit._menuRowScrolledIntoView is gone) and a press at a row its pop-up's rows clip is refused (MENU ROW OUT OF VIEW), so the text's and slider2's 'Connect' rows, past the fold of their over-tall menus, are brought into view before their presses (bringMenuRowIntoView_InputEvents_Macro: one wheel over the rows, centring the row), and the shared setControllerTargetToWidgetProperty verb brings slider1's the same way. Measured (the dpr 1 and dpr 2 suites, both pointers): no shot of this test moved.",
++    "provenance": "Migrated from the recorded SystemTest_patchProgrammingBasicCycleSliderTextSlider (3395 cmds, 17 screenshots) -- the THREE-node sibling of macroSliderTextTwoWayPatchCycle (which distils the same recording to a 2-node slider<->text cycle). The recording wired slider1 -> text -> a second slider into a closed ring and drove it from every node. A first 3-node migration PARKED a slider with moveTo to disambiguate the text->slider2 leg (the text hub overlaps both sliders), which the owner flagged as the slider 'jumping around' (a reposition by a call = a teleport). This version wires the IDENTICAL cycle with NOTHING repositioned: the two unambiguous legs use the set-target verb, and the ambiguous text->slider2 leg picks slider2's 'target' item BY MEANING -- Wiring.openTargetSelector labels each item with its target and passes the target widget as the item's argumentToAction1 (MenuWdgt.addMenuItem -> MenuItemWdgt), so the macro selects the item whose argumentToAction1 == slider2. The two sliders are placed adjacent with a ~1px bounding overlap so 'Connect to' sees them as intersecting (needed for slider2->slider1) while their buttons stay visually distinct; they also get different track colours. Gotchas banked: a slider's 'Connect to' opens by right-clicking its LOWER TRACK [0.5,0.85]; a directly-built SimpleTextWdgt must KEEP the ctor's maxTextWidth=true (maxTextWidth=undefined shrinks the box to its content, so it stops overlapping the sliders); SliderWdgt track AND SliderButtonWdgt.normalColor are both Color.BLACK, so the tracks are tinted to make the buttons visible; the text edit focus uses world.edit (left-clicking a short number in a wide box overshoots the caret slotAt under SWCanvas, text widget.coffee:283) while the typing is real synthetic input; binding a controller applies its current value immediately. Mechanic verified in src/: SimpleTextWdgt produces a string, so it drives others (Widget.wiring); setText/setValue -> Wiring.fire; the connectionsCalculationToken guard prevents the infinite cascade; openTargetSelector/addMenuItem store the target as argumentToAction1. No new verb. U17 of the gate-contortions loop (2026-11-22): the row locators stopped scrolling a menu inside a query (MacroToolkit._menuRowScrolledIntoView is gone) and a press at a row its pop-up's rows clip is refused (MENU ROW OUT OF VIEW), so the text's and slider2's 'Connect' rows, past the fold of their over-tall menus, are brought into view before their presses (bringMenuRowIntoView_InputEvents_Macro: one wheel over the rows, centring the row), and the shared setControllerTargetToWidgetProperty verb brings slider1's the same way. Measured (the dpr 1 and dpr 2 suites, both pointers): no shot of this test moved.",
+     "tags": [
+         "macro",
+         "patchProgramming",
+diff --git a/tests/SystemTest_macroSliderTextSliderPatchCycle/SystemTest_macroSliderTextSliderPatchCycle_automationCommands.js b/tests/SystemTest_macroSliderTextSliderPatchCycle/SystemTest_macroSliderTextSliderPatchCycle_automationCommands.js
+index 11a13f3c04..b67bf3f22b 100644
+--- a/tests/SystemTest_macroSliderTextSliderPatchCycle/SystemTest_macroSliderTextSliderPatchCycle_automationCommands.js
++++ b/tests/SystemTest_macroSliderTextSliderPatchCycle/SystemTest_macroSliderTextSliderPatchCycle_automationCommands.js
+@@ -9,11 +9,11 @@ SystemTest_macroSliderTextSliderPatchCycle_automationCommands = {
+ `theTest_InputEvents_Macro = ->
+   # A THREE-node patch-programming CYCLE: slider1.value -> text "text", text -> slider2 "value", slider2 -> slider1
+   # "value". The loop links all three, so driving ANY one drives the other TWO; world.makeNewConnectionsCalculation
+-  # Token() (minted in SliderWdgt.setValue / SimpleTextWdgt.setText, propagated by updateTarget, re-seen ->
++  # Token() (minted in SliderWdgt.setValue / SimpleTextWdgt.setText, propagated by Wiring.fire, re-seen ->
+   # early return) stops the cascade after one lap. The whole cycle is wired with NOTHING repositioned: two legs are
+   # unambiguous (slider1 overlaps only the text; slider2 overlaps only slider1), and the one ambiguous leg --
+   # text -> slider2, since the text overlaps BOTH sliders -- is wired by picking slider2's "target" item BY
+-  # MEANING (each item carries its target widget as argumentToAction1, ControllerWdgt.openTargetSelector /
++  # MEANING (each item carries its target widget as argumentToAction1, Wiring.openTargetSelector /
+   # MenuWdgt.addMenuItem) rather than by the prefix-first verb, so no slider is parked/teleported to disambiguate.
+   # FIXTURE: a wide text (its number shows on the LEFT) with TWO adjacent vertical sliders over its RIGHT -- their
+   # bounding boxes overlap by ~1px (so "Connect to" sees them as intersecting for the slider2->slider1 wire) but
+diff --git a/tests/SystemTest_macroSliderTextTwoWayPatchCycle/SystemTest_macroSliderTextTwoWayPatchCycle.js b/tests/SystemTest_macroSliderTextTwoWayPatchCycle/SystemTest_macroSliderTextTwoWayPatchCycle.js
+index bc6beed6c9..1ae3fe140f 100644
+--- a/tests/SystemTest_macroSliderTextTwoWayPatchCycle/SystemTest_macroSliderTextTwoWayPatchCycle.js
++++ b/tests/SystemTest_macroSliderTextTwoWayPatchCycle/SystemTest_macroSliderTextTwoWayPatchCycle.js
+@@ -6,10 +6,10 @@ var SystemTest_macroSliderTextTwoWayPatchCycle;
+ SystemTest_macroSliderTextTwoWayPatchCycle = {
+     "timeRecorded": "2026-06-09T00:00:00.000Z",
+     "description": "Macro test: a TWO-WAY patch cycle between a slider and an editable text -- slider.value drives the text's content, and the text drives the slider's value. Driving either end chases the value to the other; the connectionsCalculationToken guard stops the loop after one hop. The text is a controller SOURCE: typing into it moves the slider. Both controllers overlap so each 'Connect to' is unambiguous and NOTHING is repositioned to wire.",
+-    "intent": "Verify a 'Connect to' (ControllerWdgt) wiring closed into a CYCLE between two widgets, where one of them is an editable TEXT acting as a controller SOURCE (not just a leaf sink), plus the cycle-break guard. slider.value is wired to a SimpleTextWdgt's 'text' (setText) and the text is wired back to slider's 'value' (setValue), forming a 2-node loop. Driving either node runs setValue/setText -> updateTarget -> target[setter](value); each setter mints/propagates world.makeNewConnectionsCalculationToken() and returns early when it re-sees its own token (SliderWdgt.setValue, SimpleTextWdgt.setText), so the cascade stops after exactly one hop instead of looping forever. Dragging the slider pushes its value into the text; typing a number into the text drives the slider's button. The text acting as a numeric controller source (typing moves the slider) and the loop NOT hanging are the core things under test. Crucially, both controllers are world children positioned to overlap, so each 'Connect to' menu lists exactly one candidate of the wanted class -- the wiring is unambiguous and NO widget is repositioned to disambiguate it.",
++    "intent": "Verify a 'Connect to' (Wiring) wiring closed into a CYCLE between two widgets, where one of them is an editable TEXT acting as a controller SOURCE (not just a leaf sink), plus the cycle-break guard. slider.value is wired to a SimpleTextWdgt's 'text' (setText) and the text is wired back to slider's 'value' (setValue), forming a 2-node loop. Driving either node runs setValue/setText -> Wiring.fire -> target[setter](value); each setter mints/propagates world.makeNewConnectionsCalculationToken() and returns early when it re-sees its own token (SliderWdgt.setValue, SimpleTextWdgt.setText), so the cascade stops after exactly one hop instead of looping forever. Dragging the slider pushes its value into the text; typing a number into the text drives the slider's button. The text acting as a numeric controller source (typing moves the slider) and the loop NOT hanging are the core things under test. Crucially, both controllers are world children positioned to overlap, so each 'Connect to' menu lists exactly one candidate of the wanted class -- the wiring is unambiguous and NO widget is repositioned to disambiguate it.",
+     "scenario": "Build an editable wide text box with one vertical slider over it (a light slider track so the dark button, whose position is the value, is visible). Screenshot before wiring. Wire slider.value -> text.text (right-click the slider's lower track -> Connect to -> the text -> 'Text') and text -> slider.value (right-click the text -> Connect to -> the slider -> 'Value'); each leg is unambiguous, so nothing moves. Screenshot the wired state (the slider has not moved). Drag the slider button and confirm the text follows. Then edit the text (focus it, select all, type a value) and confirm the slider button follows the typed number.",
+     "assertions": "image_1: the slider (button mid-track at value 50) over the text showing its initial '0', BEFORE any wiring. image_2: after wiring both directions, the text reads '50' (the slider->text bind pushed the slider's value in) and the slider button is in the SAME position as image_1 -- wiring repositioned nothing (no jump). image_3: the slider button dragged low and the text now shows that value -- the slider drives the text (the back-edge stopped by the guard). image_4: after editing the text to '12', the SLIDER BUTTON has moved up to ~12's position -- the text drove the slider (text as a controller source), and the loop did not run away.",
+-    "provenance": "Migrated from the recorded SystemTest_patchProgrammingBasicCycleSliderTextSlider (3395 cmds, 17 screenshots), DISTILLED to a 2-node slider<->text cycle. The original wired a slider -> text -> a SECOND slider into a closed ring. That 3-node ring CANNOT be wired through the overlap-based 'Connect to' UI without REPOSITIONING a slider mid-wiring: the text hub overlaps BOTH sliders, so the text->slider2 leg is ambiguous (the verb then picked its target row by a class-name prefix, which the first intersecting slider matched), and the slider2->slider1 leg needs the two sliders to overlap. A first migration parked a slider with moveTo to disambiguate -- which the owner flagged as the slider 'jumping around for no reason' during wiring (a reposition by a call that reads as a teleport). In a cycle all nodes hold the same value, so the second slider was only ever a visual MIRROR of the first. This 2-node cycle captures the SAME intent -- a closed patch loop, the connectionsCalculationToken guard, and the TEXT as a controller source -- wired with ZERO repositioning (each leg lists exactly one candidate of the wanted class) and makes text-as-source VISIBLE (typing moves the slider) rather than relying on a redundant mirror slider. The text's edit focus uses world.edit (an escape hatch: left-clicking a short number in a wide box overshoots the caret slotAt under SWCanvas, text widget.coffee:283); the typing itself is real synthetic input. Gotchas banked: a slider's 'Connect to' opens by right-clicking its LOWER TRACK [0.5,0.85] (the centred button covers the centre); a directly-built SimpleTextWdgt must KEEP the ctor's maxTextWidth=true (maxTextWidth=undefined shrinks the box to its content, so it stops overlapping the slider); SliderWdgt track AND SliderButtonWdgt.normalColor are both Color.BLACK, so the track is tinted light to make the button visible; binding a controller applies its current value immediately. Mechanic verified in src/: SimpleTextWdgt is a ControllerWdgt (it can be a SOURCE), StringWdgt declares a 'text' pin -> setText, setText->updateTarget; SliderWdgt declares a 'value' pin -> setValue, setValue coerces Number(); the connectionsCalculationToken guard prevents the infinite cascade. No new verb. U17 of the gate-contortions loop (2026-11-22): the row locators stopped scrolling a menu inside a query (MacroToolkit._menuRowScrolledIntoView is gone) and a press at a row its pop-up's rows clip is refused (MENU ROW OUT OF VIEW), so the text's 'Connect' row, past the fold of its over-tall menu, is brought into view before its press (bringMenuRowIntoView_InputEvents_Macro: one wheel over the rows, centring the row), and the shared setControllerTargetToWidgetProperty verb brings the slider's the same way. Measured (the dpr 1 and dpr 2 suites, both pointers): no shot of this test moved.",
++    "provenance": "Migrated from the recorded SystemTest_patchProgrammingBasicCycleSliderTextSlider (3395 cmds, 17 screenshots), DISTILLED to a 2-node slider<->text cycle. The original wired a slider -> text -> a SECOND slider into a closed ring. That 3-node ring CANNOT be wired through the overlap-based 'Connect to' UI without REPOSITIONING a slider mid-wiring: the text hub overlaps BOTH sliders, so the text->slider2 leg is ambiguous (the verb then picked its target row by a class-name prefix, which the first intersecting slider matched), and the slider2->slider1 leg needs the two sliders to overlap. A first migration parked a slider with moveTo to disambiguate -- which the owner flagged as the slider 'jumping around for no reason' during wiring (a reposition by a call that reads as a teleport). In a cycle all nodes hold the same value, so the second slider was only ever a visual MIRROR of the first. This 2-node cycle captures the SAME intent -- a closed patch loop, the connectionsCalculationToken guard, and the TEXT as a controller source -- wired with ZERO repositioning (each leg lists exactly one candidate of the wanted class) and makes text-as-source VISIBLE (typing moves the slider) rather than relying on a redundant mirror slider. The text's edit focus uses world.edit (an escape hatch: left-clicking a short number in a wide box overshoots the caret slotAt under SWCanvas, text widget.coffee:283); the typing itself is real synthetic input. Gotchas banked: a slider's 'Connect to' opens by right-clicking its LOWER TRACK [0.5,0.85] (the centred button covers the centre); a directly-built SimpleTextWdgt must KEEP the ctor's maxTextWidth=true (maxTextWidth=undefined shrinks the box to its content, so it stops overlapping the slider); SliderWdgt track AND SliderButtonWdgt.normalColor are both Color.BLACK, so the track is tinted light to make the button visible; binding a controller applies its current value immediately. Mechanic verified in src/: SimpleTextWdgt produces a string, so it drives others (Widget.wiring) (it can be a SOURCE), StringWdgt declares a 'text' pin -> setText, setText->Wiring.fire; SliderWdgt declares a 'value' pin -> setValue, setValue coerces Number(); the connectionsCalculationToken guard prevents the infinite cascade. No new verb. U17 of the gate-contortions loop (2026-11-22): the row locators stopped scrolling a menu inside a query (MacroToolkit._menuRowScrolledIntoView is gone) and a press at a row its pop-up's rows clip is refused (MENU ROW OUT OF VIEW), so the text's 'Connect' row, past the fold of its over-tall menu, is brought into view before its press (bringMenuRowIntoView_InputEvents_Macro: one wheel over the rows, centring the row), and the shared setControllerTargetToWidgetProperty verb brings the slider's the same way. Measured (the dpr 1 and dpr 2 suites, both pointers): no shot of this test moved.",
+     "tags": [
+         "macro",
+         "patchProgramming",
+diff --git a/tests/SystemTest_macroSliderTextTwoWayPatchCycle/SystemTest_macroSliderTextTwoWayPatchCycle_automationCommands.js b/tests/SystemTest_macroSliderTextTwoWayPatchCycle/SystemTest_macroSliderTextTwoWayPatchCycle_automationCommands.js
+index 05744e645e..03e5566bca 100644
+--- a/tests/SystemTest_macroSliderTextTwoWayPatchCycle/SystemTest_macroSliderTextTwoWayPatchCycle_automationCommands.js
++++ b/tests/SystemTest_macroSliderTextTwoWayPatchCycle/SystemTest_macroSliderTextTwoWayPatchCycle_automationCommands.js
+@@ -10,7 +10,7 @@ SystemTest_macroSliderTextTwoWayPatchCycle_automationCommands = {
+   # A TWO-WAY patch cycle between a slider and an editable text: slider.value -> text "text", and text -> slider
+   # "value". Each binds the other, forming a 2-node loop; driving EITHER end chases the value to the other, and
+   # world.makeNewConnectionsCalculationToken() (minted in SliderWdgt.setValue / SimpleTextWdgt.setText,
+-  # propagated by updateTarget, re-seen -> early return) stops the loop after one hop. The TEXT is a controller
++  # propagated by Wiring.fire, re-seen -> early return) stops the loop after one hop. The TEXT is a controller
+   # SOURCE: typing into it moves the slider. Both controllers are world children that OVERLAP, so each "Connect to"
+   # lists exactly ONE candidate of the wanted class (one text / one slider) and is unambiguous -- so NO widget is
+   # ever repositioned to wire, and nothing jumps. (A 3-node slider->text->slider cycle CANNOT be wired this way
+diff --git a/tests/SystemTest_macroSlidersControlTextWidget/SystemTest_macroSlidersControlTextWidget.js b/tests/SystemTest_macroSlidersControlTextWidget/SystemTest_macroSlidersControlTextWidget.js
+index 6c986927fc..8b0fb1daf9 100644
+--- a/tests/SystemTest_macroSlidersControlTextWidget/SystemTest_macroSlidersControlTextWidget.js
++++ b/tests/SystemTest_macroSlidersControlTextWidget/SystemTest_macroSlidersControlTextWidget.js
+@@ -6,7 +6,7 @@ var SystemTest_macroSlidersControlTextWidget;
+ SystemTest_macroSlidersControlTextWidget = {
+     "timeRecorded": "2026-06-06T00:00:00.000Z",
+     "description": "Macro test: a panel holds a text and THREE sliders wired to the text's size, opacity and content; duplicating the whole panel produces an independent copy whose three sliders control the COPY's text — so each panel's sliders control only its own text.",
+-    "intent": "Verify (a) a Slider driving another widget's property as a live controller changed by DRAGGING its button, across THREE properties at once, and (b) that DUPLICATING a composite of controllers + target keeps the bindings SEPARATE, INDEPENDENT and COHESIVE. Three sliders in a panel are wired (via 'Connect to', ControllerWdgt) to the panel's text: one to 'font size' (setFontSize), one to 'alpha 0-100' (setAlphaScaled), one to 'text' (setText — the slider's numeric value becomes the text content). Dragging a slider button runs SliderButtonWdgt.nonFloatDragging -> SliderWdgt.updateValue -> setValue -> updateTarget -> target[setter](value) live. The whole panel is then duplicated (deep copy): the copy contains its own text and three sliders, and the deep copier remaps the copied sliders' targets to the COPIED text — so the left panel's sliders move the left text and the right panel's sliders move the right text, with no cross-talk. That independent-yet-cohesive control surviving duplication is the core thing under test.",
++    "intent": "Verify (a) a Slider driving another widget's property as a live controller changed by DRAGGING its button, across THREE properties at once, and (b) that DUPLICATING a composite of controllers + target keeps the bindings SEPARATE, INDEPENDENT and COHESIVE. Three sliders in a panel are wired (via 'Connect to', Wiring) to the panel's text: one to 'font size' (setFontSize), one to 'alpha 0-100' (setAlphaScaled), one to 'text' (setText — the slider's numeric value becomes the text content). Dragging a slider button runs SliderButtonWdgt.nonFloatDragging -> SliderWdgt.updateValue -> setValue -> Wiring.fire -> target[setter](value) live. The whole panel is then duplicated (deep copy): the copy contains its own text and three sliders, and the deep copier remaps the copied sliders' targets to the COPIED text — so the left panel's sliders move the left text and the right panel's sliders move the right text, with no cross-talk. That independent-yet-cohesive control surviving duplication is the core thing under test.",
+     "scenario": "Build a panel with a text and three sliders, wired to the text's font size, alpha and content. Duplicate the whole panel through its own context menu and place the copy to the right. Drag the LEFT panel's three sliders (grow, fade, set content) and confirm only the left text changes. Then drag the RIGHT panel's three sliders to different values and confirm only the right text changes.",
+     "assertions": "image_1: two panels side by side (the original on the left, its duplicate on the right), each with three sliders and a text. Wiring the text-content slider drives the text to its numeric value (50) on binding, so both panels show the same number — the duplicate matches the original. image_2: after dragging the LEFT panel's three sliders, the LEFT text has grown, faded and changed value (e.g. to 44), while the RIGHT text is unchanged (still 50) — the left sliders drive only the left text, and the right copy is independent. image_3: after dragging the RIGHT panel's three sliders to different values, the RIGHT text has now changed (a different, smaller, more opaque value, e.g. 87) while the LEFT text is exactly as in image_2 — the right sliders drive only the right text. Value assertions back each picture: before image_2 the left text's font size grew, its alpha fell and its content changed while the right text's three values are exactly as at image_1; before image_3 the right text's three values all changed while the left text's are exactly as at image_2. The left-only change in image_2 and the right-only change in image_3 together prove the duplication produced separate, independent, cohesive controller bindings.",
+     "provenance": "Migrated (faithfully) from the recorded SystemTest_useSlidersToControlTextMorph (1911 cmds, 4 screenshots). The recording dropped a Panel, put a (large) text widget and three SliderWdgts in it, wired the sliders to the text's alpha / font size / text-content via 'Connect to', DUPLICATED the whole panel to the right, then dragged the various slider buttons to show each panel's sliders drive only its own text (the duplicated panel keeping independent control). This macro reproduces that whole scenario directly: a PanelWdgt with a text widget and three SliderWdgts (sliders overlapping the text so 'Connect to' lists it, and in the upper area so the empty lower area can be right-clicked to duplicate the panel), wired with the existing setControllerTargetToWidgetProperty_InputEvents_Macro verb, then duplicated via the panel's 'Duplicate' context-menu item (the deep copy rides the hand; carried right and dropped), then DRAGGED with the dragSliderButtonToFraction_InputEvents verb. The duplicate's sliders are found by locating the other PanelWdgt and filtering its children (same child order: font, alpha, text). Exact values are not reproduced (high-level); the independent per-panel control is what matters. Gotcha banked: a slider's 'Connect to' menu opens by right-clicking its LOWER TRACK, not its centre (the button covers the centre at value 50). REPAIRED 2026-10-15: the test had NOT delivered its intent in any committed reference. 'Duplicate' lands the copy at +10,+10 instead of on the hand, so the move-and-click 'carry' only clicked the desktop, and the copy sat over the original: every drag meant for the LEFT sliders pressed the copy's, and the references showed two stacked panels with one set of sliders. It came to light when MacroToolkit.sliderButtonPressPoint began checking that a press takes the button it aims at, and refused (every sampled point of the original's thumb was covered). The macro now opens the menu with openOwnMenuOf, parks the copy with a moveTo, and states each claim as a value assertion. U17 of the gate-contortions loop (2026-11-22): the row locators stopped scrolling a menu inside a query (MacroToolkit._menuRowScrolledIntoView is gone) and a press at a row its pop-up's rows clip is refused (MENU ROW OUT OF VIEW), so the shared setControllerTargetToWidgetProperty verb now brings each slider's 'Connect' row, past the fold of the slider's over-tall menu, into view before its press (bringMenuRowIntoView_InputEvents_Macro: one wheel over the rows, centring the row); this test's own source is unchanged. Measured (the dpr 1 and dpr 2 suites, both pointers): no shot of this test moved.",
+diff --git a/tests/SystemTest_macroTargetingHighlightsCandidateWidget/SystemTest_macroTargetingHighlightsCandidateWidget.js b/tests/SystemTest_macroTargetingHighlightsCandidateWidget/SystemTest_macroTargetingHighlightsCandidateWidget.js
+index d1f312b678..5e08967cca 100644
+--- a/tests/SystemTest_macroTargetingHighlightsCandidateWidget/SystemTest_macroTargetingHighlightsCandidateWidget.js
++++ b/tests/SystemTest_macroTargetingHighlightsCandidateWidget/SystemTest_macroTargetingHighlightsCandidateWidget.js
+@@ -15,7 +15,7 @@ SystemTest_macroTargetingHighlightsCandidateWidget = {
+         "highlight",
+         "targeting",
+         "attaching",
+-        "ControllerWdgt",
++        "Wiring",
+         "menu",
+         "hover"
+     ],
+diff --git a/tests/SystemTest_macroTargetingHighlightsCandidateWidget/SystemTest_macroTargetingHighlightsCandidateWidget_automationCommands.js b/tests/SystemTest_macroTargetingHighlightsCandidateWidget/SystemTest_macroTargetingHighlightsCandidateWidget_automationCommands.js
+index 65d5e7b588..42c59e0734 100644
+--- a/tests/SystemTest_macroTargetingHighlightsCandidateWidget/SystemTest_macroTargetingHighlightsCandidateWidget_automationCommands.js
++++ b/tests/SystemTest_macroTargetingHighlightsCandidateWidget/SystemTest_macroTargetingHighlightsCandidateWidget_automationCommands.js
+@@ -7,7 +7,7 @@ var SystemTest_macroTargetingHighlightsCandidateWidget_automationCommands;
+ SystemTest_macroTargetingHighlightsCandidateWidget_automationCommands = {
+     "mainMacroSource":
+ `theTest_InputEvents_Macro = ->
+-  # When you pick "Connect to" (a ControllerWdgt's item) or "Attach" on a widget, the framework offers a
++  # When you pick "Connect to" (an item of a widget that drives others) or "Attach" on a widget, the framework offers a
+   # menu of the candidate widgets (the ones whose bounds INTERSECT it — world.plausibleTargetAndDestinationWidgets); each
+   # menu item REPRESENTS one candidate. HOVERING such an item HIGHLIGHTS the widget it represents: MenuItemWdgt's
+   # hoverEntered calls widgetToBeHighlighted.turnOnHighlight() (MenuItemWdgt.coffee:78), which adds the widget to
+diff --git a/tests/SystemTest_macroTextMenuOffersOneConnectionBlock/SystemTest_macroTextMenuOffersOneConnectionBlock.js b/tests/SystemTest_macroTextMenuOffersOneConnectionBlock/SystemTest_macroTextMenuOffersOneConnectionBlock.js
+index 4f4533b10f..d52232b989 100644
+--- a/tests/SystemTest_macroTextMenuOffersOneConnectionBlock/SystemTest_macroTextMenuOffersOneConnectionBlock.js
++++ b/tests/SystemTest_macroTextMenuOffersOneConnectionBlock/SystemTest_macroTextMenuOffersOneConnectionBlock.js
+@@ -6,7 +6,7 @@ var SystemTest_macroTextMenuOffersOneConnectionBlock;
+ SystemTest_macroTextMenuOffersOneConnectionBlock = {
+     "timeRecorded": "2026-11-04T00:00:00.000Z",
+     "description": "Macro test: a text's menu ends with ONE connection block on every page — a plain string offers Connect here too, and a wired paragraph shows its wire once.",
+-    "intent": "Verify that every text's menu carries exactly one connection block, built by the shared builder (ControllerWdgt._addTargetConnectionMenuEntries) and placed LAST: \"Connect\", then one row per live wire. StringWdgt appends it after its text rows (_addTextMenuEntries, which TextWdgt extends), so no subclass adds a second. Before, StringWdgt hand-built its own block — \"Connect\" only on an index page, its wire rows on every page — and SimpleTextWdgt appended the shared block after it, so on this (harness) page a plain string offered no Connect while a wired paragraph showed each wire twice, and on an index page every paragraph showed Connect twice. The harness page is the one the suite drives, so the fork kept the suite from seeing either. And a menu that drops rows once it is built (SimpleTextWdgt drops its chain's fitting, header line, vertical alignment and wrap rows) leaves no empty group behind: CommandPanelWdgt.removeConsecutiveLines drops a group boundary standing right after another (DividerWdgt.separatesRowGroups).",
++    "intent": "Verify that every text's menu carries exactly one connection block, built by the shared builder (Wiring.addMenuEntriesTo) and placed LAST: \"Connect\", then one row per live wire. StringWdgt appends it after its text rows (_addTextMenuEntries, which TextWdgt extends), so no subclass adds a second. Before, StringWdgt hand-built its own block — \"Connect\" only on an index page, its wire rows on every page — and SimpleTextWdgt appended the shared block after it, so on this (harness) page a plain string offered no Connect while a wired paragraph showed each wire twice, and on an index page every paragraph showed Connect twice. The harness page is the one the suite drives, so the fork kept the suite from seeing either. And a menu that drops rows once it is built (SimpleTextWdgt drops its chain's fitting, header line, vertical alignment and wrap rows) leaves no empty group behind: CommandPanelWdgt.removeConsecutiveLines drops a group boundary standing right after another (DividerWdgt.separatesRowGroups).",
+     "scenario": "Build a sink text and two controllers overlapping it: a plain string at its left end and a paragraph (SimpleTextWdgt) at its right. Wire the string to the sink's text through its own menu (Connect → Connect to → the sink → Text); then wire the paragraph the same way. Open the string's menu, then close it; open the paragraph's menu.",
+     "assertions": "Values: each controller drives one wire after its gesture, and the sink shows the text it was pushed (\"label\", then \"paragraph\"). In each controller's menu, exactly one row reads Connect, exactly one row stands for the sink (its one wire), and those two are the menu's last rows, Connect first; and no two group boundaries (DividerWdgts) stand side by side in it -- the paragraph's menu is the one that removes rows, the plain string's the control. image_1: the paragraph's menu, ending in Connect and one wire row, \"Text · text ➜\".",
+     "provenance": "Authored for the double-Connect arc (docs/archive/spreadsheet-ux-plan.md §6d), which deleted StringWdgt's index-page-only block and gave every text the one shared block, last. High-level, so exact positions are authored, not significant: every widget and row is found by meaning (the rows by the widget they stand for). U17 of the gate-contortions loop (2026-11-22): the row locators stopped scrolling a menu inside a query (MacroToolkit._menuRowScrolledIntoView is gone) and a press at a row its pop-up's rows clip is refused (MENU ROW OUT OF VIEW), so the shared setControllerTargetToWidgetProperty verb now brings each text's 'Connect' row, past the fold of its over-tall menu, into view before its press (bringMenuRowIntoView_InputEvents_Macro: one wheel over the rows, centring the row); this test's own source is unchanged. Measured (the dpr 1 and dpr 2 suites, both pointers): no shot of this test moved.",
+diff --git a/tests/SystemTest_macroTextMenuOffersOneConnectionBlock/SystemTest_macroTextMenuOffersOneConnectionBlock_automationCommands.js b/tests/SystemTest_macroTextMenuOffersOneConnectionBlock/SystemTest_macroTextMenuOffersOneConnectionBlock_automationCommands.js
+index f74856929e..44587ac522 100644
+--- a/tests/SystemTest_macroTextMenuOffersOneConnectionBlock/SystemTest_macroTextMenuOffersOneConnectionBlock_automationCommands.js
++++ b/tests/SystemTest_macroTextMenuOffersOneConnectionBlock/SystemTest_macroTextMenuOffersOneConnectionBlock_automationCommands.js
+@@ -8,8 +8,8 @@ SystemTest_macroTextMenuOffersOneConnectionBlock_automationCommands = {
+     "mainMacroSource":
+ `theTest_InputEvents_Macro = ->
+   # ONE CONNECTION BLOCK PER TEXT, LAST IN ITS MENU, ON EVERY PAGE. Every text is a controller
+-  # (StringWdgt is a ControllerWdgt), and its menu ends with the one shared block: "Connect", then
+-  # one row per live wire (ControllerWdgt._addTargetConnectionMenuEntries). A plain StringWdgt offers
++  # (StringWdgt produces a string: Widget.wiring), and its menu ends with the one shared block: "Connect", then
++  # one row per live wire (Wiring.addMenuEntriesTo). A plain StringWdgt offers
+   # it here too — this page is not an index page, which is where a fork used to hide it — and a
+   # SimpleTextWdgt shows each of its wires once.
+   # FIXTURE: a sink text, and two controllers overlapping it ("Connect to" lists the widgets a
+diff --git a/tests/SystemTest_macroTwoEditsOnOneRingInOneCycle/SystemTest_macroTwoEditsOnOneRingInOneCycle.js b/tests/SystemTest_macroTwoEditsOnOneRingInOneCycle/SystemTest_macroTwoEditsOnOneRingInOneCycle.js
+index 6d0836766c..8c048d8352 100644
+--- a/tests/SystemTest_macroTwoEditsOnOneRingInOneCycle/SystemTest_macroTwoEditsOnOneRingInOneCycle.js
++++ b/tests/SystemTest_macroTwoEditsOnOneRingInOneCycle/SystemTest_macroTwoEditsOnOneRingInOneCycle.js
+@@ -7,7 +7,7 @@ SystemTest_macroTwoEditsOnOneRingInOneCycle = {
+     "timeRecorded": "2026-10-15T00:00:00.000Z",
+     "description": "Macro test: two EDITS that land on one dataflow RING in the same world cycle end exactly where the same two edits drained in separate cycles end — the later edit wins and the whole ring agrees with it. Three ring shapes: two bound sliders (real thumb drags at one timestamp), the °C↔°F circuit, and a viewport's two scrollbars. Assertion-only.",
+     "intent": "Pin the dataflow engine's one-edit-per-ring rule (DataflowEngine._editsHeldForALaterPass; DETERMINISM.md §3j). The drain walks a ring once, visiting each member once, so two edits on one ring drained by ONE walk each lap only as far as the other: on a two-slider `Bind ⇄` the EARLIER edit wins (separate cycles let the later one win), and on the six-stop °C↔°F circuit the ring is left contradicting itself (30 °C beside 86 °F with the °F slider at 70). Whether two edits share a drain is up to load, so the result depended on batching — which the determinism contract forbids. The engine now holds the later edit for the next pass of the same drain, as a barrier meanwhile, so the drain performs what separate cycles would have, in event order. The viewport shape is the case that picking a ring ENTRY gets wrong: its two bars write DIFFERENT pins of one consumer, and both edits must survive.",
+-    "scenario": "(1) Two SliderWdgts (1..100, both at 50) bound both ways (A.bindTo B). Queue, at ONE shared absolute timestamp and non-scaled, a complete thumb drag of A toward 30 and then a complete thumb drag of B toward 70 (move to the thumb, press, a zero-delta pressed move that fixes the grab offset, the move to the destination, release), so both edits always drain in one cycle. (2) The °C↔°F converter (DegreesConverterApp.buildWindow): in ONE macro step set slider1 (°C) to 30 and then slider2 (°F) to 70 through setValue, the call a thumb drag ends in, so both edits pool before the next drain. (3) A ViewportWdgt overflowing on both axes: in ONE macro step set the horizontal bar's value and then the vertical bar's.",
++    "scenario": "(1) Two SliderWdgts (1..100, both at 50) bound both ways (A.wiring().bindTo B). Queue, at ONE shared absolute timestamp and non-scaled, a complete thumb drag of A toward 30 and then a complete thumb drag of B toward 70 (move to the thumb, press, a zero-delta pressed move that fixes the grab offset, the move to the destination, release), so both edits always drain in one cycle. (2) The °C↔°F converter (DegreesConverterApp.buildWindow): in ONE macro step set slider1 (°C) to 30 and then slider2 (°F) to 70 through setValue, the call a thumb drag ends in, so both edits pool before the next drain. (3) A ViewportWdgt overflowing on both axes: in ONE macro step set the horizontal bar's value and then the vertical bar's.",
+     "assertions": "No screenshots. (1) Both sliders agree and hold B's edit: A.value == B.value and B.value >= 65 (B's drag aims at 70; one thumb pixel is about 1.5 units here). Draining the two drags in one walk instead leaves both at A's 30. (2) The later edit (slider2 = 70 °F) holds, and every stop agrees with it: fText reads String(slider2.value), cText reads String(slider1.value), and slider1 is calc2's output (70 °F → 21 °C) — the separate-cycles result. One walk instead leaves fText at \"86\" beside slider2 at 70. (3) Both bars' edits reach the viewport: scroll x == the horizontal bar's value == the value written, and scroll y likewise for the vertical bar.",
+     "provenance": "Written 2026-10-15 with the one-edit-per-ring rule, after measuring three candidate rules against the separate-cycles reference (Fizzygum-tests/.scratch/p5-two-seeds): entering each ring at its LATEST seed fixed only the two-node bind and turned the converter's construction into NaN (a new wire's on-connect offer is not an edit — DataflowEngine.duringWireConnection); one lap from the latest EDIT fixed the bind and the converter but lost the first of two scrollbar edits on one viewport; holding the later edits for the next pass matched the reference in every case and changed no drain anywhere in the suite. The sliders' positions and the target values are authored, not significant; shape (1)'s drags are raw events because the subject is two complete gestures inside one cycle, which no verb produces.",
+     "pointerKinds": [
+diff --git a/tests/SystemTest_macroTwoEditsOnOneRingInOneCycle/SystemTest_macroTwoEditsOnOneRingInOneCycle_automationCommands.js b/tests/SystemTest_macroTwoEditsOnOneRingInOneCycle/SystemTest_macroTwoEditsOnOneRingInOneCycle_automationCommands.js
+index 58e03a820b..b93a23d102 100644
+--- a/tests/SystemTest_macroTwoEditsOnOneRingInOneCycle/SystemTest_macroTwoEditsOnOneRingInOneCycle_automationCommands.js
++++ b/tests/SystemTest_macroTwoEditsOnOneRingInOneCycle/SystemTest_macroTwoEditsOnOneRingInOneCycle_automationCommands.js
+@@ -8,7 +8,7 @@ SystemTest_macroTwoEditsOnOneRingInOneCycle_automationCommands = {
+     "mainMacroSource":
+ `theTest_InputEvents_Macro = ->
+   # ── (1) TWO BOUND SLIDERS, two complete thumb drags at ONE timestamp ──────────────────────────
+-  # A.bindTo B is two wires (A -> B setValue, B -> A setValue): a two-node RING in the dataflow index.
++  # A.wiring().bindTo B is two wires (A -> B setValue, B -> A setValue): a two-node RING in the dataflow index.
+   sliderA = new SliderWdgt 1, 100, 50, 10
+   sliderA.setExtent new Point 22, 140
+   world.add sliderA
+@@ -17,7 +17,7 @@ SystemTest_macroTwoEditsOnOneRingInOneCycle_automationCommands = {
+   sliderB.setExtent new Point 22, 140
+   world.add sliderB
+   sliderB.moveTo new Point 500, 145
+-  sliderA.bindTo sliderB
++  sliderA.wiring().bindTo sliderB
+   yield "waitNoInputsOngoing"
+   @assertValuesEqual "precondition: the bound sliders agree before the edits", sliderA.value, sliderB.value
+   # THE SUBJECT IS THE SHARED TIMESTAMP: both drags are queued at one absolute time, non-scaled, so
+diff --git a/tests/SystemTest_macroTwoPalettesShareOneTarget/SystemTest_macroTwoPalettesShareOneTarget.js b/tests/SystemTest_macroTwoPalettesShareOneTarget/SystemTest_macroTwoPalettesShareOneTarget.js
+index 67ca5b4a89..c58e5453c1 100644
+--- a/tests/SystemTest_macroTwoPalettesShareOneTarget/SystemTest_macroTwoPalettesShareOneTarget.js
++++ b/tests/SystemTest_macroTwoPalettesShareOneTarget/SystemTest_macroTwoPalettesShareOneTarget.js
+@@ -6,7 +6,7 @@ var SystemTest_macroTwoPalettesShareOneTarget;
+ SystemTest_macroTwoPalettesShareOneTarget = {
+     "timeRecorded": "2026-06-07T00:00:00.000Z",
+     "description": "Macro test: two ColorPaletteWdgts both wired to the SAME panel's color — clicking either palette repaints the panel, proving two controllers can share one target.",
+-    "intent": "Verify that MORE THAN ONE controller can drive the SAME target property. Each ColorPaletteWdgt (a ControllerWdgt) is bound via 'Connect to' to the same panel's 'color' (setTargetAndActionWithOnesPickedFromMenu sets each palette's own @target/@action to the panel). The bindings are independent and both persist, so clicking either palette calls panel.setColor(itsPickedColour); the most-recently-clicked palette wins, and neither binding disturbs the other. This is the converse of re-targeting (macroPaletteFansOutAndDisconnects gives ONE palette several targets at once); here two palettes share ONE target.",
++    "intent": "Verify that MORE THAN ONE controller can drive the SAME target property. Each ColorPaletteWdgt (it produces a colour) is bound via 'Connect to' to the same panel's 'color' (setTargetAndActionWithOnesPickedFromMenu sets each palette's own @target/@action to the panel). The bindings are independent and both persist, so clicking either palette calls panel.setColor(itsPickedColour); the most-recently-clicked palette wins, and neither binding disturbs the other. This is the converse of re-targeting (macroPaletteFansOutAndDisconnects gives ONE palette several targets at once); here two palettes share ONE target.",
+     "scenario": "Build a pale panel with two colour palettes (left + right) overlapping it but not each other. Wire BOTH palettes to the panel's 'color'. Click the left palette — the panel takes its colour. Click the right palette — the same panel repaints. Click the left palette again — the panel changes again, showing both bindings are still live.",
+     "assertions": "image_1: the setup — pale panel, two palettes overlapping it, nothing wired. image_2: after wiring both and clicking the LEFT palette, the panel is orange. image_3: after clicking the RIGHT palette, the SAME panel is blue (the right palette drives it too; the left binding is untouched). image_4: after clicking the LEFT palette again, the panel is magenta — proving the left palette is still wired alongside the right (two controllers, one shared target, both persistent). The assertion is that two palettes bound to one target both control it.",
+     "provenance": "Authored as the companion the owner asked for alongside macroPaletteFansOutAndDisconnects: that test is fan-OUT (one palette, several targets); this one is fan-IN, binding TWO palettes to ONE target and shows both drive it. Complements macroPaletteSetTargetRecolorsPanel (which drives one panel from a colour palette AND a gray palette — two different controller TYPES); here both controllers are ColorPaletteWdgts of the same type sharing the same property. Reuses the set-target verb setControllerTargetToWidgetProperty_InputEvents_Macro (run once per palette). The two palettes overlap the panel (the bounds-intersection openTargetSelector requires) but not each other, so each target chooser offers the panel unambiguously by class-name prefix. No new verb.",
+@@ -17,7 +17,7 @@ SystemTest_macroTwoPalettesShareOneTarget = {
+         "shared-target",
+         "ColorPaletteWdgt",
+         "PanelWdgt",
+-        "ControllerWdgt"
++        "Wiring"
+     ],
+     "testDuration": 15000
+ };
+diff --git a/tests/SystemTest_macroUniqueTargetAndPropertyAreStillPresented/SystemTest_macroUniqueTargetAndPropertyAreStillPresented.js b/tests/SystemTest_macroUniqueTargetAndPropertyAreStillPresented/SystemTest_macroUniqueTargetAndPropertyAreStillPresented.js
+index 51ec5621ae..7b7577eec1 100644
+--- a/tests/SystemTest_macroUniqueTargetAndPropertyAreStillPresented/SystemTest_macroUniqueTargetAndPropertyAreStillPresented.js
++++ b/tests/SystemTest_macroUniqueTargetAndPropertyAreStillPresented/SystemTest_macroUniqueTargetAndPropertyAreStillPresented.js
+@@ -6,7 +6,7 @@ var SystemTest_macroUniqueTargetAndPropertyAreStillPresented;
+ SystemTest_macroUniqueTargetAndPropertyAreStillPresented = {
+     "timeRecorded": "2026-06-10T00:00:00.000Z",
+     "description": "Macro test: when a controller's set-target choice is forced (exactly one plausible target), the chooser menus are still presented — not silently auto-picked — and the binding they build works (a lonely color palette targets the world and recolours it).",
+-    "intent": "Verify that the set-target flow PRESENTS its choosers even when the choice is forced. A ColorPaletteWdgt alone on the desktop intersects only the world, so 'Connect to' (ControllerWdgt.openTargetSelector) has exactly ONE candidate — yet it still opens the 'target' menu with that single 'Desktop' item (a submenu row, drawn with its chevron) instead of silently auto-picking it. Clicking the unique target then opens the 'target property' menu (the shared Widget.openTargetPropertySelector, built from target.pinsOfKind(@producesPinKind) with PaletteWdgt's producesPinKind = 'color' — for the world: 'background color' and 'color'), again presented for an explicit pick. Choosing 'Color' completes the binding, and a click on the palette's gradient drives the world's colour — proving the explicitly-presented chain wires up a working controller. Complements the lonely-slider negatives (macroLonelySliderTargetsWorldOnly asserts the same unique candidate; this test clicks THROUGH the chain and proves the binding).",
++    "intent": "Verify that the set-target flow PRESENTS its choosers even when the choice is forced. A ColorPaletteWdgt alone on the desktop intersects only the world, so 'Connect to' (Wiring.openTargetSelector) has exactly ONE candidate — yet it still opens the 'target' menu with that single 'Desktop' item (a submenu row, drawn with its chevron) instead of silently auto-picking it. Clicking the unique target then opens the 'target property' menu (the shared Wiring.openTargetPropertySelector, built from target.pinsOfKind(@producesPinKind) with PaletteWdgt's producesPinKind = 'color' — for the world: 'background color' and 'color'), again presented for an explicit pick. Choosing 'Color' completes the binding, and a click on the palette's gradient drives the world's colour — proving the explicitly-presented chain wires up a working controller. Complements the lonely-slider negatives (macroLonelySliderTargetsWorldOnly asserts the same unique candidate; this test clicks THROUGH the chain and proves the binding).",
+     "scenario": "Drop a color palette alone on the desktop, clear of everything else. Right-click it and choose 'Connect' -> 'Connect to'; assert the 'target' menu presents exactly one item, 'Desktop', a row that opens a submenu, and screenshot it. Click that unique target; screenshot the 'target property' menu (the world's colour setters) stacked over the still-open target menu. Pick 'Color', then click a light-purple spot on the palette: the whole desktop recolours.",
+     "assertions": "Three menu assertions plus three screenshots. Asserts: after 'Connect to', the menu has exactly ONE item (assertTopMenuItemCount 1), that item is 'Desktop' (assertTopMenuItemStrings), and that row opens a submenu (assertValuesEqual on the opensSubmenu flag of the row standing for the world: the flag its drawn chevron shows). image_1: the lonely palette with the 'target' menu showing its single world item — the forced choice is still presented. image_2: the 'target property' menu ('Background color', 'Color') popped over the still-open target menu — the property chooser is presented too. image_3: the entire desktop recoloured purple, menus gone — the palette→world.color binding built through the presented choosers actually works.",
+     "provenance": "Migrated from the recorded SystemTest_uniqueTargetAndPropertyAreStillPresented (391 cmds, 12 steps, 3 screenshots). The recording created a color palette via the world's demo menu, dropped it on the empty desktop, ran Connect to → the world's row ('Desktop') → 'Color', then clicked the palette at frac(0.762,0.320) and screenshotted the recoloured world. The macro builds the palette directly (default 80×50 extent, placed where the recording dropped it), captures each chooser menu fresh (getMostRecentlyOpenedMenu right after it pops, per the one-interaction rule), adds the count/strings assertions on the target menu (sharpening the original's screenshot-only first beat), and clicks the palette at the deliberate fraction [0.75,0.33] — the same light-purple region as the recording, authored not copied. NOTE: the recording-era property menu showed one item; the current framework presents the world's TWO colour setters ('Background color', 'Color') — the shipped reference PNG (re-captured under the current framework) is the oracle, and the macro asserts the presentation, picking 'Color' as the recording did. No new verb.",
+@@ -14,7 +14,7 @@ SystemTest_macroUniqueTargetAndPropertyAreStillPresented = {
+         "macro",
+         "ColorPaletteWdgt",
+         "set-target",
+-        "ControllerWdgt",
++        "Wiring",
+         "controller",
+         "menu",
+         "assertion"
+diff --git a/tests/SystemTest_macroUniqueTargetAndPropertyAreStillPresented/SystemTest_macroUniqueTargetAndPropertyAreStillPresented_automationCommands.js b/tests/SystemTest_macroUniqueTargetAndPropertyAreStillPresented/SystemTest_macroUniqueTargetAndPropertyAreStillPresented_automationCommands.js
+index 27466aad29..76f6aca1aa 100644
+--- a/tests/SystemTest_macroUniqueTargetAndPropertyAreStillPresented/SystemTest_macroUniqueTargetAndPropertyAreStillPresented_automationCommands.js
++++ b/tests/SystemTest_macroUniqueTargetAndPropertyAreStillPresented/SystemTest_macroUniqueTargetAndPropertyAreStillPresented_automationCommands.js
+@@ -9,10 +9,10 @@ SystemTest_macroUniqueTargetAndPropertyAreStillPresented_automationCommands = {
+ `theTest_InputEvents_Macro = ->
+   # Even when a controller's set-target choice is FORCED — exactly ONE plausible target — the chooser menus are
+   # STILL PRESENTED rather than silently auto-picked, and the binding they build works. A ColorPaletteWdgt alone
+-  # on the desktop intersects only the world, so "Connect to" (ControllerWdgt.openTargetSelector) offers exactly
++  # on the desktop intersects only the world, so "Connect to" (Wiring.openTargetSelector) offers exactly
+   # one candidate, "Desktop" (a submenu row: it shows its chevron); clicking it opens the world's "target
+   # property" chooser
+-  # (the shared Widget.openTargetPropertySelector -> target.pinsOfKind "color": "background color", "color"); picking
++  # (the shared Wiring.openTargetPropertySelector -> target.pinsOfKind "color": "background color", "color"); picking
+   # "Color" binds palette -> world colour, and a click on the palette then recolours the whole desktop.
+   palette = new ColorPaletteWdgt()
+   world.add palette
+diff --git a/tests/SystemTest_scriptWirePinByItsLabel/SystemTest_scriptWirePinByItsLabel.js b/tests/SystemTest_scriptWirePinByItsLabel/SystemTest_scriptWirePinByItsLabel.js
+index 03c625a3f8..40f5b6779d 100644
+--- a/tests/SystemTest_scriptWirePinByItsLabel/SystemTest_scriptWirePinByItsLabel.js
++++ b/tests/SystemTest_scriptWirePinByItsLabel/SystemTest_scriptWirePinByItsLabel.js
+@@ -5,15 +5,15 @@ var SystemTest_scriptWirePinByItsLabel;
+ 
+ SystemTest_scriptWirePinByItsLabel = {
+     "timeRecorded": "2026-12-11T00:00:00.000Z",
+-    "description": "Scripting API: a controller is wired to a target's pin named by its label (ControllerWdgt.wirePinTo), as the \"Connect to\" menu's last row wires it, and refuses, wiring nothing, a pin that menu would not offer it: one the target lacks, one only read, one of another kind than it drives.",
++    "description": "Scripting API: a controller is wired to a target's pin named by its label (Wiring.wirePinTo), as the \"Connect to\" menu's last row wires it, and refuses, wiring nothing, a pin that menu would not offer it: one the target lacks, one only read, one of another kind than it drives.",
+     "intent": "Prove the scripting API's wiring by a pin's LABEL at the level of INTENT, by call and by value (Fizzygum/docs/plans/two-mode-tests-plan.md §5.9, gap 6 of the scripting API survey): a program names a pin as a person reads it in the menu, never the setter behind it, and is refused by a thrown Refusal (the owner's ruling of 2026-12-10) where the menu would offer no such row.",
+-    "scenario": "By call only, nothing a person does: wire a slider to a rectangle's alpha pin by its label, set the slider and let a cycle pass; wire it again; ask for a pin the rectangle lacks, a string field's read-only value, and the rectangle's colour, which a slider does not drive; wire a text to the slider's value pin.",
+-    "assertions": "No screenshot: every claim is a value. (1) The wiring answers its wire (the record the slider holds) and adds one wire, to the target, driving the pin's setter. (2) The slider's value reaches the pin at the cycle's drain. (3) The same pin wired twice is one wire. (4) A pin the target lacks, a pin only read and a pin of another kind each refuse in their words, wiring nothing. (5) A text, which drives strings, wires to a slider's value pin, which takes them.",
+-    "provenance": "Written for Phase 9 of the two-mode tests plan (2026-12-11): gap 6 of the scripting API survey (wirePinTo beside the sheet's entry and readers); paired with no gesture test and judged by none of their pictures. F4 of the words-and-API follow-up (2026-12-12) made it assert what each call now answers: wirePinTo its wire.",
++    "scenario": "By call only, nothing a person does: ask a slider, a text and a rectangle for their wiring; wire a slider to a rectangle's alpha pin by its label, set the slider and let a cycle pass; wire it again; ask for a pin the rectangle lacks, a string field's read-only value, and the rectangle's colour, which a slider does not drive; wire a text to the slider's value pin.",
++    "assertions": "No screenshot: every claim is a value. (0) A slider and a text, which produce a value, answer their wiring (Widget.wiring); a rectangle, which produces none, answers nothing. (1) The wiring answers its wire (the record the slider holds) and adds one wire, to the target, driving the pin's setter. (2) The slider's value reaches the pin at the cycle's drain. (3) The same pin wired twice is one wire. (4) A pin the target lacks, a pin only read and a pin of another kind each refuse in their words, wiring nothing. (5) A text, which drives strings, wires to a slider's value pin, which takes them.",
++    "provenance": "Written for Phase 9 of the two-mode tests plan (2026-12-11): gap 6 of the scripting API survey (wirePinTo beside the sheet's entry and readers); paired with no gesture test and judged by none of their pictures. F4 of the words-and-API follow-up (2026-12-12) made it assert what each call now answers: wirePinTo its wire. The wires-for-any-value-widget plan's unit 1 (2026-12-30) moved the wire verbs to the Wiring a widget with a value answers, and added what answers one.",
+     "tags": [
+         "script",
+         "scriptingApi",
+-        "ControllerWdgt",
++        "Wiring",
+         "SliderWdgt",
+         "PinSpec",
+         "WireSpec",
+diff --git a/tests/SystemTest_scriptWirePinByItsLabel/SystemTest_scriptWirePinByItsLabel_automationCommands.js b/tests/SystemTest_scriptWirePinByItsLabel/SystemTest_scriptWirePinByItsLabel_automationCommands.js
+index dead8e7889..16208043a6 100644
+--- a/tests/SystemTest_scriptWirePinByItsLabel/SystemTest_scriptWirePinByItsLabel_automationCommands.js
++++ b/tests/SystemTest_scriptWirePinByItsLabel/SystemTest_scriptWirePinByItsLabel_automationCommands.js
+@@ -15,16 +15,22 @@ SystemTest_scriptWirePinByItsLabel_automationCommands = {
+   world.embed slider
+   world.embed rectangle
+   world.embed field
+-  refusalOf = (wiring) ->
++  refusalOf = (attempt) ->
+     try
+-      wiring()
++      attempt()
+     catch error
+       return error
+     undefined
+   wiresOf = (controller) -> (controller.wires ? []).length
+ 
++  # A widget that produces a value answers its wiring, the holder of the wire verbs; one that produces none answers
++  # nothing, so a program asks aWidget.wiring()? to learn whether a widget can drive another.
++  @assertValuesEqual "a slider, which produces a number, answers its wiring", true, slider.wiring()?
++  @assertValuesEqual "a text, which produces a string, answers its wiring", true, field.text.wiring()?
++  @assertValuesEqual "a rectangle, which produces no value, answers none", false, rectangle.wiring()?
++
+   # A pin the menu offers a slider (it drives numbers) is wired by its label: one wire, to that pin's setter.
+-  wire = slider.wirePinTo rectangle, "alpha 0-100"
++  wire = slider.wiring().wirePinTo rectangle, "alpha 0-100"
+   @assertValuesEqual "the wiring answers its wire, the one the slider holds", true, wire? and wire is slider.wires?[0]
+   @assertValuesEqual "one wire", 1, wiresOf slider
+   @assertValuesEqual "to the rectangle", rectangle, slider.wires?[0]?.target
+@@ -32,29 +38,29 @@ SystemTest_scriptWirePinByItsLabel_automationCommands = {
+   slider.setValue 30
+   yield "waitNoInputsOngoing"
+   @assertValuesEqual "the slider's value reaches the pin", 0.3, rectangle.alpha
+-  slider.wirePinTo rectangle, "alpha 0-100"
++  slider.wiring().wirePinTo rectangle, "alpha 0-100"
+   @assertValuesEqual "the same pin wired again is still one wire", 1, wiresOf slider
+ 
+   # A label no pin of the target has refuses, in words, and wires nothing.
+-  noPin = refusalOf -> slider.wirePinTo rectangle, "loudness"
++  noPin = refusalOf -> slider.wiring().wirePinTo rectangle, "loudness"
+   @assertValuesEqual "a pin the target lacks refuses", true, noPin instanceof Refusal
+   @assertValuesEqual "its words", 'Rectangle has no\\npin "loudness"', noPin?.message
+   @assertValuesEqual "and wires nothing", 1, wiresOf slider
+ 
+   # A pin nothing can set (a string field's value is only read) refuses, in words.
+-  readOnly = refusalOf -> slider.wirePinTo field, "value"
++  readOnly = refusalOf -> slider.wiring().wirePinTo field, "value"
+   @assertValuesEqual "a pin only read refuses", true, readOnly instanceof Refusal
+   @assertValuesEqual "its words", '"value" is only read,\\nnever set', readOnly?.message
+   @assertValuesEqual "and wires nothing", 1, wiresOf slider
+ 
+   # A pin of another kind than the controller drives refuses, in words: a slider drives no colour.
+-  otherKind = refusalOf -> slider.wirePinTo rectangle, "color"
++  otherKind = refusalOf -> slider.wiring().wirePinTo rectangle, "color"
+   @assertValuesEqual "a pin of another kind refuses", true, otherKind instanceof Refusal
+   @assertValuesEqual "its words", '"color" takes no\\nnumerical value', otherKind?.message
+   @assertValuesEqual "and wires nothing", 1, wiresOf slider
+ 
+   # A text drives strings and numbers alike: wired to the slider's value pin by its label, its text sets the value.
+-  field.text.wirePinTo slider, "value"
++  field.text.wiring().wirePinTo slider, "value"
+   @assertValuesEqual "the text wires to the slider's value", "setValue", field.text.wires?[0]?.action
+ 
+   slider.fullDestroy()

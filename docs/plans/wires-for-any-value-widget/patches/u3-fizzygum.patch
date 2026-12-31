@@ -1,0 +1,60 @@
+diff --git a/buildSystem/check-doc-narration-baseline.json b/buildSystem/check-doc-narration-baseline.json
+index 4172a803..31c66c4f 100644
+--- a/buildSystem/check-doc-narration-baseline.json
++++ b/buildSystem/check-doc-narration-baseline.json
+@@ -2,7 +2,7 @@
+   "narration": {},
+   "instructionBytes": {
+     "Fizzygum/CLAUDE.md": 35632,
+-    "Fizzygum-tests/CLAUDE.md": 69207
++    "Fizzygum-tests/CLAUDE.md": 69206
+   },
+   "backlogItemChars": 325
+ }
+diff --git a/src/DragChargingRingAppearance.coffee b/src/DragChargingRingAppearance.coffee
+index 3ca34d8b..7e4d22f0 100644
+--- a/src/DragChargingRingAppearance.coffee
++++ b/src/DragChargingRingAppearance.coffee
+@@ -1,5 +1,6 @@
+ # Paints the drag-embed CHARGING RING (docs/specs/drag-embed-interaction-spec.md §6/§11): a small
+-# cursor-anchored ring of dwellRingSteps arc segments. The first @widget.chargeStep segments are drawn
++# ring of dwellRingSteps arc segments (where it stands is its widget's affair: by what the hand
++# carries). The first @widget.chargeStep segments are drawn
+ # in dragArmRingFilled (the accent), the rest in dragArmRingEmpty (the opaque track) — a radial
+ # progress readout of the dwell-to-arm charge. Both colours are opaque and read from the theme here,
+ # as the ring paints, so nothing under the ring mixes into it.
+diff --git a/src/DragChargingRingWdgt.coffee b/src/DragChargingRingWdgt.coffee
+index 30192e02..226bb107 100644
+--- a/src/DragChargingRingWdgt.coffee
++++ b/src/DragChargingRingWdgt.coffee
+@@ -1,5 +1,6 @@
+ # The drag-embed CHARGING RING overlay (docs/specs/drag-embed-interaction-spec.md §6/§11): a small
+-# cursor-anchored ring that fills while a WINDOW payload lingers over a receptive candidate, giving
++# ring by what the hand carries (WorldWdgt.dragAffordancePlaceBy says where) that fills while a WINDOW
++# payload lingers over a receptive candidate, giving
+ # the user visible feedback of the dwell-to-arm charge. It is an EPHEMERAL (reconciler-owned,
+ # hit-test-excluded, shadow-free, snapshot-excluded — the Phase-1 isEphemeral capability).
+ #
+diff --git a/src/dataflow/CLAUDE.md b/src/dataflow/CLAUDE.md
+index b86fc655..f2f5d8c5 100644
+--- a/src/dataflow/CLAUDE.md
++++ b/src/dataflow/CLAUDE.md
+@@ -85,13 +85,16 @@ and engine delivery is the only path:
+   changed, so its wires deliver nothing and the engine records no value for it (`DataflowEngine._readValueChanged`),
+   until its next visit that reads its value (a fire, a delivery into it, a re-read of what it tracks), which then
+   delivers it; a computing node still recomputes.
+-- **The echo is dropped.** A controller's `updateTarget` tail re-marking the node the engine is
++- **The echo is dropped.** A setter's onward-fire tail (a slider's `@wiring().fire()`, a patch node's
++  `updateTarget`) re-marking the node the engine is
+   applying is dropped via `@_applyingNode`, so a driven ring is ONE pass. The engine's visit-once
+   + equal-value cutoff terminate a cascade: there are no connection tokens, and no trailing token
+   argument on a connection setter.
+ - **Calc-style patch nodes** carry `dataflowRecompute` on their shared base (`PatchNodeWdgt` — run
+   the node's computation over the stored inputs → `@output`), and their `updateTarget` is
+-  unconditionally `markStale`.
++  unconditionally `markStale`. ⚠ It derives no edge (only `Wiring.fire` and the wire verbs do), so a node
++  whose wires came with it by a copy or a load delivers nothing down them until a wire is made on it:
++  a defect, filed in `docs/BACKLOG.md` ("A copied or loaded circuit is dead past its calculating node").
+ - **An action a wire can reach must be drain-safe.** The prompt slider's action reaches `edit()`
+   (public and self-settling, illegal mid-drain-flush), so it is a `public / _NoSettle / _Connector`
+   trio that JOINS the drain settle (`NumberPromptWdgt.takeSliderValue`, over

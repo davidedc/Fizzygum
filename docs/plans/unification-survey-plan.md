@@ -5,7 +5,7 @@
 > on the owner's request and ordered by win against effort. Each item is a proposal with its
 > evidence. Four items are done, and one step of another and part of its next; a fifth is done
 > within today's click and drag; one the owner declined; one is ruled, its first slice done;
-> what §1 left is done; §7 is done; the rest are unruled (STATUS, below).
+> what §1 left is done; §7 is done; §13 is ruled and planned; the rest are unruled (STATUS, below).
 >
 > **Relation to the earlier surveys.** The four cleanup surveys
 > (`docs/archive/top-10-cleanups-plan.md` and its rounds 2 to 4, 2026-11-11 to 2026-11-15) asked
@@ -33,6 +33,10 @@
 > §7 the owner ruled on 2026-12-30 (the screen's edges take docks, the desktop makes room, any
 > window docks there, 8 px in from the edge), and it is done (2026-12-30), by
 > `docs/archive/screen-edge-docks/screen-edge-docks-plan.md`;
+> §13 the owner ruled on 2026-12-30 (a widget drives another because it has a value, not
+> because of its parent class; the switch button gains it; a program asks a widget for its
+> wiring), and it is PLANNED, not executed:
+> `docs/plans/wires-for-any-value-widget/wires-for-any-value-widget-plan.md`;
 > no other item is ruled or started. The owner asked for a survey of opportunities "organised by win / effort"; which items are taken, and in
 > what order, is the owner's to say. §19 has the order this survey suggests.
 >
@@ -994,6 +998,13 @@ changes (`DegreesConverterApp` holds two). MEASURED: 5 tests name the node.
 ## §13. Every widget with a value can drive a wire
 
 **Win** Medium. **Effort** Medium. **Owner ruling first:** wires on `Widget`.
+**Owner ruling:** RULED (2026-12-30), from a page of pictures. A widget drives another because it
+has a value, not because of its parent class; the switch button gains the ability now; a program
+asks a widget for its wiring (`slider.wiring().wireTo text, "setText"`).
+**STATUS: RULED and PLANNED, not executed (2026-12-30):**
+`docs/plans/wires-for-any-value-widget/wires-for-any-value-widget-plan.md`, the authority where the two differ
+(the wire verbs stand on an object a widget answers, and the list alone is `Widget`'s; of the four
+widgets named below the switch button alone gains the ability). What follows is the item as surveyed.
 
 **In plain words.** A slider can drive another widget through a wire because it inherits from
 the controller class. A toggle, a text field, a scrolling view and a spreadsheet have pins
