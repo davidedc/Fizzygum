@@ -44,7 +44,7 @@ class WireSpec
   # record so the policy is stored against the day it lands.
   firesPerEvent: false
   # do I also FOLLOW what I drive? A tracking wire declares the opposite edge as well
-  # (Wiring.ensureTrackingEdges) — a scrollbar welded to its content.
+  # (Wiring.trackTarget) — a scrollbar welded to its content.
   tracks: false
 
   # The policies are assigned only when asked for, so an ordinary wire carries neither as an own

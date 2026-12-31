@@ -1043,7 +1043,7 @@ sever that rides the same walk (`WorldWdgt._severLivenessEdgesIntoWdgtNoSettle`,
 `Widget.moveToTrash`) all follow **flow + reference** and let **command** confer nothing —
 declare honestly and let the consumers decide. Both liveness kinds also oblige hygiene the
 framework already provides: a destroyed target's wires are severed at death
-(`DataflowEngine.severWiresIntoDyingNode` + the fire-time self-heal) and so are the shortcuts
+(`DataflowEngine.severWiresIntoDyingNode` + the self-heal where a wire list is declared) and so are the shortcuts
 pointing at it (`Widget._destroyNoSettle` dispatches `_severReferenceEdgeToNoSettle` — a class
 emitting reference edges must implement it and choose what severing means for it; a shortcut
 dies with its edge), so no edge record of either kind outlives its target.

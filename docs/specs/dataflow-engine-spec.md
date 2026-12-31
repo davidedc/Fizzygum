@@ -96,8 +96,10 @@ Node roles:
 - The engine keeps a **derived, disposable index** of all edges (forward + reverse
   adjacency), rebuilt on load, on copy, on wire creation/removal, on formula commit. For a
   copied or restored subtree the rebuild happens as it JOINS the world: `Widget._addNoSettle`
-  re-declares every tracking control's reverse edges in the whole subtree (only the add root hears
-  `_reactToBeingAdded`), and a forward wire edge is derived by its producer on its first fire.
+  has every widget in the subtree that holds wires declare them (`Wiring.declareEdges`): the
+  forward edges and a tracking control's reverse one. The add makes the declaration because only
+  the add root hears `_reactToBeingAdded`, and a first fire cannot make it: a widget driven by a
+  wire fires its own wires inside the drain, where no edge is derived.
 
 **Rationale (decisive):** widget-stored references already survive both structure-copy
 mechanisms for free — duplication (the `Duplicator` engine, `src/duplication/`, remaps

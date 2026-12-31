@@ -4344,13 +4344,15 @@ class Widget extends TreeNode
     # A subtree JOINING the live world brings every widget's wire RECORDS and none of its
     # dataflow EDGES: the index is derived, never duplicated or serialized, and each client
     # re-declares its own (dataflow spec §2). Only the add ROOT hears _reactToBeingAdded, so the
-    # re-declaration is the add's to make, for the whole subtree — or a TRACKING control nested
-    # inside (the scrollbar of a duplicated or snapshot-loaded viewport) never re-subscribes, and
-    # stops following its content until a drag fires it. Idempotent, and asked only of a widget
-    # that holds wires. Forward edges need nothing here: a producer derives them itself on its
-    # first fire (Wiring.fire).
+    # declaration is the add's to make, for the whole subtree: every widget in it that holds
+    # wires declares them (Wiring.declareEdges), the forward edges and a tracking control's
+    # opposite one. Without it a copied or loaded circuit stops at its first driven widget (a
+    # widget driven by a wire fires its own wires inside the drain, where no edge is derived),
+    # and the scrollbar of a duplicated or snapshot-loaded viewport stops following its content
+    # until a drag fires it. It moves no value: a copy arrives saying what its original says.
+    # Idempotent, and asked only of a widget that holds wires.
     unless aWdgt.isOrphan()
-      aWdgt.forAllChildrenBottomToTop (each) -> each.wiring().ensureTrackingEdges() if each.wires?
+      aWdgt.forAllChildrenBottomToTop (each) -> each.wiring().declareEdges() if each.wires?
     if previousParent?._reactToChildRemoved?
       previousParent._reactToChildRemoved aWdgt
 

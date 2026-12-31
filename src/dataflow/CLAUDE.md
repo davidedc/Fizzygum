@@ -69,12 +69,14 @@ and engine delivery is the only path:
 - **Edges derive from the wire list.** `DataflowEngine.ensureWireEdges` reconciles a widget's
   whole list into `addEdge producer → wire.target wire.edgeOpts()` (re-wiring first
   `_removeOutgoingWireEdgesOf`, which spares `firesOnAnyChange` records). The wire verbs call it
-  eagerly and `Wiring.fire` lazily (a no-op mid-drain), so a wire declares its edge however it
-  was established — the "Connect to" menu path or direct construction in code (a `ViewportWdgt`
-  scrollbar's `@hBar.wiring().trackTarget @, "setScrollX"`, the prompt slider's
-  `slider.wiring().declareWireTo @, "takeSliderValue"`).
+  eagerly: a wire has its edge the moment it is made, by the "Connect to" menu or in code (a
+  `ViewportWdgt` scrollbar's `@hBar.wiring().trackTarget @, "setScrollX"`, the prompt slider's
+  `slider.wiring().declareWireTo @, "takeSliderValue"`). A widget that JOINS the world with wires it
+  was copied or loaded with declares them then (`Wiring.declareEdges`, asked of the whole joining
+  subtree by `Widget._addNoSettle`). `Wiring.fire` calls it lazily too (a no-op mid-drain), which
+  covers what those leave: a wire made while the engine drains.
 - **A wire carries no value; the drain PULLS it.** `Wiring.fire` is `ensureWireEdges` +
-  `ensureTrackingEdges` + `markStale` of its widget for a wired one, and a bare `markNonValueChange`
+  the tracking edges + `markStale` of its widget for a wired one, and a bare `markNonValueChange`
   for an unwired one. `_processNode` → `_deliverIncomingWireValues` pushes each changed producer's
   value onto the consumer via the wire action, routed through the target's `_<action>Connector`
   lane, which joins the pass settle. A widget SINK then takes the equal-value cutoff on its pulled
@@ -92,9 +94,8 @@ and engine delivery is the only path:
   argument on a connection setter.
 - **Calc-style patch nodes** carry `dataflowRecompute` on their shared base (`PatchNodeWdgt` — run
   the node's computation over the stored inputs → `@output`), and their `updateTarget` is
-  unconditionally `markStale`. ⚠ It derives no edge (only `Wiring.fire` and the wire verbs do), so a node
-  whose wires came with it by a copy or a load delivers nothing down them until a wire is made on it:
-  a defect, filed in `docs/BACKLOG.md` ("A copied or loaded circuit is dead past its calculating node").
+  unconditionally `markStale`. It derives no edge and needs none: a node's wires are declared as the
+  verbs make them, or as the node joins the world with them.
 - **An action a wire can reach must be drain-safe.** The prompt slider's action reaches `edit()`
   (public and self-settling, illegal mid-drain-flush), so it is a `public / _NoSettle / _Connector`
   trio that JOINS the drain settle (`NumberPromptWdgt.takeSliderValue`, over
@@ -126,9 +127,13 @@ engine keeps only a **derived, disposable** forward+reverse index (`@edgesFrom` 
 edges live locally on the widgets (a controller's `@wires`, one `WireSpec` each) and in formula text (a cell's
 references), so a duplicated or restored wired structure needs no engine fix-up — the client
 re-declares its edges. ⚠ For a copied or restored SUBTREE that happens as it joins the world:
-`Widget._addNoSettle` re-declares every tracking control's reverse edges across the whole subtree,
-because only the add ROOT hears `_reactToBeingAdded` (without that, a scrollbar nested in a duplicated
-or loaded viewport does not follow its content until a drag fires it). Nothing the engine holds is ever serialized.
+`Widget._addNoSettle` has every widget in the subtree that holds wires declare them
+(`Wiring.declareEdges`: the forward edges, and a tracking control's opposite one). The add makes it
+because only the add ROOT hears `_reactToBeingAdded`, and it cannot wait for a first fire because a
+widget DRIVEN by a wire fires its own wires inside the drain, where no edge is derived (without it a
+copied or loaded circuit stops at its first driven widget, and a scrollbar nested in a duplicated or
+loaded viewport does not follow its content until a drag fires it). The declaration moves no value: a
+copy arrives saying what its original says. Nothing the engine holds is ever serialized.
 
 ## Node protocol (duck-typed)
 
@@ -212,9 +217,10 @@ node: it tells the toolbars it wears directly.
   target, because a wire record left on a LIVING controller's `@wires` would be faithfully
   re-declared by the next derivation and the drain would deliver into the corpse — then
   `removeAllEdgesOf`, which drops the node from BOTH adjacency maps and the pools (a dead node
-  left in the index is a leak AND a ghost recompute). The index is derived lazily, so sever alone
-  is partial; `Wiring._pruneWiresOntoDestroyedTargets` (fire-time) is the same
-  invariant's other chokepoint: no wire record outlives its target.
+  left in the index is a leak AND a ghost recompute). A wire is in the index only once declared (a
+  copied or loaded widget's as it joins the world), so sever alone is partial;
+  `Wiring._pruneWiresOntoDestroyedTargets`, run where such a list is declared (`declareEdges`,
+  `fire`), is the same invariant's other chokepoint: no wire record outlives its target.
 - **A producer's out-edges are not all wires.** It owns as many WIRES as it has `WireSpec` records
   (connector plan §P4) plus any number of edges from consumers that merely re-read it, so a re-wire
   clears the wires only (`_removeOutgoingWireEdgesOf`) — clearing everything would silently

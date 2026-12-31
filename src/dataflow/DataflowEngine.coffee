@@ -234,11 +234,9 @@ class DataflowEngine
   # what makes un-wiring need no engine verb of its own: drop the record from the list, call this, and the
   # edge is gone because nothing derives it (connector plan §P4).
   # Idempotent — a no-op when every wire already has its matching edge and no extra wire edge survives — so it
-  # is cheap to call on every fire. Called both EAGERLY (Wiring._addWire, so a menu wire's edge exists
-  # the moment it is made) and LAZILY (Wiring.fire, so a wire established by DIRECT construction — the
-  # NumberPromptWdgt slider — that never goes through the menu still declares its edge the first time it fires;
-  # without this it would markStale with NO out-edge and deliver nothing, silently breaking the prompt (what the
-  # 6c reconciliation fixed).
+  # is cheap to call on every fire. Called EAGERLY by the verbs (Wiring._addWire, so a wire's edge exists the
+  # moment it is made, by a menu or in code), as a widget JOINS the world with wires it was copied or loaded with
+  # (Wiring.declareEdges), and LAZILY (Wiring.fire, which covers a wire made mid-drain, skipped below).
   # ⚠ It rebuilds from scratch on ANY mismatch rather than diffing record by record: the wire lists in this
   # tree are one or two entries long, so the diff would be more code than it saves, and a rebuild cannot leave
   # a ghost behind. `_removeOutgoingWireEdgesOf` spares `firesOnAnyChange` records, so a consumer subscribed to
@@ -317,15 +315,16 @@ class DataflowEngine
   # Node-death, the WIRE-LIST half (graph-edges plan §4.3): removeAllEdgesOf clears the dying
   # node out of the derived INDEX, but the wires still aiming at it live on each living
   # producer's own `wires` list — and any later derivation (ensureWireEdges /
-  # Wiring.ensureTrackingEdges) faithfully re-declares an edge onto the corpse, which the drain then
+  # Wiring.declareEdges) faithfully re-declares an edge onto the corpse, which the drain then
   # delivers into, silently (measured: the dead-target-wire spike). A dead relationship must
   # leave the MODEL, not just the index, so death severs it at the owning end: every producer
   # the reverse index knows un-wires the dying target with full unwireFrom hygiene (list
   # record, tracking reverse edge, the producer's announcement, membership chokepoint).
-  # ⚠ The reverse index is derived LAZILY (a restored widget declares its edges on first
-  # fire), so a producer that never fired since load is invisible here — the fire-time
-  # self-heal (Wiring._pruneWiresOntoDestroyedTargets) is the same invariant's other
-  # chokepoint; together they are total.
+  # ⚠ The reverse index knows a wire only once it is declared (a copied or loaded widget's as
+  # it joins the world, a wire made mid-drain at its widget's next fire), so a producer whose
+  # list is not declared yet is invisible here — the self-heal where such a list is declared
+  # (Wiring._pruneWiresOntoDestroyedTargets) is the same invariant's other chokepoint;
+  # together they are total.
   # Called from Widget._destroyNoSettle BEFORE removeAllEdgesOf clears the index this reads.
   severWiresIntoDyingNode: (node) ->
     producers = @edgesTo.get node
@@ -340,7 +339,7 @@ class DataflowEngine
 
   # Is there already an edge producer -> consumer? The reverse index answers it directly. Lets a
   # consumer that may be asked to subscribe to the same source more than once (a widget
-  # re-deriving its tracking edges, Wiring.ensureTrackingEdges) dedup without keeping its
+  # re-deriving its tracking edges, Wiring.declareEdges) dedup without keeping its
   # own bookkeeping of what it has subscribed to: the index already knows, and a field would have to
   # be declared, duplicated and serialized like any other.
   hasEdge: (producer, consumer) ->
