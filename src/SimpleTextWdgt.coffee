@@ -15,10 +15,9 @@
 # TextWdgt (not just this one) can be contained text.
 # What's left specific to THIS class: pinning
 # _contentStackSpec.canSetHeightFreely = false (height is content-driven), the
-# soft wrap a viewport's lone text shares with its viewport (toggleSoftWrap), the dataflow plumbing
-# (updateTarget + bang), and the panel-colour blend helpers. The CONTROLLER
-# chrome (wire verbs, the "Connect to" menu) is INHERITED — base StringWdgt
-# is a ControllerWdgt.
+# soft wrap a viewport's lone text shares with its viewport (toggleSoftWrap), the `bang` pin,
+# and the panel-colour blend helpers. That it DRIVES other widgets (its wires, the "Connect to"
+# menu) comes with being a text: base StringWdgt produces a string.
 
 class SimpleTextWdgt extends TextWdgt
 
@@ -138,16 +137,13 @@ class SimpleTextWdgt extends TextWdgt
   # text change is the inherited StringWdgt::setText (gated by FIT_BOX_TO_TEXT), reached via super.
   setText: (theTextContent) ->
     super theTextContent
-    # No trailing @updateTarget() here: super -> StringWdgt::_setTextNoSettle already fires it (StringWdgt
-    # ~:1258). Removed 2026-07-03 (Tier H1).
+    # No fire of my wiring here: super -> StringWdgt::_setTextNoSettle already makes it.
     return
 
-  # The whole CONTROLLER surface is inherited from StringWdgt -- updateTarget, reactToTargetConnection
-  # and the setter tables were all byte-identical overrides here and were dropped 2026-07-15. A
-  # plain-text controller drives its target exactly the way a StringWdgt does, so there is nothing to
+  # A plain text drives what it is wired to exactly the way a StringWdgt does, so there is nothing to
   # specialise: StringWdgt declares the `text` pin and `producesPinKind: "string"` for the family, and
-  # openTargetPropertySelector is now one shared method on Widget. All this class adds is the `bang`
-  # pin above, because `bang` is the one controller verb that IS specific to it.
+  # the wires are a Wiring's (Widget.wiring). All this class adds is the `bang` pin above, because
+  # `bang` is the one verb of the kind that IS specific to it.
 
   # setText (above) + the inherited setFontSize / setFontName /
   # setBold / setItalic / toggleIsPassword all re-flow the box AND nudge the

@@ -844,10 +844,10 @@ mark after `add` + `setExtent` adds nothing.
   changes, the rows of one choice sharing their reader and each ticked at its own value.
 - **A row names an outside widget's PART by the widget plus a name, never by holding the part.** [convention] A
   menu is a widget a person can copy, and a copy deep-copies every non-widget object its rows hold that is not kept
-  by reference (`keptByReferenceOnDeepCopy`: a `Point`, a `Color`, …): a row holding a controller's `WireSpec` would
+  by reference (`keptByReferenceOnDeepCopy`: a `Point`, a `Color`, …): a row holding a widget's `WireSpec` would
   tick from, and act on, a clone of it. So the wire menu's rows carry the wire's identity, its (target, action) pair,
-  resolve it at the press (`ControllerWdgt._wireFor`) and tick by asking the controller about it
-  (`MenuRowReflectionSpec`'s `readerArguments`), as the connection rows name their wire. The layout specs' menus
+  resolve it at the press (`Wiring._wireFor`) and tick by asking the widget's wiring about it
+  (`MenuRowReflectionSpec`'s `readerArguments`, announced by the widget), as the connection rows name their wire. The layout specs' menus
   name a widget's knob the same way: every row targets the widget and carries the knob's reader and a verb
   (`contentStackSpec` or `divisionBox`, then `setAlignmentToRight`, `growPopout`, …), which
   `Widget.actOnLayoutKnobFromMenu` resolves at the press, so a copied pinned "Layout in stack" or "Layout in row"
@@ -922,11 +922,13 @@ pins on their wearers and demands a live fixture for every `announces`. It is a 
 than a text scan because `pins()` is composed and a subclass may narrow it
 ([`lint-and-static-checks.md`](lint-and-static-checks.md)).
 
-**To drive others**, extend `ControllerWdgt`, declare `producesPinKind: "numerical"` (the kind
+**To drive others**, declare `producesPinKind: "numerical"` (the kind
 of value you *produce* — one field read by both halves of the set-target UI, so its property-menu
-filter and its tooltip cannot describe different things), fire through `@_fireConnection value`, and
-append the shared connect block with `@_addTargetConnectionMenuEntries menu` after your own rows: it
-closes the menu, once. A subclass that adds rows puts them before the block, through a rows method its
+filter and its tooltip cannot describe different things; a class that declares one answers `wiring()`,
+the `Wiring` of its wires, and one that declares none answers nothing), say `@wiring().fire()` where
+your value is written, and append the shared connect block with `@wiring().addMenuEntriesTo menu`
+after your own rows: it closes the menu, once. No base class is involved: a widget drives because it
+has a value. A subclass that adds rows puts them before the block, through a rows method its
 parent calls ahead of it (`StringWdgt._addTextMenuEntries`, which `TextWdgt` extends), and never calls
 the block again — a second call shows every wire twice. Your wires are a LIST
 (`@wires`, one `WireSpec` each), so you drive as many things as you are connected to. Pick the
@@ -975,7 +977,7 @@ binding verb by **which way the value moves when the wire is made**:
 ### The pin-setter contract
 
 **Every delivery path passes a pin setter ONE argument: the value.** A wire calls
-`consumer[action] value`, a controller's `updateTarget` calls `target[setter](value)`, and a prompt's
+`consumer[action] value` (`DataflowEngine._deliverWireValue`), and a prompt's
 OK extracts the value from its own editor before delivering it. No delivery hands a setter a widget
 to interrogate, so a setter never probes its argument for `getValue`/`getColor` — it coerces, clamps,
 and stores. (A pin setter reached as a MENU action instead takes its subject from dispatch **slot 2**
@@ -1030,7 +1032,7 @@ graphEdgesOut: ->
 
 The protocol is DERIVED — it reads fields that already exist and persist; never build a standing
 index behind it (decision G4 there), and never enumerate containment (the tree is read through its own methods).
-Existing contributors: `ControllerWdgt` (wires → flow), `ButtonWdgt` (`@target` → command),
+Existing contributors: `Widget` itself (its `wires` → flow), `ButtonWdgt` (`@target` → command),
 `ShortcutWdgt` (`referencedWidget` → reference). Ephemeral chrome pointers — a
 handle's, a prompt's, a caret's, a menu spec's `target` — are deliberately NOT edges: enumeration
 covers the durable widget graph. Liveness POLICY sits on top, in the protocol's consumers, and
@@ -1169,8 +1171,8 @@ canonical constant ([`immutable-value-classes.md`](immutable-value-classes.md)).
 
 | you need | use |
 |---|---|
-| behaviour shared by classes on unrelated branches | a **base class** they all extend (`ClippingWdgt`, `RatioLockedWdgt`, `ControllerWdgt`, `CreatorWdgt`); for the paint half, an **appearance** (`CanvasAppearance`); for a responsibility, a **collaborator** (below) |
-| a cohesive responsibility that can be **delegated out** | a plain **collaborator** class (`world.macroToolkit`, `Wallpaper`, `WidgetFactory`, the `BackBuffer` a text, a palette or a canvas paints from) |
+| behaviour shared by classes on unrelated branches | a **base class** they all extend (`ClippingWdgt`, `RatioLockedWdgt`, `CreatorWdgt`); for the paint half, an **appearance** (`CanvasAppearance`); for a responsibility, a **collaborator** (below) |
+| a cohesive responsibility that can be **delegated out** | a plain **collaborator** class (`world.macroToolkit`, `Wallpaper`, `WidgetFactory`, the `BackBuffer` a text, a palette or a canvas paints from, the `Wiring` a widget that produces a value answers its wires through, a host's `EdgeDocks`) |
 | a look that depends on a fact another object owns | **ask the owner at paint** — a pointer look asks the hand (`world.hand.restsOn @`, `pressesOn @`, `holdsPressOn @`, read by `ButtonWdgt._shownState`) and the widget repaints when told (`notePointerStateChanged`); never a stored copy of the fact |
 | a specialization of one family | a **subclass** |
 
@@ -1273,7 +1275,7 @@ right for inclusion and wrong for laziness — it silently swallows the user's c
 # A FooWdgt shows a bar whose length tracks a level, and drives any numerical pin
 # of a chosen target. A subclass supplies createAppearance (its skin).
 
-class FooWdgt extends ControllerWdgt
+class FooWdgt extends Widget
 
   # every instance field declared here, so the Duplicator, the serializer and the
   # inspector see it even before the lazy initialisation that fills it in --
@@ -1328,13 +1330,9 @@ class FooWdgt extends ControllerWdgt
     return  if isNaN level
     return @level  if @level is level
     @level = level
-    @updateTarget()
+    @wiring().fire()
     @_changed()
     return level
-
-  updateTarget: ->
-    @_fireConnection @level
-    return
 
   # what I offer as a SINK, one PinSpec per pin. `get` names a reader that MUST exist — omit it
   # instead (declaring a WRITE-ONLY pin) rather than inventing one.
@@ -1361,7 +1359,7 @@ class FooWdgt extends ControllerWdgt
     super
     menu.addLine()
     menu.addMenuItem "reset", @, "resetLevel", toolTip: "set the level\nback to zero"
-    @_addTargetConnectionMenuEntries menu
+    @wiring().addMenuEntriesTo menu
 
   resetLevel: ->
     @setLevel 0

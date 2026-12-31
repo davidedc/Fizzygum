@@ -147,7 +147,10 @@ const METHOD_CEILINGS = {
   // closeAsAStep and its core _closeAsAStepNoSettle, a person's close of a widget -- the menu's Delete, an
   // inspector's Remove, a window's bar's close button -- which the surface it stood on keeps as a step an undo takes
   // back, where close is a program's and keeps none.
-  Widget: { file: 'basic-widgets/Widget.coffee', ceiling: 423 },
+  // Lowered 423 -> 422 on 2026-12-30 (the wires-for-any-value-widget plan's U1): openTargetPropertySelector and
+  // _popUpTargetPropertyMenu went to the Wiring that the one new method, wiring, answers -- a widget that produces
+  // a value drives others through it, where only a ControllerWdgt could.
+  Widget: { file: 'basic-widgets/Widget.coffee', ceiling: 422 },
   // raised 126 -> 128 on 2026-11-16, owner-approved (the right shape over the count): content in view mode refuses
   // restyling through one public funnel, editableEditorFocus, and the edit-mode flip is announced by its own
   // intent-named notification, noteEditModeChanged. Raised 128 -> 129 on 2026-11-18 for the toolbar residue's U3, on

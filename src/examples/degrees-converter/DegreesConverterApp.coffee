@@ -64,12 +64,12 @@ class DegreesConverterApp extends WindowedApp
     container._addNoSettle calc2
 
 
-    slider1.wireTo cText, "setText"
-    cText.wireTo calc1.contents, "setInput1"
-    calc1.contents.wireTo fText, "setText"
-    fText.wireTo slider2, "setValue"
-    slider2.wireTo calc2.contents, "setInput1"
-    calc2.contents.wireTo slider1, "setValue"
+    slider1.wiring().wireTo cText, "setText"
+    cText.wiring().wireTo calc1.contents, "setInput1"
+    calc1.contents.wiring().wireTo fText, "setText"
+    fText.wiring().wireTo slider2, "setValue"
+    slider2.wiring().wireTo calc2.contents, "setInput1"
+    calc2.contents.wiring().wireTo slider1, "setValue"
 
 
 

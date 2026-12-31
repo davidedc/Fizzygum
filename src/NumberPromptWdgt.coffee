@@ -27,22 +27,22 @@ class NumberPromptWdgt extends PromptWdgt
     # it wears a content slider's look, read as it paints (the groove, its thumb in the button's
     # look); only its cross axis is the prompt's own: a target's height
     slider.__commitHeight WorldWdgt.theme.prompterSliderSize
-    # A named wire verb — a controller owns a LIST of wire records (§P4), so there is no target/action
+    # A named wire verb — a widget owns a LIST of wire records, so there is no target/action
     # field pair to assign. The QUIET one, because the field and the slider are already consistent
     # here — I built the slider from @defaultValue — and firing would round that default away and
     # open an edit before the prompt is on screen.
-    slider.declareWireTo @, "takeSliderValue"
+    slider.wiring().declareWireTo @, "takeSliderValue"
     panel._addNoSettle slider
 
   takeSliderValue: (num) ->
     @_settleLayoutsAfter => @_takeSliderValueNoSettle num
 
   # The reactive-CONNECTOR entrypoint (check-layering [P]): the dataflow engine delivers the prompt slider's wire
-  # HERE (its @action is "takeSliderValue", so _deliverWireValue / _fireConnection resolve `_<action>Connector`
+  # HERE (its action is "takeSliderValue", and _deliverWireValue resolves `_<action>Connector`
   # first). It JOINS the drain's enclosing settle instead of opening its own, so the mid-drain _editNoSettle in the
   # core below is legal (edit() is public/self-settling -- illegal mid-flush; see Widget._settleLayoutsAfter's
   # re-entrancy throw). Same NoSettle core as the public takeSliderValue above -- the setFontSize /
-  # _setFontSizeConnector pattern. No cycle guard needed: this is a pure SINK (it never calls updateTarget),
+  # _setFontSizeConnector pattern. No cycle guard needed: this is a pure SINK (it fires no wire of its own),
   # so a circuit cannot cycle through it. The engine delivers ONE argument (_deliverWireValue passes the pulled
   # value and nothing else), which is all this takes.
   _takeSliderValueConnector: (num) ->

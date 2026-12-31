@@ -10,7 +10,7 @@
 # (positionForColor) — plus its default size (defaultSize, if not the 80x50
 # default) and its colloquial name.
 
-class PaletteWdgt extends ControllerWdgt
+class PaletteWdgt extends Widget
 
   # my colour field's BackBuffer, shared with every palette of my class, size and own code -- kept
   # by _createRefreshOrGetBackBuffer, and a serialization transient (Widget's list)
@@ -34,8 +34,8 @@ class PaletteWdgt extends ControllerWdgt
   # POSITIONAL HOLE (docs/architecture/constructor-and-parameter-conventions.md R3): every caller that
   # wanted a size had to pass `undefined` through it — eleven of them in the test suite do — and the
   # one caller that passed a real target (ColorPickerWdgt) wired itself properly a line later anyway.
-  # It could not carry an ACTION either, so a palette built that way was half-wired, which is why
-  # updateTarget carried a "default the action to setColor" repair. Wiring is `wireTo`'s job.
+  # It could not carry an ACTION either, so a palette built that way was half-wired. Wiring is
+  # `wireTo`'s job (Wiring), and a wire's record carries both its target and its action from the start.
   constructor: (sizePoint) ->
     super()
     @appearance = @createAppearance()
@@ -106,7 +106,7 @@ class PaletteWdgt extends ControllerWdgt
   # the colour drawn under that point. Where in me the pointer took hold is no input.
   nonFloatDragging: (point, anchor, travel) ->
     return unless @_rememberColorPickedAt point.add (travel or new Point 0, 0)
-    @updateTarget()
+    @wiring().fire()
 
   # a press picks the colour under it, and STOPS here: the pick is the whole of what a press on me
   # means
@@ -114,15 +114,15 @@ class PaletteWdgt extends ControllerWdgt
     @pickColorAt pos
     false
 
-  # A PICK at a point of mine, in my plane: the colour under it becomes my choice and my target hears it -- the two
-  # halves of a pick, _rememberColorPickedAt and then updateTarget. A press takes this funnel, and so does a
-  # program choosing the colour a person would click, so the two cannot drift.
+  # A PICK at a point of mine, in my plane: the colour under it becomes my choice and what I drive hears it -- the two
+  # halves of a pick, _rememberColorPickedAt and then the fire of my wires (Wiring.fire). A press takes this funnel,
+  # and so does a program choosing the colour a person would click, so the two cannot drift.
   pickColorAt: (pointInMyPlane) ->
-    @updateTarget()  if @_rememberColorPickedAt pointInMyPlane
+    @wiring().fire()  if @_rememberColorPickedAt pointInMyPlane
     return
 
   # Half of a pick: read the pixel and become it, answering the colour adopted or undefined if none
-  # was. The other half is the outward one, @updateTarget, which each gesture fires for itself —
+  # was. The other half is the outward one, the fire of my wires, which each gesture makes for itself —
   # this method deliberately stops at my own state so the two effects stay separable.
   #   ⚠ A DRAG TRAVELS, and a sample beyond my buffer reads back fully transparent. That is not a
   # colour anybody picked, so I keep the one I have rather than adopt "nothing" — which would push
@@ -146,7 +146,7 @@ class PaletteWdgt extends ControllerWdgt
   # owes me nothing, so it need not be one of my own pixels — and then I say so instead of pretending
   # (PaletteAppearance).
   # `picked color` ANNOUNCES: both write paths say so. A pick goes through `_rememberColorPickedAt`
-  # and the gesture's own `updateTarget`; a colour arriving from anywhere else goes through
+  # and the gesture's own fire; a colour arriving from anywhere else goes through
   # `setChoice`, which announces without firing (see its note — those are different refusals).
   pins: -> super().concat [
     new PinSpec "bang!", "any", set: "bang"
@@ -182,19 +182,11 @@ class PaletteWdgt extends ControllerWdgt
     world.dataflow.markStale @, true
     return
 
-  # (no "default my action to setColor if it is unset" repair here: a WireSpec is constructed with
-  # both its target and its action, so "wired, but to nothing in particular" is not a representable
-  # state — §P4)
-  updateTarget: ->
-    @_fireConnection @choice
-    return
-
+  # A wire just made is offered NOTHING (Wiring.wireTo asks): until a colour is picked I have none to
+  # offer (choice), and one picked earlier was told when it was picked.
   reactToTargetConnection: ->
 
-  # palette menu:
+  # palette menu: my wires' rows close it (Wiring.addMenuEntriesTo)
   addWidgetSpecificMenuEntries: (widgetOpeningThePopUp, menu) ->
     super
-    @_addTargetConnectionMenuEntries menu
-
-  # openTargetSelector: -> inherited from ControllerWdgt
-  # openTargetPropertySelector: -> one shared method on Widget, driven by producesPinKind
+    @wiring().addMenuEntriesTo menu

@@ -4585,7 +4585,7 @@ class WorldWdgt extends IconGridPanelWdgt
   # outside-the-figure test; and edges held by storage residents DO count --
   # the holder itself resting in the bin only means the rescue is one step
   # further away.
-  # A tree walk, not an index read: wires live on each controller's own @wires
+  # A tree walk, not an index read: wires live on each widget's own `wires`
   # list and the engine index is derived lazily, so only the walk answers
   # completely. O(everything widget-bearing), and close is a user gesture, so
   # that is fine.
@@ -4645,7 +4645,7 @@ class WorldWdgt extends IconGridPanelWdgt
       else
         continue unless holder.wires?
         for wire in holder.wires.slice() when wire.target == edge.to
-          # public-call-sanctioned: unwireFrom is THE one un-wire verb and is settle-neutral
-          # (pure list + engine-index bookkeeping, no geometry).
-          holder.unwireFrom wire.target, wire.action
+          # unwireFrom is THE one un-wire verb, and settle-neutral (pure list + engine-index
+          # bookkeeping, no geometry)
+          holder.wiring().unwireFrom wire.target, wire.action
     return

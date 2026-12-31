@@ -5,7 +5,7 @@
 # The orientation is auto-derived from my geometry (taller-than-wide = vertical);
 # a user-forced orientation existed once and was simplified away as uncommon.
 
-class SliderWdgt extends ControllerWdgt
+class SliderWdgt extends Widget
 
   #: testing
 
@@ -279,7 +279,7 @@ class SliderWdgt extends ControllerWdgt
       return (@width() - @button.width()) / @rangeSize()
 
   # A program's move of my knob, as a person's drag of it moves it: `newvalue` becomes my value, my knob is placed
-  # for it and what I am wired to is told (updateTarget). A value that is no number, or off my range (start to
+  # for it and what I am wired to is told (Wiring.fire). A value that is no number, or off my range (start to
   # stop), is refused in words, nothing changed. Read back by getValue.
   # scripting API
   setValue: (newvalue) ->
@@ -296,9 +296,9 @@ class SliderWdgt extends ControllerWdgt
   # MY VALUE BECOMES `value`: the field, what I am wired to told, my knob placed for it
   _takeValue: (value) ->
     @value = value
-    # public-call-sanctioned: updateTarget is my one tell of what I am wired to, a public step with no core,
-    # reused here by a drag, a program's setValue and a wire alike.
-    @updateTarget()
+    # the one tell of what I am wired to, and of whoever follows me: made here by a drag, a program's
+    # setValue and a wire alike
+    @wiring().fire()
     @_reLayoutSelfAndButton()
     
   # `constrainedButtonPosition`, when supplied, is the button's already-clamped
@@ -345,13 +345,6 @@ class SliderWdgt extends ControllerWdgt
     return
 
 
-  updateTarget: ->
-    @_fireConnection @value
-    return
-
-  reactToTargetConnection: ->
-    @updateTarget()
-
   # The REVERSE half of my wire (connector plan §P8): my target announced that something about it
   # changed, and I RE-READ it instead of being handed a value — a `firesOnAnyChange` edge, the same
   # shape a reflected menu row uses (MenuItemWdgt._subscribeToWhatIShow, which likewise
@@ -363,9 +356,9 @@ class SliderWdgt extends ControllerWdgt
   # divide by zero in unitSize.
   #   Public, and sound as the edge's action with no `_<action>Connector` lane: _updateSpecs applies
   # through the non-notifying re-lay tiers and opens no settle, so it JOINS the drain's pass settle
-  # the way setValue / setColor do (ControllerWdgt._fireConnection's note on routing).
+  # the way setValue / setColor do (Wiring.fire's note on routing).
   reflectTarget: ->
-    wire = @_trackingWire()
+    wire = @wiring().trackingWire()
     return unless wire?
     pin = wire.target.pinDrivenBy? wire.action
     return unless pin?.getterName?
@@ -376,13 +369,13 @@ class SliderWdgt extends ControllerWdgt
   #: testing
 
   # Could I FOLLOW this pin of this target — is there a thumb geometry to derive?
-  # (ControllerWdgt._canTrackWire, which asks this of the follower because only the follower knows
-  # what it can render.) A scale is what I need and what most targets have no answer for, so this is
+  # (Wiring._canTrackWire, which asks this of the follower because only the follower knows
+  # what it can render; public, since it is my wiring that asks.) A scale is what I need and what most targets have no answer for, so this is
   # the condition that keeps the "Follows it too" row off almost every wire.
   #   ⚠ Asked again at fire time by reflectTarget, deliberately rather than cached: a menu is built
   # at one moment and clicked at another, and a target can be re-sized or emptied in between — the
-  # same reasoning _bindableTargets states for the bind chooser.
-  _canReflectPin: (theTarget, pin) ->
+  # same reasoning Wiring._bindableTargets states for the bind chooser.
+  canReflectPin: (theTarget, pin) ->
     return (theTarget.sliderRangeForPin? pin)?
 
   #: pins and dataflow
@@ -402,7 +395,7 @@ class SliderWdgt extends ControllerWdgt
     menu.addMenuItem "Floor…", @, "floorPopout", toolTip: "set the minimum value\nwhich can be selected"
     menu.addMenuItem "Ceiling…", @, "ceilingPopout", toolTip: "set the maximum value\nwhich can be selected"
     menu.addMenuItem "Button size…", @, "buttonSizePopout", toolTip: "set the range\ncovered by\nthe slider button"
-    @_addTargetConnectionMenuEntries menu
+    @wiring().addMenuEntriesTo menu
 
   # The three range prompts. ⚠ An action MUST be a STRING method name: ButtonWdgt dispatches
   # `@target[@action]`, so a function literal indexes the target with a stringified function,
@@ -438,7 +431,7 @@ class SliderWdgt extends ControllerWdgt
   #: accessing
 
   # Adopt a whole scale at once — the APPLY half of reflectTarget, and a reflect-without-firing (it
-  # deliberately does not call updateTarget: I am SHOWING a value, not producing one, so announcing
+  # deliberately does not fire my wiring: I am SHOWING a value, not producing one, so announcing
   # would drive my target from my own reflection).
   #   PRIVATE: the only caller is my own reflectTarget. It was public while a viewport pushed
   # four numbers into the bars it held fields for; the reverse edge (connector §P8) makes the bar
@@ -465,7 +458,7 @@ class SliderWdgt extends ControllerWdgt
       newStart = parseFloat num
       @start = Math.min Math.max(newStart, 0), @stop - @size  unless isNaN newStart
     @value = Math.max @value, @start
-    @updateTarget()
+    @wiring().fire()
     @_reLayoutSelfAndButton()
   
   setStop: (num) ->
@@ -475,7 +468,7 @@ class SliderWdgt extends ControllerWdgt
       newStop = parseFloat num
       @stop = Math.max newStop, @start + @size  unless isNaN newStop
     @value = Math.min @value, @stop
-    @updateTarget()
+    @wiring().fire()
     @_reLayoutSelfAndButton()
   
   #: event handling
@@ -508,7 +501,7 @@ class SliderWdgt extends ControllerWdgt
     # the resize mechanism happens to keep the
     # button's value stable, so there is no
     # need to update the target.
-    #@updateTarget()
+    #@wiring().fire()
     @_reLayoutSelfAndButton()
   
   

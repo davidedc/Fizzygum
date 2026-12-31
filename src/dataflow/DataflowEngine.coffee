@@ -102,7 +102,7 @@
 # label hugging its text).
 #
 # ── THE INDEX IS DERIVED AND DISPOSABLE ─────────────────────────────────────────────────
-# Edges live LOCALLY on the widgets (a controller's `@wires`, one WireSpec each) and in formula text (a cell's
+# Edges live LOCALLY on the widgets (a driving widget's `wires`, one WireSpec each) and in formula text (a cell's
 # references); the engine keeps only a derived forward+reverse adjacency index, rebuilt by the
 # clients on load/copy/wire-change/formula-commit. So NONE of the engine's Maps/Sets/WeakMap
 # are serialized — a duplicated or restored wired structure needs no engine fix-up; the client
@@ -229,13 +229,13 @@ class DataflowEngine
     @_notifySubscriberCount producer
     return
 
-  # Ensure the edge index MIRRORS this producer's live WIRE LIST (ControllerWdgt's `@wires`) — the TOTAL
+  # Ensure the edge index MIRRORS this producer's live WIRE LIST (Widget.wires) — the TOTAL
   # realisation of spec §8 "edges derive from the wires". Reconciling the whole list rather than one pair is
   # what makes un-wiring need no engine verb of its own: drop the record from the list, call this, and the
   # edge is gone because nothing derives it (connector plan §P4).
   # Idempotent — a no-op when every wire already has its matching edge and no extra wire edge survives — so it
-  # is cheap to call on every fire. Called both EAGERLY (ControllerWdgt._addWire, so a menu wire's edge exists
-  # the moment it is made) and LAZILY (_fireConnection, so a wire established by DIRECT construction — the
+  # is cheap to call on every fire. Called both EAGERLY (Wiring._addWire, so a menu wire's edge exists
+  # the moment it is made) and LAZILY (Wiring.fire, so a wire established by DIRECT construction — the
   # NumberPromptWdgt slider — that never goes through the menu still declares its edge the first time it fires;
   # without this it would markStale with NO out-edge and deliver nothing, silently breaking the prompt (what the
   # 6c reconciliation fixed).
@@ -243,7 +243,7 @@ class DataflowEngine
   # tree are one or two entries long, so the diff would be more code than it saves, and a rebuild cannot leave
   # a ghost behind. `_removeOutgoingWireEdgesOf` spares `firesOnAnyChange` records, so a consumer subscribed to
   # this producer keeps its subscription across the rebuild.
-  # Skipped mid-drain (@_recalculatingDataflow): the initiating _fireConnection runs at EVENT time, before the
+  # Skipped mid-drain (@_recalculatingDataflow): the initiating fire runs at EVENT time, before the
   # cycle's drain, so the edges are already declared by the time the drain walks the index; a mid-drain
   # echo-fire (a ring intermediate's onward tail) is for already-declared edges, so the drain never mutates the
   # index it is walking. Wire edges are never cycle-checked (the ring is intentional, spec §7), mirroring
@@ -273,7 +273,7 @@ class DataflowEngine
 
   # Remove the RE-READING edge producer -> consumer (the `firesOnAnyChange` half of a tracking wire),
   # which is the one kind `_removeOutgoingWireEdgesOf` deliberately spares and so can only be revoked
-  # by the consumer that declared it — ControllerWdgt.unwireFrom, when the wire it belonged to goes.
+  # by the consumer that declared it — Wiring.unwireFrom, when the wire it belonged to goes.
   # ⚠ It spares WIRE records in the same direction, and that matters as soon as two widgets are bound
   # to each other (§P2): there, producer -> consumer carries the other side's wire as well as my
   # subscription, and dropping both would silently cut their wire when I merely stopped following them.
@@ -316,15 +316,15 @@ class DataflowEngine
 
   # Node-death, the WIRE-LIST half (graph-edges plan §4.3): removeAllEdgesOf clears the dying
   # node out of the derived INDEX, but the wires still aiming at it live on each living
-  # producer's own @wires list — and any later derivation (ensureWireEdges /
-  # _ensureTrackingEdges) faithfully re-declares an edge onto the corpse, which the drain then
+  # producer's own `wires` list — and any later derivation (ensureWireEdges /
+  # Wiring.ensureTrackingEdges) faithfully re-declares an edge onto the corpse, which the drain then
   # delivers into, silently (measured: the dead-target-wire spike). A dead relationship must
   # leave the MODEL, not just the index, so death severs it at the owning end: every producer
   # the reverse index knows un-wires the dying target with full unwireFrom hygiene (list
-  # record, tracking reverse edge, the controller's announcement, membership chokepoint).
-  # ⚠ The reverse index is derived LAZILY (a restored controller declares its edges on first
+  # record, tracking reverse edge, the producer's announcement, membership chokepoint).
+  # ⚠ The reverse index is derived LAZILY (a restored widget declares its edges on first
   # fire), so a producer that never fired since load is invisible here — the fire-time
-  # self-heal (ControllerWdgt._pruneWiresOntoDestroyedTargets) is the same invariant's other
+  # self-heal (Wiring._pruneWiresOntoDestroyedTargets) is the same invariant's other
   # chokepoint; together they are total.
   # Called from Widget._destroyNoSettle BEFORE removeAllEdgesOf clears the index this reads.
   severWiresIntoDyingNode: (node) ->
@@ -335,12 +335,12 @@ class DataflowEngine
     producers.forEach (p) -> producersSnapshot.push p
     for producer in producersSnapshot
       for rec in @_wireEdgeRecords producer, node
-        producer.unwireFrom? node, rec.action
+        producer.wiring?()?.unwireFrom node, rec.action
     return
 
   # Is there already an edge producer -> consumer? The reverse index answers it directly. Lets a
-  # consumer that may be asked to subscribe to the same source more than once (a controller
-  # re-deriving its tracking edges, ControllerWdgt._ensureTrackingEdges) dedup without keeping its
+  # consumer that may be asked to subscribe to the same source more than once (a widget
+  # re-deriving its tracking edges, Wiring.ensureTrackingEdges) dedup without keeping its
   # own bookkeeping of what it has subscribed to: the index already knows, and a field would have to
   # be declared, duplicated and serialized like any other.
   hasEdge: (producer, consumer) ->
@@ -413,8 +413,8 @@ class DataflowEngine
     @valuelessPool.delete node
     return
 
-  # Run `deliver` — a controller offering its CURRENT value along a wire it has just made
-  # (ControllerWdgt.wireTo → reactToTargetConnection) — with its value marks recorded as that
+  # Run `deliver` — a widget offering its CURRENT value along a wire it has just made
+  # (Wiring.wireTo) — with its value marks recorded as that
   # offer rather than as edits. The difference matters only on a ring: building a circuit marks
   # every stop, and a stop like a calculator node has no value of its own yet to offer, so letting
   # the LATEST such mark win a ring (the edit rule) would lap a ring from nothing. Connection marks
@@ -430,7 +430,7 @@ class DataflowEngine
   markStale: (node, forced = false) ->
     # Dual-mode. During a drain ALL marking demotes to the bare pool atom (demote-not-throw, spec §5) —
     # EXCEPT the ECHO (spec §1.13, NOMENCLATURE "echo"): while the engine is APPLYING an edge into a node,
-    # that node's own unconditional onward-fire tail (a ported controller's updateTarget) re-marks the very
+    # that node's own unconditional onward-fire tail (the fire at the end of a setter, Wiring.fire) re-marks the very
     # node being applied. That is redundant — the engine already owns that node's downstream traversal — so
     # it is DROPPED, which keeps a driven circuit at ONE pass (no pooled echo to drain next pass). Any OTHER
     # mid-drain marking (a genuine sink-onto-source, a formula side effect) still pools. Only a ported wire
@@ -560,7 +560,7 @@ class DataflowEngine
   # 6b — apply each incoming WIRE edge (a producer→consumer edge carrying an ACTION) whose producer CHANGED
   # this pass: push the producer's pulled value onto the consumer via the action, routed through the target's
   # _<action>Connector lane if it defines one, else the public action — the SAME routing
-  # ControllerWdgt._fireConnection uses, so the non-settling connector lane (§1.5/§1.14) is preserved and
+  # every wire's delivery uses, so the non-settling connector lane (§1.5/§1.14) is preserved and
   # joins the pass settle. Sheet reference edges carry no action and are skipped, so the spreadsheet client is
   # untouched (only wire edges carry an action).
   # ⚠ EVERY record joining the pair is applied, not one: a controller owning a list of wires (§P4) can
@@ -605,7 +605,7 @@ class DataflowEngine
 
   _processNode: (node, changed, noted, forcedSet, valuelessSet) ->
     # @_applyingNode names the node the engine is applying INTO, so its own onward-fire tail (a ported
-    # controller's updateTarget → markStale @) is recognised as the echo and dropped (see markStale).
+    # setter's fire → markStale of it) is recognised as the echo and dropped (see markStale).
     @_applyingNode = node
     # a node seeded ONLY by markNonValueChange, into which no producer reacted this pass: that
     # announcement is all that happened to it, so, unless it computes, it has not changed its value
@@ -616,7 +616,7 @@ class DataflowEngine
     try
       # 6b — CIRCUIT EDGES: before recomputing/reading this node, APPLY each incoming WIRE edge whose
       # producer changed this pass, pushing the producer's pulled value onto this node via the wire's action
-      # (routed through the target's _<action>Connector lane, exactly as _fireConnection would). Sheet
+      # (routed through the target's _<action>Connector lane). Sheet
       # reference edges carry no action, so they are skipped — the spreadsheet client is unaffected.
       @_deliverIncomingWireValues node, changed, noted
       newVal = undefined

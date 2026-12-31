@@ -76,8 +76,8 @@ class ScrollIndicatorHostWdgt extends ClippingWdgt
     # own bars follow my scroll exactly as any other bar wired to me does, and nothing of mine writes
     # into a bar's fields. trackTarget also takes the initial value FROM me rather than pushing the
     # bar's constructed default at me.
-    @hBar.trackTarget @, hAction
-    @vBar.trackTarget @, vAction
+    @hBar.wiring().trackTarget @, hAction
+    @vBar.wiring().trackTarget @, vAction
 
   #: layout
 
@@ -239,7 +239,7 @@ class ScrollIndicatorHostWdgt extends ClippingWdgt
   # WITHOUT its room-for-thumb check, so neither bar's length waits on whether the other one shows.
   _otherBarCrossesMyCorner: (bar) ->
     other = if bar is @vBar then @hBar else @vBar
-    return false  unless other? and other.parent is @ and other.isWiredTo?(@)
+    return false  unless other? and other.parent is @ and other.wiring?()?.isWiredTo(@)
     @_scrollAxisOverflows other
 
   #: hit testing
@@ -350,14 +350,14 @@ class ScrollIndicatorHostWdgt extends ClippingWdgt
   # referenced as a property, not a child, so duplicating A into B does not retarget or duplicate the
   # bar), leaving B referencing A's bar. I ask the bar whether it drives me before touching it, so a
   # stray duplicate never resizes or hides a scrollbar that belongs to a different host. (`isWiredTo`:
-  # a controller owns a LIST of wires, so "do you drive me" is a search, not a field comparison.)
+  # a widget owns a LIST of wires, so "do you drive me" is a search, not a field comparison.)
   #   ⚠ SOAKED, and that is not decoration: this guard is the gate for everything below it, so it has
-  # to answer for a bar that is not (yet) a live controller — mid-deserialization a widget reference
+  # to answer for a bar that is not (yet) a live widget — mid-deserialization a widget reference
   # can still be unresolved, which is the same case SliderWdgt.unitSize guards for on its own @button.
   # A field comparison would be total by accident (`<anything>.target == @` is just false); asking a
   # METHOD is not, and a bar that cannot answer is exactly a bar I must not touch.
   _reLayoutBar: (bar) ->
-    return unless bar.isWiredTo? @
+    return unless bar.wiring?()?.isWiredTo @
     # the cross axis is INDICATOR presentation, so it is imposed only on a bar I still hold; one
     # picked up onto the desktop keeps the thickness it left with (_barIsMineToPresent), and its
     # place is not mine to decide (it is moved only while it is mine, below)

@@ -1,12 +1,12 @@
 # A colour picker: two palettes to drag across and a swatch showing what came out.
 #
-# It is a CONTROLLER exactly as its own palettes are — "set target..." aims it at another widget,
+# It DRIVES other widgets exactly as its own palettes do — "Connect to" aims it at another widget,
 # and a pick then drives that widget's colour property. In a system whose principle is "a colour is
 # changed with a picker aimed at the thing", the picker is the last widget that should lack the
 # handle; a palette carries both the handle and (through its choice marker) the picture, and so
 # does this.
 
-class ColorPickerWdgt extends ControllerWdgt
+class ColorPickerWdgt extends Widget
 
   # I drive colours: what the "target property" chooser filters the target's pins by, and the
   # adjective in the "set target" tooltip.
@@ -62,7 +62,7 @@ class ColorPickerWdgt extends ControllerWdgt
     # happened, so I can keep the swatch showing it AND fire my own wire onward; aimed at the
     # swatch they would update it and nothing would ever tell me. wireTo, not a hand-built record,
     # because it is the named wire verb and it declares the edge there and then.
-    palette.wireTo @, "setPickedColor" for palette in [@colorPalette, @grayPalette]
+    palette.wiring().wireTo @, "setPickedColor" for palette in [@colorPalette, @grayPalette]
     @_addNoSettle @colorPalette
     @_addNoSettle @grayPalette
     @_addNoSettle @feedback
@@ -74,12 +74,12 @@ class ColorPickerWdgt extends ControllerWdgt
     @feedback.color
 
   # A colour picked THROUGH me: the write half of my picked-colour pin, and what both my palettes
-  # drive. Keep the swatch showing it, then fire my own wire onward so a picker aimed at a target
-  # behaves like every other controller.
+  # drive. Keep the swatch showing it, then fire my own wires onward (Wiring.fire) so a picker aimed at
+  # a target behaves like every other widget that drives.
   setPickedColor: (aColor) ->
     return unless aColor?
     @feedback.setColor aColor
-    @updateTarget()
+    @wiring().fire()
     return aColor
 
   # My picked colour is a genuine read/WRITE pin — the pair reads and writes @feedback.color, the
@@ -91,24 +91,17 @@ class ColorPickerWdgt extends ControllerWdgt
   # for, and `setColor` was already taken by the chrome.
   # `picked color` ANNOUNCES: `setPickedColor` is the ONLY write path (audited — `@feedback` is mine
   # alone, no other class touches it, and the constructor runs before anyone can be following me), and
-  # it raises `updateTarget`, which announces whether or not I drive anything.
+  # it fires my wiring, which announces whether or not I drive anything (Wiring.fire).
   pins: -> super().concat [ new PinSpec "picked color", "color", set: "setPickedColor", get: "getColor", announces: true ]
   principalPinLabel: "picked color"
 
-  # the wire verb every controller ends at: fire my picked colour to whatever I am aimed at.
-  # (like PaletteWdgt, no half-built-wire repair at fire time: a WireSpec carries both its target and
-  # its action from construction — §P4)
-  updateTarget: ->
-    @_fireConnection @getColor()
-    return
+  # (my current colour is offered the moment I am wired, as a slider's value is: I always have one
+  # to offer, so I say nothing else to Wiring.wireTo)
 
-  # push my current colour the moment I am wired, as a slider does — I always have one to push.
-  reactToTargetConnection: ->
-    @updateTarget()
-
+  # my wires' rows close my menu (Wiring.addMenuEntriesTo)
   addWidgetSpecificMenuEntries: (widgetOpeningThePopUp, menu) ->
     super
-    @_addTargetConnectionMenuEntries menu
+    @wiring().addMenuEntriesTo menu
 
 
   # The palette/feedback arrange from my applied frame — the engine's standard

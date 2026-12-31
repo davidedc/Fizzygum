@@ -2446,8 +2446,8 @@ class MacroToolkit
   # BUTTON (not the track). The button is a NON-float-drag child of the slider (SliderButtonWdgt.
   # detachesWhenDragged returns false while its parent is a SliderWdgt), so this moves the button within
   # the track via SliderButtonWdgt.nonFloatDragging, which calls SliderWdgt.updateValue -> setValue ->
-  # updateTarget every frame the value changes — so if the slider has a controller target set (via
-  # "set target"), it drives target[setter](value) LIVE as it is dragged. This is the controller-DRAG
+  # the fire of its wiring every frame the value changes — so if the slider is wired to a target (via
+  # "Connect to"), it drives target[setter](value) LIVE as it is dragged. This is the controller-DRAG
   # sibling of clickOnSliderTrackAtFraction_InputEvents (which only JUMPS the button via a track click, and
   # only when the slider's parent asks for the jump: a host of scroll indicators, a prompt's rows); a free-standing controller slider
   # responds to dragging its button, not to track clicks. The pointer goes from the centre of the THUMB A
@@ -4447,10 +4447,10 @@ class MacroToolkit
     """
 
     # Patch-programming "Connect to": wire a CONTROLLER widget (a ColorPaletteWdgt, GrayPaletteWdgt,
-    # SliderWdgt, StringWdgt, … — any ControllerWdgt) to drive a property of
+    # SliderWdgt, StringWdgt, … — any widget that produces a value) to drive a property of
     # another widget. Open the controller's own menu (openOwnMenuAtFractionOf: right-clicked at
     # controllerMenuFraction, stepping through the hierarchy menu where one opens) -> "Connect" ->
-    # "Connect to" (openTargetSelector): a "target" chooser of the widgets whose bounds INTERSECT the
+    # "Connect to" (Wiring.openTargetSelector): a "target" chooser of the widgets whose bounds INTERSECT the
     # controller (so the controller must OVERLAP the intended target), one row per widget; pick the
     # row standing for targetWidget, BY THE WIDGET (rowOfMenuStandingFor — the rows read human names
     # told apart from each other, "Rectangle", "Rectangle 2", "Desktop" for the world). That opens a

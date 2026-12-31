@@ -21,9 +21,9 @@
 # closure would not. The source needs no `pins()` and need not even be a Widget (`Wallpaper` is a
 # plain collaborator), which is the whole point — this reflects a VALUE, and the dataflow node
 # protocol is duck-typed. A source holding several things answers for one of them by the
-# `readerArguments` that name it (a wire row's source is its CONTROLLER, asked about the wire its
-# (target, action) pair names): a row never holds a part of an outside widget, so a copied row still
-# asks the real one.
+# `readerArguments` that name it (a wire row's source is its widget's WIRING, asked about the wire its
+# (target, action) pair names, and announced by the widget): a row never holds a part of an outside
+# widget, so a copied row still asks about the real one.
 #
 # CONSTRUCTOR SHAPE (docs/architecture/constructor-and-parameter-conventions.md): `source` and
 # `readerName` are the identity — WHOSE state and HOW to read it — so they stay positional; the
@@ -51,7 +51,7 @@ class MenuRowReflectionSpec
   # subscribes to (MenuItemWdgt._subscribeToWhatIShow); undefined means the source
   announcer: undefined
   # what the reader is asked WITH, when it answers for one of several things the source holds (a
-  # controller's wire, named by its (target, action) pair: ControllerWdgt.isWireFiringPerEvent); own
+  # widget's wire, named by its (target, action) pair: Wiring.isWireFiringPerEvent); own
   # only when given. A widget and a string, never a part of the source: a copied row then still asks
   # the source about the same thing, rather than holding a cloned part of it.
   readerArguments: undefined

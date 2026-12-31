@@ -1,4 +1,4 @@
-class FanoutPinWdgt extends ControllerWdgt
+class FanoutPinWdgt extends Widget
 
   inputValue: undefined
 
@@ -16,14 +16,14 @@ class FanoutPinWdgt extends ControllerWdgt
 
   # Role query (replaces `x instanceof FanoutPinWdgt` filters): "am I a patch-graph connection pin?" --
   # a structural sub-part of a Fanout, not a standalone targetable widget. Used to exclude pins from the
-  # target-chooser menu (ControllerWdgt.openTargetSelector) and to route fanout input to pin children (FanoutWdgt).
+  # target-chooser menu (Wiring.openTargetSelector) and to route fanout input to pin children (FanoutWdgt).
   # True here only; dispatched via ?() so nothing lands on Widget. (type-test-elimination campaign)
   isConnectionPin: ->
     true
 
   setInput: (newvalue, ignored) ->
     @inputValue = newvalue
-    @updateTarget()
+    @wiring().fire()
 
   pins: -> super().concat [ new PinSpec "bang!", "any", set: "bang" ]
 
@@ -35,17 +35,15 @@ class FanoutPinWdgt extends ControllerWdgt
     return
 
 
-  updateTarget: ->
-    @_fireConnection @inputValue
-    return
-
   # 6b node protocol: a pin's fired value is @inputValue (not the Widget.exportedValue chrome text).
   dataflowValue: -> @inputValue
 
+  # my wires' rows close my menu (Wiring.addMenuEntriesTo)
   addWidgetSpecificMenuEntries: (widgetOpeningThePopUp, menu) ->
     super
-    @_addTargetConnectionMenuEntries menu
+    @wiring().addMenuEntriesTo menu
 
-
+  # What I offer a wire just made (Wiring.wireTo asks): my fanout fans its value again, which reaches
+  # the new wire through me.
   reactToTargetConnection: ->
     @parent.updateTarget()

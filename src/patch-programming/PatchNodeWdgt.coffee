@@ -18,7 +18,7 @@
 # subclasses is fine. Arc 4 moved that FILES-not-markers way of saying it: the directory a file sits
 # in decides its part (buildSystem/parts.json), and a mixed directory is resolved by moving files.
 
-class PatchNodeWdgt extends ControllerWdgt
+class PatchNodeWdgt extends Widget
 
   textWidget: undefined
 
@@ -59,9 +59,6 @@ class PatchNodeWdgt extends ControllerWdgt
     world.dataflow.markStale @, (fireBecauseBang is true)
     return
 
-  reactToTargetConnection: ->
-    @_fireConnection @output
-
   # ── dataflow node protocol (spec §8) ─────────────────────────────────────────────────────
   # A COMPUTING node: recompute = run the node's own computation over the stored inputs (recalculateOutput, a
   # subclass hook that also refreshes the on-node output display), handing the engine the fresh @output;
@@ -92,9 +89,10 @@ class PatchNodeWdgt extends ControllerWdgt
 
   #: menus
 
+  # my wires' rows close my menu (Wiring.addMenuEntriesTo)
   addWidgetSpecificMenuEntries: (widgetOpeningThePopUp, menu) ->
     super
-    @_addTargetConnectionMenuEntries menu
+    @wiring().addMenuEntriesTo menu
 
 
   #: initialization

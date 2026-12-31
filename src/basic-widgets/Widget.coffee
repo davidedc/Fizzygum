@@ -237,14 +237,26 @@ class Widget extends TreeNode
   clickOutsideMeOrAnyOfMeChildrenCallback: [undefined]
 
   # ── the two per-class halves of the PIN protocol (see `pins`, below) ──────────────────────────
-  # What kind of value I produce when I act as a dataflow SOURCE, which is what decides which of a
-  # target's pins my "target property" chooser may offer ("numerical" | "string" | "color", or
-  # "any" for a widget that forwards whatever it received). Only controllers declare it.
-  #   ONE declaration feeds both halves of the set-target UI: `openTargetPropertySelector` filters the
-  # target's pins by it, and `ControllerWdgt._addTargetConnectionMenuEntries` words its tooltip from
-  # it. Stating the kind separately in each place lets the two drift silently — nothing compares a
-  # tooltip's adjective against the menu it describes.
+  # What kind of value I produce when I act as a dataflow SOURCE ("numerical" | "string" | "color", or
+  # "any" for a widget that forwards whatever it received), and so THE DECLARATION THAT I DRIVE OTHERS:
+  # a class that names a kind answers its wires to whoever asks (wiring), and one that names none
+  # drives nothing.
+  #   The same declaration feeds both halves of the connect UI: Wiring.openTargetPropertySelector filters
+  # the target's pins by it, and Wiring.openConnectionGestureMenu words its tooltip from it. Stating the
+  # kind separately in each place lets the two drift silently — nothing compares a tooltip's adjective
+  # against the menu it describes.
   producesPinKind: undefined
+
+  # THE WIRES I DRIVE OTHERS BY: an ordered list of WireSpec, one per relationship. Mine to hold, since
+  # they are saved with me, copied with me, and read where they stand by the storage graph
+  # (graphEdgesOut); made, cut and fired by my Wiring (wiring), never by hand.
+  #   A PROTOTYPE default of `undefined`, NOT an empty array: a shared array on the prototype would be
+  # mutated by whichever widget wired first and seen by every other one. So an unwired widget carries no
+  # own `wires` property and serializes without one, which is why Wiring.unwireFrom `delete`s the field
+  # rather than leaving an empty array behind.
+  #   ⛔ There is deliberately NO single target/action pair beside it: a wire's facts stand once, in its
+  # record, and a second wire is a second record.
+  wires: undefined
 
   # The LABEL of my principal pin — the one `exportedValue` reads when something asks for my value
   # without naming a pin (a spreadsheet reference, the dataflow drain). undefined => I export no
@@ -4329,15 +4341,16 @@ class Widget extends TreeNode
     aWdgt._fullChanged()
     @__add aWdgt, atIndex: atIndex, skipExtentCalculation: true
     aWdgt._reactToBeingAdded @, beingDropped
-    # A subtree JOINING the live world brings every controller's wire RECORDS and none of its
+    # A subtree JOINING the live world brings every widget's wire RECORDS and none of its
     # dataflow EDGES: the index is derived, never duplicated or serialized, and each client
     # re-declares its own (dataflow spec §2). Only the add ROOT hears _reactToBeingAdded, so the
     # re-declaration is the add's to make, for the whole subtree — or a TRACKING control nested
     # inside (the scrollbar of a duplicated or snapshot-loaded viewport) never re-subscribes, and
-    # stops following its content until a drag fires it. Idempotent. Forward edges need nothing
-    # here: a producer derives them itself on its first fire (the controller's updateTarget).
+    # stops following its content until a drag fires it. Idempotent, and asked only of a widget
+    # that holds wires. Forward edges need nothing here: a producer derives them itself on its
+    # first fire (Wiring.fire).
     unless aWdgt.isOrphan()
-      aWdgt.forAllChildrenBottomToTop (each) -> each._ensureTrackingEdges?()
+      aWdgt.forAllChildrenBottomToTop (each) -> each.wiring().ensureTrackingEdges() if each.wires?
     if previousParent?._reactToChildRemoved?
       previousParent._reactToChildRemoved aWdgt
 
@@ -6320,47 +6333,38 @@ class Widget extends TreeNode
     return undefined unless @principalPinLabel?
     return @pinLabelled @principalPinLabel
 
+  # MY WIRES, AS WHOEVER WANTS THEM ASKS FOR THEM (Wiring: its verbs make and cut them, its fire tells
+  # the dataflow my value moved, its rows offer them in my menu). Answered only by a widget that
+  # produces a value (producesPinKind); any other answers nothing, which is the capability test itself:
+  # `aWidget.wiring()?.wireTo …` wires what can drive and passes over what cannot. One is made at each
+  # ask: it keeps nothing but me, the wires being my own (wires).
+  # scripting API
+  wiring: ->
+    new Wiring @ if @producesPinKind?
+
   #: storage
 
   # The GRAPH EDGES I hold OUT of myself, as [{kind, to}] with kind one of 'flow' | 'command' |
   # 'reference' and `to` another WIDGET (docs/archive/graph-edges-and-lifecycle-plan.md §4.2, the
-  # three-edge model). DERIVED on demand from the fields that already persist -- a controller's
-  # wire list, a button's target, a shortcut's referent -- and deliberately backed by NO standing
+  # three-edge model). DERIVED on demand from the fields that already persist -- my wire list, a
+  # button's target, a shortcut's referent -- and deliberately backed by NO standing
   # edge index (decision G4 there: `@target` has no write funnel to hook one to, menu chrome would
   # churn it, and no reverse-query consumer exists). A contributor concatenates onto `super`
   # exactly as `pins` does. Containment is NOT enumerated here: the tree is read through its own, richer methods
   # (children/parent), and every consumer of this protocol treats the subtree specially anyway.
+  #   What every widget holds, enumerated here: its WIRES, as FLOW edges. The SERIALIZED truth (wires),
+  # not the engine's derived records: the index also carries consumer-declared firesOnAnyChange
+  # subscriptions (a menu tracking a text) that are nobody's declared relationship and confer nothing
+  # (decision G5 there).
   #   ⚠ Enumeration is honest; POLICY is not decided here. An ephemeral holder (a menu row is a
   # ButtonWdgt) truthfully reports its command edge -- which kinds confer liveness from which
   # holders is the consumers' question, not this protocol's. The two consumers agree on the
   # answer (decisions G5/G8 there): the storage classifier (StorageSorter._runClassifier) and
   # the close paths' park-vs-destroy query (WorldWdgt.anyReferenceOrWireIntoWdgt) both follow
   # flow + reference and let command confer nothing.
-  graphEdgesOut: -> []
-
-  #: menus
-
-  # The shared body of every controller widget's openTargetPropertySelector: pop up the "target
-  # property" chooser, one item per drivable pin of the kind I produce. Each item wires
-  # @action = that pin's setter onto theTarget via setTargetAndActionWithOnesPickedFromMenu (a
-  # ControllerWdgt method -- every caller is a ControllerWdgt). As an INHERITED member it is hidden
-  # from the inspector's default own-props view, so the controllers' inspected member lists do not
-  # show it. (It DOES surface in the rarer inherited-props inspector view.)
-  # A row shows its pin's label capitalised ("Alpha 0-100"); the pin keeps its label as it is, its
-  # identity (pinLabelled, principalPinLabel, a wire's describeConnection). `menuItem` is the target's
-  # row in the "target" chooser, the menu's opener, so the menu stands beside it (MenuWdgt.popUpAtHand).
-  _popUpTargetPropertyMenu: (menuItem, theTarget, pins) ->
-    menu = new MenuWdgt menuItem, target: @, title: "target property"
-    for pin in pins
-      menu.addMenuItem (CommandPanelWdgt.rowLabelOfValue pin.label), @, "setTargetAndActionWithOnesPickedFromMenu", arg1: theTarget, arg2: pin.setterName
-    if pins.length == 0
-      menu = new MenuWdgt menuItem, target: @, title: "no target properties available", titleKind: "message"
-    menu.popUpAtHand()
-
-  # Menu-dispatched, and shared by every controller: the per-class stubs differed ONLY by which
-  # of the four setter tables they passed, which `producesPinKind` states as data instead.
-  openTargetPropertySelector: (menuItem, ignored2, theTarget) ->
-    @_popUpTargetPropertyMenu menuItem, theTarget, theTarget.pinsOfKind @producesPinKind
+  graphEdgesOut: ->
+    return [] unless @wires?
+    ({kind: 'flow', to: wire.target} for wire in @wires)
 
   #: event handling
   

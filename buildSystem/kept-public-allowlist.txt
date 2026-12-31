@@ -11,8 +11,6 @@ deleteLeft    # caret keyboard verb — user command surface
 deleteRight   # caret keyboard verb — user command surface
 setHorizontalAlignment  # StringWdgt's user-facing alignment setter (the align rows call it), sibling of the soft-wrap toggle
 setVerticalAlignment    # StringWdgt's user-facing alignment setter (the align rows call it), sibling of the soft-wrap toggle
-# Protocol-shaped hooks (likely to gain dynamic/external callers; renaming a protocol invites churn):
-reactToTargetConnection   # connection protocol hook
 # Deliberate end-user methods (inspector / live-code surface):
 setHeading          # PenWdgt turtle method
 forward             # PenWdgt turtle method, sibling of setHeading

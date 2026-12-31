@@ -316,7 +316,7 @@ in the style the text toolbar's tools set by `setBold`, `setItalic`, `setFontNam
 aligns, read back by `drawsBold`, `drawsItalic`, `currentFontName`, `currentFontSize` and
 `currentHorizontalAlignment`, and a widget standing in a document's column aligned in it by `alignInStack`, read
 back by `alignmentInStack` (`SystemTest_scriptTextStyleStatedByACall`); a controller is wired to a pin named by the label the "Connect to" menu shows,
-`controller.wirePinTo target, label`, answering the wire (its `WireSpec`), refused where that menu would offer no
+`controller.wiring().wirePinTo target, label`, answering the wire (its `WireSpec`), refused where that menu would offer no
 such row (`SystemTest_scriptWirePinByItsLabel`). An inspector browser's split is stated by a call, a column's width by
 `column.setStatedSize width` and the strip of lists' height by `browser.viewport.setStatedSize height`, through the
 clamp a drag on their divider states by (`InspectorDividerWdgt.statableSize`: whole px, never below the cell's least,

@@ -13,10 +13,10 @@ node-protocol contract.
 It looks like an app slice (it sits next to `src/spreadsheet/`, which IS a lazy part), and it is
 not one. **Owner decision, 2026-07-30**, with the enumeration behind it in
 `../../docs/archive/core-app-slices-partition-plan.md` §4 Phase 3: dataflow is the **wiring
-substrate**, not an app. `ControllerWdgt`'s wire verbs (`wireTo` / `trackTarget` /
-`declareWireTo`) are how a controller (any `ControllerWdgt`) wires itself to any other widget — each mirroring its list into the
+substrate**, not an app. `Wiring`'s wire verbs (`wireTo` / `trackTarget` /
+`declareWireTo`) are how a widget that produces a value (`producesPinKind`; it answers `wiring()`) wires itself to any other widget — each mirroring its list into the
 engine through `DataflowEngine.ensureWireEdges` — and `WorldWdgt.doOneCycle` drains it EVERY cycle.
-`ControllerWdgt` alone reaches `world.dataflow` UNGUARDED at more than a dozen sites; the
+`Wiring` alone reaches `world.dataflow` UNGUARDED at more than a dozen sites; the
 few optional-chained reaches are the spreadsheet's, the teardown's and some chrome's. Its absence would therefore be a boot-time throw
 or a dead wire, never a reduction: wires would never fire, sliders would stop driving their targets,
 patch nodes would go dead. That is broken rather than reduced, which fails the rule that a part's
@@ -62,19 +62,19 @@ edges through `removeEdgesInto`, so deleting a `seconds` cell decrements its sou
 
 ## Connections client (spec §8)
 
-The patch-programming circuits (widgets wired by a controller's wire list — `@wires`, one
-`WireSpec` each, via `ControllerWdgt`) are the engine's SECOND client. A wire IS a dataflow edge,
+The patch-programming circuits (widgets wired by a driving widget's wire list — `wires`, one
+`WireSpec` each, made and cut by its `Wiring`) are the engine's SECOND client. A wire IS a dataflow edge,
 and engine delivery is the only path:
 
-- **Edges derive from the wire list.** `DataflowEngine.ensureWireEdges` reconciles a controller's
+- **Edges derive from the wire list.** `DataflowEngine.ensureWireEdges` reconciles a widget's
   whole list into `addEdge producer → wire.target wire.edgeOpts()` (re-wiring first
   `_removeOutgoingWireEdgesOf`, which spares `firesOnAnyChange` records). The wire verbs call it
-  eagerly and `_fireConnection` lazily (a no-op mid-drain), so a wire declares its edge however it
+  eagerly and `Wiring.fire` lazily (a no-op mid-drain), so a wire declares its edge however it
   was established — the "Connect to" menu path or direct construction in code (a `ViewportWdgt`
-  scrollbar's `@hBar.trackTarget @, "setScrollX"`, the prompt slider's `slider.declareWireTo @,
-  "takeSliderValue"`).
-- **A wire carries no value; the drain PULLS it.** `_fireConnection` is `ensureWireEdges` +
-  `_ensureTrackingEdges` + `markStale @` for a wired controller, and a bare `markNonValueChange @`
+  scrollbar's `@hBar.wiring().trackTarget @, "setScrollX"`, the prompt slider's
+  `slider.wiring().declareWireTo @, "takeSliderValue"`).
+- **A wire carries no value; the drain PULLS it.** `Wiring.fire` is `ensureWireEdges` +
+  `ensureTrackingEdges` + `markStale` of its widget for a wired one, and a bare `markNonValueChange`
   for an unwired one. `_processNode` → `_deliverIncomingWireValues` pushes each changed producer's
   value onto the consumer via the wire action, routed through the target's `_<action>Connector`
   lane, which joins the pass settle. A widget SINK then takes the equal-value cutoff on its pulled
@@ -104,9 +104,9 @@ and engine delivery is the only path:
   default, so an untoggled wire carries no own property and serializes as target + action alone.
   The "Fires per event" row (ticked while the policy is on — a drawn tick, the label stays plain)
   flips it, in the menu the shared connection menu's row for EACH live wire opens
-  (`ControllerWdgt._addTargetConnectionMenuEntries` → `openWireMenu` → `toggleFiresPerEventOfWire`,
+  (`Wiring.addMenuEntriesTo` → `openWireMenu` → `toggleFiresPerEventOfWire`,
   which flips the flag on the wire its row names by its (target, action) identity and announces
-  the CONTROLLER with `markNonValueChange`: the rows tick by asking the controller,
+  the WIDGET with `markNonValueChange`: the rows tick by asking its wiring,
   `isWireFiringPerEvent`).
 - Sheet reference edges (no `action`) are skipped by wire delivery. Node death is under "Rules
   for engine code".
@@ -210,7 +210,7 @@ node: it tells the toolbars it wears directly.
   re-declared by the next derivation and the drain would deliver into the corpse — then
   `removeAllEdgesOf`, which drops the node from BOTH adjacency maps and the pools (a dead node
   left in the index is a leak AND a ghost recompute). The index is derived lazily, so sever alone
-  is partial; `ControllerWdgt._pruneWiresOntoDestroyedTargets` (fire-time) is the same
+  is partial; `Wiring._pruneWiresOntoDestroyedTargets` (fire-time) is the same
   invariant's other chokepoint: no wire record outlives its target.
 - **A producer's out-edges are not all wires.** It owns as many WIRES as it has `WireSpec` records
   (connector plan §P4) plus any number of edges from consumers that merely re-read it, so a re-wire

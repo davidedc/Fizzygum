@@ -17,7 +17,7 @@
 # this is because the code assumes that the .length property of a string is the number of characters in the string, which, as in the "ä"
 # example, is not true.
 
-class StringWdgt extends ControllerWdgt
+class StringWdgt extends Widget
 
   # my picture's BackBuffer, shared with every text drawn the same -- kept by
   # _createRefreshOrGetBackBuffer, and a serialization transient (Widget's list)
@@ -1685,15 +1685,15 @@ class StringWdgt extends ControllerWdgt
   @isOfferedFont: (fontName) ->
     fontName in (fontStack for [ fontStack ] in @fontStackMenuEntries())
 
-  # My menu: the base's entries, my text rows, then the ONE connection block every controller ends
-  # its menu with (ControllerWdgt._addTargetConnectionMenuEntries) — on every page, since what a
+  # My menu: the base's entries, my text rows, then the ONE connection block every widget that drives
+  # ends its menu with (Wiring.addMenuEntriesTo) — on every page, since what a
   # text can connect to does not depend on which HTML file booted the world.
   #   ⚠ The block closes the menu, so a subclass adds its rows by extending _addTextMenuEntries;
   # rows appended after this method's super would land below it.
   addWidgetSpecificMenuEntries: (widgetOpeningThePopUp, menu) ->
     super
     @_addTextMenuEntries menu
-    @_addTargetConnectionMenuEntries menu
+    @wiring().addMenuEntriesTo menu
 
   # My text rows: content, font, style, then alignment and fitting
   # (_addAlignmentAndFittingMenuEntries). TextWdgt extends them with its own. Every one of them edits
@@ -2015,7 +2015,7 @@ class StringWdgt extends ControllerWdgt
       # caption's plate from the caption's lines: WidgetHolderWithCaptionWdgt); every other parent
       # has no such reaction
       @parent?._reactToChildTextChanged? @
-    @updateTarget()
+    @wiring().fire()
     @_reflowContainedTextThenInvalidateLayout()
 
   # This is also invoked for example when you take a slider
@@ -2026,7 +2026,7 @@ class StringWdgt extends ControllerWdgt
   # flow that used to reach setText MID-PASS -- a window RE-TITLING its label from inside an add's settle
   # -- now calls @_setTextNoSettle DIRECTLY (see FrameWdgt._addNoSettle), so NO flow reaches setText
   # under a layout pass anymore (VERIFIED: full suite green with the single settler). The single settler's
-  # flow-violation throw stays as the NET: if some future caller (e.g. a connection's updateTarget
+  # flow-violation throw stays as the NET: if some future caller (e.g. a wire's delivery
   # dynamically dispatching to setText) reaches it mid-pass, it SURFACES the violation rather than
   # silently deferring it.
   # scripting API
@@ -2106,7 +2106,7 @@ class StringWdgt extends ControllerWdgt
   #: pins and dataflow
 
   # The reactive-CONNECTOR entrypoint for setFontSize (see _setTextConnector above / check-layering [P]).
-  # setFontSize is a SINK -- it never calls updateTarget, so a circuit cannot cycle through it.
+  # setFontSize is a SINK -- it fires no wire of mine, so a circuit cannot cycle through it.
   _setFontSizeConnector: (size) ->
     @_settleLayoutsAfterOrJoinEnclosingPass =>
       @_setFontSizeNoSettle size
@@ -2124,19 +2124,12 @@ class StringWdgt extends ControllerWdgt
   # THIS class would offer a plain StringWdgt/TextWdgt a target property that dispatches to nothing
   # (`consumer[action]?.call` swallows the miss silently). A pin belongs to the class that has the verb.
   # `text` ANNOUNCES, and it is the funnel that earns the word: every post-construction write goes
-  # through `setText` — the caret's edits included — and `setText` raises `updateTarget`, which
-  # announces whether or not I drive anything.
+  # through `setText` — the caret's edits included — and `setText` fires my wiring, which
+  # announces whether or not I drive anything (Wiring.fire).
   pins: -> super().concat [
     new PinSpec "text",      ["string", "numerical"],  set: "setText", get: "getText", announces: true
     new PinSpec "font size", "numerical",              set: "setFontSize"
   ]
-
-  updateTarget: ->
-    @_fireConnection @text
-    return
-
-  reactToTargetConnection: ->
-    @updateTarget()
 
   
   #: testing

@@ -279,10 +279,10 @@ class CellWdgt extends Widget
     @hostedWidget = undefined if @hostedWidget is grabbedWdgt
     @presentedValue = undefined
     record.widgetEntry = undefined
-    # THE un-wire (ControllerWdgt.unwireFrom), and this is the caller it was built for (§P4): cut
+    # THE un-wire (Wiring.unwireFrom), and this is the caller it was built for: cut
     # exactly the wire I made in wireValueWidget and leave any other connection this widget carries
     # alone -- which a blanket removeAllEdgesOf could not do.
-    grabbedWdgt.unwireFrom? this, "cellInput"
+    grabbedWdgt.wiring()?.unwireFrom this, "cellInput"
     FormulaCompiler.commit record, ""
     world.dataflow?.markStale record
     @_changed()
@@ -290,9 +290,10 @@ class CellWdgt extends Widget
 
   # ── interaction: wire an interactive value-widget to fire into this cell ──────────────────
   # Hard-wire the hosted value-widget's connection to THIS cell's cellInput (spec §9.3). A widget
-  # with no connection methods (a plain RectangleWdgt presenter) simply isn't wired (the `?` guard).
+  # that produces no value (a plain RectangleWdgt presenter) answers no wiring and simply isn't
+  # wired (the `?` guard).
   wireValueWidget: (widget) ->
-    widget.wireTo? this, "cellInput"
+    widget.wiring()?.wireTo this, "cellInput"
     return
 
   # the connection target the hosted value-widget fires into: mark this cell's cell STALE so the

@@ -54,9 +54,6 @@ class Example3DPlotWdgt extends Widget
     @parameterValue = parameterValue
     @_calculateNewPlotValues()
 
-  reactToTargetConnection: ->
-    @_calculateNewPlotValues()
-
   # ⚠ `super().concat` — a plot offers its own `param` pin ON TOP OF every inherited one
   # (width/height/alpha/padding and the appearance's). Dropping the chain here silently narrows a
   # plot to a single pin, which is a failure that looks exactly like a deliberate declaration.

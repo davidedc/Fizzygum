@@ -35,9 +35,8 @@
 // `@` is an instance of C or of something that has C in its chain, so the sound resolution set is the
 // union of `chainOf(X)` over every X whose chain contains C. That union is what this rule resolves
 // against, and a miss is a provable dead row: NO possible receiver implements it.
-//   ⚠ The union is what keeps the rule SOUND rather than merely strict. `Widget` itself wires
-//   `"setTargetAndActionWithOnesPickedFromMenu"` at `@`, and that verb lives in `ControllerWdgt` —
-//   only reachable because a ControllerWdgt (PaletteWdgt, StringWdgt, …) has `Widget` in its
+//   ⚠ The union is what keeps the rule SOUND rather than merely strict: a base class may wire at `@` a
+//   verb that only a class below it implements, reachable because that class has the base in its
 //   chain. Resolving against the enclosing class ALONE would false-fail there.
 //   ⓘ The harness is part of the universe: methods a `*TestSupport` class copies onto a core class
 //   (`WorldTestSupport.installOnto WorldWdgt`, read from src/boot/globalFunctions.coffee) are real

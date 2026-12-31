@@ -276,7 +276,7 @@ and what belongs there. A name is never bent to fit the list, and the list never
 - **A `note…` method goes with its class's topic where it has one**, else notifications: `ToolbarWdgt.noteDockedOn`
   is docking, `FrameWdgt.noteMyGripCameOrWent` handles, `WorldWdgt.noteCodeChanged` a notification.
 - **A menu BUILDER stands in menus even when its rows' actions stand in a topic of their own**: the chooser
-  `Widget.openTargetPropertySelector` is menus, while the setters its rows call are pins and dataflow.
+  `Wiring.openTargetPropertySelector` is menus, while the setters its rows call are pins and dataflow.
 
 **A class names a category of its own** where none of these fits, and the tree's marked classes do so often, in the
 words a class already used for its parts: the inspector's choosing, filtering, finding, member editing, views, trail

@@ -47,7 +47,7 @@ equal-value cutoff terminate a cascade instead. Do not reintroduce the retired t
 
 | Term | Meaning |
 |---|---|
-| **fire / `_fireConnection`** | a wire's producer marks ITSELF stale (derives its edge from `@target`/`@action`, then `markStale`); the drain PULLS the value and delivers it — no value travels on the fire |
+| **fire / `Wiring.fire`** | a wire's producer marks ITSELF stale (its wiring derives its edges from its `wires`, then `markStale`; unwired, a bare `markNonValueChange`); the drain PULLS the value and delivers it — no value travels on the fire |
 | **connection (calculation) token** | RETIRED (Phase 6d): the `_acceptsConnectionToken` cycle-guard stamps, DELETED — the engine's visit-once + equal-value cutoff replace them |
 | **cascade** | RETIRED (Phase 6d): a token-stamped chain of connection firings — now a dataflow recompute pass |
 | **wire, target, action** | these SURVIVE into the dataflow domain (a wire declares an edge) |
@@ -62,7 +62,7 @@ equal-value cutoff terminate a cascade instead. Do not reintroduce the retired t
 | **recompute pass** | one visit-once batch over the stale set's downstream |
 | **dataflow source / sink / edge / index** | the graph roles; the index is derived and disposable |
 | **node protocol (`dataflowRecompute` / `dataflowValue` / `dataflowApply`)** | the duck-typed members a node (or edge record) may implement: recompute thunk / current-value reader / sink-application hook |
-| **echo** | the redundant self-marking a legacy controller's unconditional onward-fire tail emits while the engine is applying that very node; dropped by `markStale` during application |
+| **echo** | the redundant self-marking a setter's unconditional onward-fire tail emits while the engine is applying that very node; dropped by `markStale` during application |
 | **`firesPerEvent`** | per-wire delivery policy (per-event mini-pass vs pooled) |
 | **equal-value cutoff** | don't propagate staleness when the recomputed value equals the old one |
 | **`DATAFLOW_NONCONVERGENCE`** | the never-fire pass-count assert |

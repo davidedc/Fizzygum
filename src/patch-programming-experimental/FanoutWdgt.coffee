@@ -1,4 +1,7 @@
-class FanoutWdgt extends ControllerWdgt
+# A FANOUT: one value in (my `input` pin), handed on to my four pins, each of which drives what IT is wired to.
+# I produce no value of my own and hold no wire: the wires are my pins' (FanoutPinWdgt).
+
+class FanoutWdgt extends Widget
 
   pinUp: undefined
   pinDown: undefined
@@ -44,7 +47,7 @@ class FanoutWdgt extends ControllerWdgt
 
   # ── dataflow node protocol ───────────────────────────────────────────────────────────────
   # A fanout is a CONSUMER (a setInput target) that re-fans @inputValue to its pins in updateTarget; the pins are
-  # the producers carrying their own out-edges (each markStale'd via _fireConnection). dataflowValue answers
+  # the producers carrying their own out-edges (each marked stale by its own fire, Wiring.fire). dataflowValue answers
   # @inputValue for the cutoff. (homepage-excluded.)
   dataflowValue: -> @inputValue
 

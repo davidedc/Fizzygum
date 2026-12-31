@@ -226,7 +226,7 @@ the SAME cycle as the Enter event (deterministic, spec §10). `@` inside a formu
   the viewport's scroll reuses. The widget is (re)built only on first mount or a class
   change.
 - **Interactivity IN (spec §9.3 Scenario A).** The cell wires an interactive value-widget
-  (`wireValueWidget` → `widget.wireTo? this, "cellInput"` — the two-operand wire verb, not the menu
+  (`wireValueWidget` → `widget.wiring()?.wireTo this, "cellInput"` — the two-operand wire verb, not the menu
   adapter): a
   drag fires `cellInput` → `SimpleSpreadsheetWdgt._markCellStaleFromHostedWidgetNoSettle` → `markStale` on the
   cell → the pooled drain recomputes the cell (retaining the widget) and its dependents in one cycle.
@@ -266,7 +266,7 @@ the SAME cycle as the Enter event (deterministic, spec §10). `@` inside a formu
   blank, replaces the dropped widget, which is DESTROYED with the unhost exactly like a
   formula-widget class change (eject-to-world instead was considered and REJECTED for v1
   scope) — and (b) the drag-OUT (`CellWdgt._reactToChildGrabbed`): grabbing the entry widget
-  back out empties the cell — entry + wiring cleared: `grabbedWdgt.unwireFrom this, "cellInput"`
+  back out empties the cell — entry + wiring cleared: `grabbedWdgt.wiring()?.unwireFrom this, "cellInput"`
   (§P4's un-wire verb) drops exactly the wire the cell made in `wireValueWidget` and leaves any
   other connection the widget carries alone — which the old blanket `removeAllEdgesOf` could not
   do, and got away with only because a value-widget in a cell had no other edges to lose. ⚠ The

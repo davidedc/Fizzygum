@@ -1,8 +1,8 @@
-# ONE WIRE of a controller: "I drive `action` on `target`", plus that wire's own policy.
+# ONE WIRE of a widget that drives: "I drive `action` on `target`", plus that wire's own policy.
 #
-# A controller owns a LIST of these (`@wires`, ControllerWdgt), one record per relationship it
-# drives. Gathering a wire's four facts into a record is what lets there be a SECOND one: the
-# alternative is four loose fields on the controller — target, action, delivery policy, tracking flag
+# Such a widget owns a LIST of these (Widget.wires, made and cut by its Wiring), one record per
+# relationship it drives. Gathering a wire's four facts into a record is what lets there be a SECOND one: the
+# alternative is four loose fields on the widget — target, action, delivery policy, tracking flag
 # — describing a single relationship in four places, with no slot for another and nothing to remove
 # when un-wiring. That is gap G2 in archive/connector-ubiquity-and-reflection-plan.md (one out-edge
 # ever, no un-wire idiom, fan-out only via the unshipped FanoutWdgt), and §P4 closes it here.
@@ -16,8 +16,8 @@
 # ⚠ MUTABLE, deliberately — this is a spec with knobs, NOT an immutable value class
 # (docs/architecture/immutable-value-classes.md, which governs Point / Color / PinSpec /
 # MenuRowReflectionSpec). `firesPerEvent` is flipped in place by its menu row, exactly as a layout
-# spec's knobs are. It follows that a wire is never shared between two controllers: a duplicated
-# controller deep-copies its records, so toggling one copy's policy cannot reach the other's.
+# spec's knobs are. It follows that a wire is never shared between two widgets: a duplicated
+# widget deep-copies its records, so toggling one copy's policy cannot reach the other's.
 #
 # ⚠ `action` holds a METHOD NAME, not a function — the same late binding PinSpec.setterName and
 # MenuRowReflectionSpec.readerName use, and for the same reason: a name survives serialization and
@@ -25,8 +25,8 @@
 # (DataflowEngine._deliverWireValue).
 #
 # A MENU NEVER HOLDS ME: my wire menu's rows name me by my identity, the (target, action) pair, and
-# tick by asking my controller about me (ControllerWdgt.isWireFiringPerEvent, isWireTracking), which
-# announces a change of my policies. A record held by a row would be cloned with a copied menu, and
+# tick by asking my widget's wiring about me (Wiring.isWireFiringPerEvent, isWireTracking), the widget
+# announcing a change of my policies. A record held by a row would be cloned with a copied menu, and
 # the copy would tick from, and act on, the clone.
 #
 # CONSTRUCTOR SHAPE (docs/architecture/constructor-and-parameter-conventions.md): `target` and
@@ -44,7 +44,7 @@ class WireSpec
   # record so the policy is stored against the day it lands.
   firesPerEvent: false
   # do I also FOLLOW what I drive? A tracking wire declares the opposite edge as well
-  # (ControllerWdgt._ensureTrackingEdges) — a scrollbar welded to its content.
+  # (Wiring.ensureTrackingEdges) — a scrollbar welded to its content.
   tracks: false
 
   # The policies are assigned only when asked for, so an ordinary wire carries neither as an own
@@ -65,12 +65,12 @@ class WireSpec
     action: @action
     firesPerEvent: @firesPerEvent
 
-  # whether I fire per event: what my "Fires per event" menu row ticks by, through my controller
-  # (ControllerWdgt.isWireFiringPerEvent)
+  # whether I fire per event: what my "Fires per event" menu row ticks by, through my widget's wiring
+  # (Wiring.isWireFiringPerEvent)
   isFiringPerEvent: -> @firesPerEvent
 
   # the same, for my "Follows it too" row: whether I also carry values BACK
-  # (ControllerWdgt.isWireTracking, toggleTrackingOfWire)
+  # (Wiring.isWireTracking, toggleTrackingOfWire)
   isTracking: -> @tracks
 
   # How a menu names me: my target by its row name — as given, when the menu listing me has told it
