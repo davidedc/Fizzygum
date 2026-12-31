@@ -5,7 +5,7 @@
 > on the owner's request and ordered by win against effort. Each item is a proposal with its
 > evidence. Four items are done, and one step of another and part of its next; a fifth is done
 > within today's click and drag; one the owner declined; one is ruled, its first slice done;
-> what §1 left is done; §7 is done; §13 is ruled and planned; the rest are unruled (STATUS, below).
+> what §1 left is done; §7 and §13 are done; the rest are unruled (STATUS, below).
 >
 > **Relation to the earlier surveys.** The four cleanup surveys
 > (`docs/archive/top-10-cleanups-plan.md` and its rounds 2 to 4, 2026-11-11 to 2026-11-15) asked
@@ -16,7 +16,7 @@
 > four. Nine items take up, or bear on, something already filed in `docs/BACKLOG.md` or in an
 > open plan, and each says which (§1, §5, §6, §7, §8, §9, §10, §11, §12).
 >
-> **STATUS (2026-12-30).** Authored and filed 2026-12-22. §1's step 1 is done, and of its
+> **STATUS (2026-12-31).** Authored and filed 2026-12-22. §1's step 1 is done, and of its
 > step 2 a move, a resize and a turn within one surface, and a delete; §2, §3, §4 and §9 are
 > done, and §5's first run (5a), by
 > `docs/archive/toolbar-rosters-as-data/toolbar-rosters-as-data-plan.md`; of its second run
@@ -35,8 +35,8 @@
 > `docs/archive/screen-edge-docks/screen-edge-docks-plan.md`;
 > §13 the owner ruled on 2026-12-30 (a widget drives another because it has a value, not
 > because of its parent class; the switch button gains it; a program asks a widget for its
-> wiring), and it is PLANNED, not executed:
-> `docs/plans/wires-for-any-value-widget/wires-for-any-value-widget-plan.md`;
+> wiring), and it is done (2026-12-31), by
+> `docs/archive/wires-for-any-value-widget/wires-for-any-value-widget-plan.md`;
 > no other item is ruled or started. The owner asked for a survey of opportunities "organised by win / effort"; which items are taken, and in
 > what order, is the owner's to say. §19 has the order this survey suggests.
 >
@@ -1001,8 +1001,8 @@ changes (`DegreesConverterApp` holds two). MEASURED: 5 tests name the node.
 **Owner ruling:** RULED (2026-12-30), from a page of pictures. A widget drives another because it
 has a value, not because of its parent class; the switch button gains the ability now; a program
 asks a widget for its wiring (`slider.wiring().wireTo text, "setText"`).
-**STATUS: RULED and PLANNED, not executed (2026-12-30):**
-`docs/plans/wires-for-any-value-widget/wires-for-any-value-widget-plan.md`, the authority where the two differ
+**STATUS: DONE (2026-12-31), by its own plan,**
+`docs/archive/wires-for-any-value-widget/wires-for-any-value-widget-plan.md`, the authority where the two differ
 (the wire verbs stand on an object a widget answers, and the list alone is `Widget`'s; of the four
 widgets named below the switch button alone gains the ability). What follows is the item as surveyed.
 

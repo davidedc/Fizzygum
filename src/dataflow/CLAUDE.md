@@ -85,13 +85,16 @@ and engine delivery is the only path:
   changed, so its wires deliver nothing and the engine records no value for it (`DataflowEngine._readValueChanged`),
   until its next visit that reads its value (a fire, a delivery into it, a re-read of what it tracks), which then
   delivers it; a computing node still recomputes.
-- **The echo is dropped.** A controller's `updateTarget` tail re-marking the node the engine is
+- **The echo is dropped.** A setter's onward-fire tail (a slider's `@wiring().fire()`, a patch node's
+  `updateTarget`) re-marking the node the engine is
   applying is dropped via `@_applyingNode`, so a driven ring is ONE pass. The engine's visit-once
   + equal-value cutoff terminate a cascade: there are no connection tokens, and no trailing token
   argument on a connection setter.
 - **Calc-style patch nodes** carry `dataflowRecompute` on their shared base (`PatchNodeWdgt` — run
   the node's computation over the stored inputs → `@output`), and their `updateTarget` is
-  unconditionally `markStale`.
+  unconditionally `markStale`. ⚠ It derives no edge (only `Wiring.fire` and the wire verbs do), so a node
+  whose wires came with it by a copy or a load delivers nothing down them until a wire is made on it:
+  a defect, filed in `docs/BACKLOG.md` ("A copied or loaded circuit is dead past its calculating node").
 - **An action a wire can reach must be drain-safe.** The prompt slider's action reaches `edit()`
   (public and self-settling, illegal mid-drain-flush), so it is a `public / _NoSettle / _Connector`
   trio that JOINS the drain settle (`NumberPromptWdgt.takeSliderValue`, over

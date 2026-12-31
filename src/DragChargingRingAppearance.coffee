@@ -1,5 +1,6 @@
 # Paints the drag-embed CHARGING RING (docs/specs/drag-embed-interaction-spec.md §6/§11): a small
-# cursor-anchored ring of dwellRingSteps arc segments. The first @widget.chargeStep segments are drawn
+# ring of dwellRingSteps arc segments (where it stands is its widget's affair: by what the hand
+# carries). The first @widget.chargeStep segments are drawn
 # in dragArmRingFilled (the accent), the rest in dragArmRingEmpty (the opaque track) — a radial
 # progress readout of the dwell-to-arm charge. Both colours are opaque and read from the theme here,
 # as the ring paints, so nothing under the ring mixes into it.

@@ -1,5 +1,12 @@
 # Every widget with a value can drive a wire
 
+> **ARCHIVED 2026-12-31 — CLOSED, COMPLETE, on one green gauntlet, 34 legs of 34.** U1 to U3 in one unattended session
+> (Opus), by Appendix D's prompt: this plan committed (Fizzygum `aabcc988`), U1 (Fizzygum `ba9ae29a`, Fizzygum-tests
+> `e4299df77b`), U2 (Fizzygum `d6151d9a`, Fizzygum-tests `a885dc9486`), then this close, which is U3. The living rules are
+> the header of `src/basic-widgets/Wiring.coffee`, `docs/architecture/widget-authoring-guidelines.md` ("To drive others")
+> and `src/dataflow/CLAUDE.md`. What the plan did not foresee is under "As built", before the ledger. The verdict line:
+> `GAUNTLET EXIT=0 OK — static:PASS(96s) dpr1:PASS(527s) script:PASS(459s) apihold:PASS(457s) dpr2:PASS(531s) webkit:PASS(545s) apps:PASS(185s) parts:PASS(180s) menusweep:PASS(95s) pinsweep:PASS(8s) graph:PASS(35s) selftests:PASS(1894s) paint:PASS(497s) tiernaming:PASS(504s) settle:PASS(936s) capstone:PASS(444s) refs:PASS(349s) revisits:PASS(509s) census:PASS(14s) serialization:PASS(282s) storage:PASS(478s) islandtruth:PASS(529s) vmtruth:PASS(491s) finger:PASS(768s) dpr2-script:PASS(410s) webkit-script:PASS(590s) paint-script:PASS(373s) tiernaming-script:PASS(379s) settle-script:PASS(886s) capstone-script:PASS(408s) revisits-script:PASS(400s) storage-script:PASS(375s) islandtruth-script:PASS(359s) vmtruth-script:PASS(379s) total=3714s (2026-12-31 11:33:26)`
+
 > **STATUS: PLAN ONLY. Written to be executed COLD by an LLM/engineer with ZERO prior
 > context.** Authored 2026-12-30 on Fable (investigated, prototyped with no source change,
 > shown to the owner as pictures of today beside the proposal, then built and proven on a
@@ -1153,6 +1160,62 @@ ledger, or left to a line that stands:
 
 Limits that stay: "Connect to" offers the widgets whose boxes meet the driving widget's; a
 widget's own menu is built in developer mode only; a widget drives ONE value.
+
+---
+
+## As built (2026-12-31): what the plan did not foresee
+
+**The code landed as planned.** Every patch applied unedited, with the file counts §7 states, and every figure a unit
+asks to compare was the one given: the pictures by their hashes (144 added and 144 replaced, then 16 and none), the
+plants, each failing by its claim (11, 15), the axis matrices (620 plays, 117), the four followers with no
+`WORLD_INVENTORY_` line, the presuites (693 tests, 695) and the suites by finger (674, 676) with no failure, the scripting
+API's 124 calls, the menu sweep's contributors (23, 24), the commits' file counts, the production tree, the three audits
+across the 42 touched tests. The two new tests failed on U1's tree by the claims §7.2 quotes. No other picture moved, and
+nothing was stopped on. What follows is the rest.
+
+**Some checks ran side by side that the plan runs in turn**, within the machine's width of 16 browsers. The three audits of
+§7.3 step 4 ran together at 5 shards each (the plan: one at a time, at the default 6), with step 5's probe beside them;
+U2's four followers ran two at a time, each into a log of its own, the four joined for the count. The builds, the
+captures, the presuites and the suites by finger each ran alone. Beside the gauntlet there was a look at its logs every
+five minutes and, in its first minutes, about a second's measuring of two crops (the next paragraph's figures).
+
+**One phrase of §7.1 step 6 is a few pixels out**, and nothing turned on it. It says the member rows stand "a few
+pixels to one row away": in two pictures (`SystemTest_macroInspectorScrollbarUnplugged` image_2, 51 px, and
+`SystemTest_macroInspectorShowsAValueAsCode` image_1, 47 px) they stand a little more than a row away, a row being 42 px.
+Both pictures have the listed hash.
+
+**`/tmp/u1-crops` was not empty.** It held one crop an earlier plan's run had left there (29 December), beside the 36 of
+this one: `crop-replaced-references.js` writes into its folder and never empties it. Its printed list is the authority.
+
+**The copied circuit is dead past its calculating node, as filed.** The probe read `66` and `"20"` for the copy and `88`
+and `"20"` for the loaded one, so §11's three items were filed whole.
+
+**The gauntlet.** Taken once, green at once: 34 legs of 34 in 3714 s. Its pre-flight named a one-minute load average of
+16.40, the tail of the audits that had just ended; no known CPU hog ran. Nothing under `src/`, `buildSystem/`, the tests
+or the harness changed after it. The presuites closed U1 in 404 s and U2 in 407.
+
+---
+
+## BACKLOG ledger (closed items, moved from docs/BACKLOG.md)
+
+- [x] §13 (Medium): every widget with a value can drive a wire, not only a `ControllerWdgt`; ruled 2026-12-30, planned (section below)
+  CLOSED 2026-12-31: the owner's rulings 1 to 3 (2026-12-30), U1 and U2: the wire verbs stand on `Wiring`, the object a widget that produces a value answers; `ControllerWdgt` is deleted; the switch button drives (`SystemTest_macroASwitchDrivesWhatItIsWiredTo`, `SystemTest_macroASwitchInACellFeedsAFormula`); the text field, a scroll position and a sheet do not, by ruling 2.
+- [x] Execute it, U1 to U3: the wire verbs, their menus and the fire stand on `Wiring`, the object a widget that produces a value answers; `ControllerWdgt` is deleted; a switch button drives, on a page and in a sheet's cell.
+  CLOSED 2026-12-31: this run.
+- [x] **Two comments still call the charging ring "cursor-anchored"** — line 2 of `DragChargingRingWdgt.coffee` and of `DragChargingRingAppearance.coffee`; it stands by what the hand carries (`WorldWdgt.dragAffordancePlaceBy`); reword both in the next arc that edits `src/` — comments only, low.
+  CLOSED 2026-12-31: U3: both reworded (the ring stands by what the hand carries).
+
+Noted, not queued (a limit by design, or one nobody reaches through the product):
+
+- A scrolling view's position and a sheet as sources: neither has ONE value, and a wire carries a widget's
+  single value; driving from a named pin belongs with `docs/plans/wire-vocabulary-extensions-plan.md` (§11).
+- The single runner waits 120 s for a test to finish: `SystemTest_macroWrappingTextFieldResizesOK` played alone
+  at `--speed=normal` runs longer and reads TEST FAILED, on the tree before this plan too; no leg plays that
+  speed (§5.6).
+- Two open plans name `ControllerWdgt` as of their dates and are left as written
+  (`docs/plans/wire-vocabulary-extensions-plan.md`, `docs/plans/dataflow-engine-implementation-plan.md`): the
+  members they name are `Wiring`'s (§11).
+- A wire laid by a stroke, and drawn (the survey's related idea): untouched (§11).
 
 ---
 

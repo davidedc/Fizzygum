@@ -1,5 +1,6 @@
 # The drag-embed CHARGING RING overlay (docs/specs/drag-embed-interaction-spec.md §6/§11): a small
-# cursor-anchored ring that fills while a WINDOW payload lingers over a receptive candidate, giving
+# ring by what the hand carries (WorldWdgt.dragAffordancePlaceBy says where) that fills while a WINDOW
+# payload lingers over a receptive candidate, giving
 # the user visible feedback of the dwell-to-arm charge. It is an EPHEMERAL (reconciler-owned,
 # hit-test-excluded, shadow-free, snapshot-excluded — the Phase-1 isEphemeral capability).
 #
