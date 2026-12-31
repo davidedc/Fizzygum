@@ -1,0 +1,427 @@
+diff --git a/scripts/graph-liveness-headless.js b/scripts/graph-liveness-headless.js
+index c5f39009b8..682e00dd01 100644
+--- a/scripts/graph-liveness-headless.js
++++ b/scripts/graph-liveness-headless.js
+@@ -14,9 +14,12 @@
+ //
+ // SIX SECTIONS:
+ //   1. WIRE DEATH HYGIENE — destroying a wire's target must prune the living producer's record
+-//      (severWiresIntoDyingNode + the fire-time self-heal): no edge re-declaration onto the
+-//      corpse, no delivery into it, no tracking re-subscription FROM it. (Before the arc, all
+-//      three happened, silently — the drain ran _setTextConnector on a destroyed widget.)
++//      (severWiresIntoDyingNode + the self-heal where a wire list is declared): no edge
++//      re-declaration onto the corpse, no delivery into it, no tracking re-subscription FROM it.
++//      (Before the arc, all three happened, silently — the drain ran _setTextConnector on a
++//      destroyed widget.) A COPY not yet on the desktop holds wire records the engine's index has
++//      never seen, so death cannot sever them: the copy prunes them itself as it declares its
++//      wires on joining (Wiring.declareEdges).
+ //   2. COLLECTOR FILING — wire into a bin resident ⇒ shelf; un-wire ⇒ bin; a wire onto a widget
+ //      NESTED in a resident shelves the whole resident; a LOST resident's own wires confer
+ //      nothing until a reference makes it reachable, and then its wires RELAY in the same
+@@ -123,6 +126,30 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+     if (out2) out2.forEach((rec) => { if (rec.consumer === s2 && rec.firesOnAnyChange) deadSub = true; });
+     check('no tracking subscription re-declared FROM the destroyed target', !deadSub);
+     s2.destroy();
++    // a list the index never saw: a COPY, made and not yet on the desktop, whose target dies meanwhile. Death severs
++    // through the index, which does not know the copy's record; the copy joins after, and declares its wires then.
++    const s3 = new SliderWdgt(0, 100, 30, 10); s3.setExtent(new Point(20, 80)); world.add(s3);
++    const t3 = new StringWdgt('death-probe-3'); world.add(t3);
++    s3.wiring().wireTo(t3, 'setText');
++    const c3 = s3.fullCopy();
++    const s4 = new SliderWdgt(0, 100, 30, 10); s4.setExtent(new Point(20, 80)); world.add(s4);
++    const t4 = new StringWdgt('death-probe-4'); world.add(t4);
++    s4.wiring().trackTarget(t4, 'setText');
++    const c4 = s4.fullCopy();
++    check('fixture: a copy holds a wire of its own onto its original\'s target, unknown to the index', !!c3.wires && c3.wires.length === 1 && c3.wires[0].target === t3 && c3.wires[0] !== s3.wires[0] && !world.dataflow.edgesFrom.has(c3));
++    t3.destroy(); t4.destroy();
++    check('fixture: death could not sever the records of copies the index never saw', !!c3.wires && c3.wires.length === 1 && !!c4.wires && c4.wires.length === 1);
++    world.add(c3); world.add(c4);
++    check('a copy joining after its target died keeps no wire record onto it', !c3.wires && !c4.wires);
++    const out3 = world.dataflow.edgesFrom.get(c3);
++    let onCorpse = false;
++    if (out3) out3.forEach((rec) => { if (rec.consumer === t3) onCorpse = true; });
++    check('and declares no edge onto the destroyed target as it joins', !onCorpse);
++    const out4 = world.dataflow.edgesFrom.get(t4);
++    let fromCorpse = false;
++    if (out4) out4.forEach((rec) => { if (rec.consumer === c4 && rec.firesOnAnyChange) fromCorpse = true; });
++    check('nor a tracking subscription FROM it', !fromCorpse);
++    s3.destroy(); c3.destroy(); s4.destroy(); c4.destroy();
+     return R;
+   });
+   await stage(() => {
+diff --git a/tests/SystemTest_macroACopiedCircuitWorksPastItsFirstWidget/SystemTest_macroACopiedCircuitWorksPastItsFirstWidget.js b/tests/SystemTest_macroACopiedCircuitWorksPastItsFirstWidget/SystemTest_macroACopiedCircuitWorksPastItsFirstWidget.js
+new file mode 100644
+index 0000000000..27dd18fd5b
+--- /dev/null
++++ b/tests/SystemTest_macroACopiedCircuitWorksPastItsFirstWidget/SystemTest_macroACopiedCircuitWorksPastItsFirstWidget.js
+@@ -0,0 +1,26 @@
++// HIGH-LEVEL "macro" SystemTest (the new style). Its per-test semantics are the mandatory
++// `intent` / `scenario` / `assertions` / `provenance` string fields below; HOW macro tests
++// work in general is documented on AutomatorPlayer._startTheTestsMacro.
++var SystemTest_macroACopiedCircuitWorksPastItsFirstWidget;
++
++SystemTest_macroACopiedCircuitWorksPastItsFirstWidget = {
++    "timeRecorded": "2026-12-31T00:00:00.000Z",
++    "description": "Macro test: a copy of a wired circuit works all the way round. The degrees converter, a ring of six wires, is duplicated from its window's menu; a drag on the copy's C slider and a number typed into the copy's F text each go round the whole copy, and the first converter stays where it stood. A copy is told nothing as it arrives: a note typed over since its dial last drove it says the typed word in the copy too.",
++    "intent": "Verify that a wire that came with its widget by a copy has its edge in the dataflow engine from the moment the copy joins the desktop. A wire is its widget's own record (Widget.wires) and is copied with it; the engine's edges are derived from those records and never copied. Widget._addNoSettle asks every widget of a joining subtree that holds wires to declare them (Wiring.declareEdges: the forward edges and a tracking wire's opposite one). A first fire cannot make the declaration: a widget driven by a wire fires its own wires inside the engine's drain, where no edge is derived, so a copied circuit left to its fires stopped at its first driven widget: the copy's C text followed its dragged slider and the node, the F text and the F slider past it never heard. The declaration moves no value: the copy arrives saying what its original says, where an offer on arrival (what a wire just made by a verb gets, Wiring.wireTo) would write a driver's value over whatever its target was given since the wire last delivered.",
++    "scenario": "The converter is built as its door builds it ((new DegreesConverterApp).buildWindow()) and moved to the left of the desktop. Its C slider is dragged to two places, and what its four wired widgets say at each is kept (C slider | C text | F text | F slider). The window's own Duplicate row is clicked (clickMenuItemOfWindow_InputEvents_Macro) and the copy moved to the right by call. The copy's wires are counted (how many, how many are a scroll bar's tracking wire, how many drive a widget of the copy, how many the engine has an edge for) before anything in the copy moves. The copy's C slider is dragged to the first place: screenshot. Then 50 is typed into the copy's F text (world.edit, select all, real keys). Below the converters a board is built: a panel holding a dial (a slider) wired by the pin's label to a note (an editable text), which the wire tells 50; the note is typed over with a word; the board is duplicated from its own menu and the copy moved to the right; the copy's dial is dragged: screenshot. Everything the test made is destroyed.",
++    "assertions": "The converter holds sixteen wires (its ring of six, and ten of scroll bars following what they scroll), each between two of its own widgets, each with its edge. Dragged warm it says 26 | 26 | 79 | 79 and cool 8 | 8 | 46 | 46. Duplicate makes one copy; the copy holds sixteen wires, ten of them tracking, each between two widgets of the copy, and the engine has an edge for all sixteen as the copy stands, before anything in it moved; the copy says what the first says. Dragged warm, the copy says what the first said there, and the first still says what it said. 50 typed into the copy's F text: the copy says 10 | 10 | 50 | 50, the first unchanged. image_1: the first at the left stands cool, the copy at the right warm. The board: the wire just made tells the note 50; typed over, the note says mine while its dial holds 50; the copy's dial holds a wire of its own onto the copy's note, with its edge; the copy's note says mine (it was told nothing as it arrived); dragged, the copy's dial makes its note say 84, and the first note still says mine. image_2: the copy reads 10 and 50, the first as before; below, the first board reads mine beside a dial at its middle, the copy reads 84, its dial well to the right.",
++    "provenance": "Written for the copied-circuit-edges plan, unit 1, from a defect measured on the build before it: the Examples folder's converter, duplicated, moved its first text and nothing past it (filed in docs/BACKLOG.md as 'a copied or loaded circuit is dead past its calculating node', and measured wider: any widget driven by a wire). The fixture and the way its four widgets are found are SystemTest_macroDegreesConverterFourWayDrive's; the Duplicate by the window's own menu is SystemTest_macroDuplicateComplexWidgetPaintsCleanly's. Its twin for a file is SystemTest_macroALoadedCircuitWorksPastItsFirstWidget.",
++    "tags": [
++        "macro",
++        "dataflow",
++        "connection",
++        "Wiring",
++        "duplicate",
++        "DegreesConverterApp",
++        "patchProgramming",
++        "SliderWdgt",
++        "TextWdgt",
++        "CalculatingPatchNodeWdgt"
++    ],
++    "testDuration": 30000
++};
+diff --git a/tests/SystemTest_macroACopiedCircuitWorksPastItsFirstWidget/SystemTest_macroACopiedCircuitWorksPastItsFirstWidget_automationCommands.js b/tests/SystemTest_macroACopiedCircuitWorksPastItsFirstWidget/SystemTest_macroACopiedCircuitWorksPastItsFirstWidget_automationCommands.js
+new file mode 100644
+index 0000000000..848b6fd5a9
+--- /dev/null
++++ b/tests/SystemTest_macroACopiedCircuitWorksPastItsFirstWidget/SystemTest_macroACopiedCircuitWorksPastItsFirstWidget_automationCommands.js
+@@ -0,0 +1,155 @@
++// A HIGH-LEVEL "macro" test: the test IS its macro, which the harness compiles and starts once the world is reset.
++// What THIS test does is the mandatory `intent`, `scenario`, `assertions` and `provenance` string fields on its
++// metadata file (SystemTest_macroACopiedCircuitWorksPastItsFirstWidget.js); HOW macro tests work in general is
++// documented on AutomatorPlayer._startTheTestsMacro.
++var SystemTest_macroACopiedCircuitWorksPastItsFirstWidget_automationCommands;
++
++SystemTest_macroACopiedCircuitWorksPastItsFirstWidget_automationCommands = {
++    "mainMacroSource":
++`theTest_InputEvents_Macro = ->
++  # A COPY OF A CIRCUIT IS A CIRCUIT. The degrees converter is a ring of six wires,
++  #   C slider > C text > C-to-F node > F text > F slider > F-to-C node > C slider
++  # so whichever of its four widgets a person moves, the value goes all the way round. A wire is its widget's own
++  # record, so a copy of the window holds six wires of its own. The engine's edges are derived from those records
++  # and are never copied: every widget of the copy that holds wires declares them as the copy joins the desktop
++  # (Wiring.declareEdges, asked of the whole joining subtree by Widget._addNoSettle). A first fire cannot do it: a
++  # widget DRIVEN by a wire fires its own wires inside the engine's drain, where no edge is derived, so a copy
++  # left to its fires moved the one text its dragged slider drives and nothing past it.
++  desktopAtStart = world.children.slice()
++  park = => @syntheticEventsMouseMove_InputEvents new Point 1500, 800
++  partsOf = (aWindow) ->
++    container = aWindow.contents.contents
++    sliders = (container.children.filter (each) -> each instanceof SliderWdgt).sort (a, b) -> a.left() - b.left()
++    texts = (container.children.filter (each) -> (each instanceof TextWdgt) and each.isEditable).sort (a, b) -> a.left() - b.left()
++    {celsiusSlider: sliders[0], fahrenheitSlider: sliders[1], celsiusText: texts[0], fahrenheitText: texts[1]}
++  # what a converter says: its C slider | its C text | its F text | its F slider
++  saying = (aWindow) ->
++    parts = partsOf aWindow
++    [parts.celsiusSlider.value, parts.celsiusText.text, parts.fahrenheitText.text, parts.fahrenheitSlider.value].join " | "
++  # every wire a window's widgets hold, each with the widget holding it
++  wiresOf = (aWindow) ->
++    found = []
++    aWindow.forAllChildrenBottomToTop (each) ->
++      found.push {holder: each, wire: wire} for wire in (each.wires ? [])
++      return
++    found
++  # how many there are | how many are a scroll bar's (a tracking wire) | how many drive a widget of that same
++  # window | how many the engine has an edge for
++  wiresSaid = (aWindow) ->
++    wires = wiresOf aWindow
++    [wires.length, (each for each in wires when each.wire.tracks).length, (each for each in wires when aWindow.isAncestorOf each.wire.target).length, (each for each in wires when world.dataflow.hasEdge each.holder, each.wire.target).length].join "|"
++
++  # FIXTURE: the converter, built as its door builds it, and dragged to two places. What it says at each is what
++  # a copy must say there.
++  first = (new DegreesConverterApp).buildWindow()
++  yield "waitNoInputsOngoing"
++  first.moveTo new Point 60, 80
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "the converter holds sixteen wires (its ring of six, and ten of scroll bars following what they scroll), each between two of its own widgets, each with its edge", "16|10|16|16", wiresSaid first
++  @dragSliderButtonToFraction_InputEvents (partsOf first).celsiusSlider, [0.5, 0.7]
++  yield "waitNoInputsOngoing"
++  saidWarm = saying first
++  @dragSliderButtonToFraction_InputEvents (partsOf first).celsiusSlider, [0.5, 0.85]
++  yield "waitNoInputsOngoing"
++  saidCool = saying first
++  @assertValuesEqual "the first converter, dragged warm [C slider | C text | F text | F slider]", "26 | 26 | 79 | 79", saidWarm
++  @assertValuesEqual "the first converter, dragged cool", "8 | 8 | 46 | 46", saidCool
++
++  # THE COPY, by the window's own "Duplicate" row. It lands a little right of and below the first; it is moved
++  # clear of it by call, its place being no part of what is tested.
++  clickMenuItemOfWindow_InputEvents_Macro first, "Duplicate"
++  copies = world.children.filter (each) -> each instanceof first.constructor and each isnt first and each not in desktopAtStart
++  @assertValuesEqual "Duplicate made one copy of the converter", 1, copies.length
++  theCopy = copies[0]
++  theCopy.moveTo new Point 760, 80
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "the copy holds sixteen wires of its own, each between two widgets of the copy, and the engine has an edge for each as the copy stands, before anything in it moved", "16|10|16|16", wiresSaid theCopy
++  @assertValuesEqual "the copy arrives saying what the first says", saidCool, saying theCopy
++
++  # A DRAG ON THE COPY'S C SLIDER goes all the way round the copy, and leaves the first where it stood.
++  @dragSliderButtonToFraction_InputEvents (partsOf theCopy).celsiusSlider, [0.5, 0.7]
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "the copy, dragged warm, says what the first said there", saidWarm, saying theCopy
++  @assertValuesEqual "the first still says what it said", saidCool, saying first
++  park()
++  yield "waitNoInputsOngoing"
++  yield "waitForScreenshotReady"
++  # image_1: two converters. The first, at the left, stands cool: both sliders low, its texts 8 and 46. The copy,
++  # at the right, stands warm: both its sliders higher, its texts 26 and 79.
++  takeScreenshot_InputEvents_Macro "SystemTest_macroACopiedCircuitWorksPastItsFirstWidget_image_1"
++
++  # A NUMBER TYPED INTO THE COPY'S F TEXT goes round the other way, text > slider > node > slider > text. The text
++  # takes the keys by world.edit (a click on a short number in a wide box lands past its glyphs), then real keys.
++  world.edit (partsOf theCopy).fahrenheitText
++  yield "waitNoInputsOngoing"
++  @syntheticEventsShortcutsAndSpecialKeys_InputEvents "Meta+a"
++  yield "waitNoInputsOngoing"
++  @syntheticEventsStringKeys_InputEvents "50"
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "50 typed into the copy's F text goes round to its C slider and C text", "10 | 10 | 50 | 50", saying theCopy
++  @assertValuesEqual "and the first still says what it said", saidCool, saying first
++  @clickOnDesktopAt_InputEvents new Point 1500, 800
++  yield "waitNoInputsOngoing"
++
++  # A COPY IS TOLD NOTHING AS IT ARRIVES. On a board a dial drives a note; the note is then typed over, so it no
++  # longer says what its wire last delivered. A copy of the board says the typed word still: its wire is declared
++  # as it joins, and delivers when its dial moves, not before. (An offer on arrival, which a wire just made by a
++  # person gets, would write the dial's number over the word.)
++  board = new PanelWdgt
++  world.add board
++  board.moveTo new Point 60, 700
++  board.setExtent new Point 440, 130
++  dial = new SliderWdgt
++  board.add dial
++  dial.moveTo new Point 90, 750
++  dial.setExtent new Point 220, 24
++  note = new TextWdgt "?"
++  board.add note
++  note.moveTo new Point 340, 740
++  note.setExtent new Point 130, 44
++  note.isEditable = true
++  yield "waitNoInputsOngoing"
++  dial.wiring().wirePinTo note, "text"
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "a wire just made tells the note the dial's value", "50", note.text
++  world.edit note
++  yield "waitNoInputsOngoing"
++  @syntheticEventsShortcutsAndSpecialKeys_InputEvents "Meta+a"
++  yield "waitNoInputsOngoing"
++  @syntheticEventsStringKeys_InputEvents "mine"
++  yield "waitNoInputsOngoing"
++  @clickOnDesktopAt_InputEvents new Point 1500, 800
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "typed over, the note no longer says what its wire last delivered [the note | the dial]", "mine | 50", note.text + " | " + dial.value
++  @openOwnMenuOf_InputEvents board
++  yield "waitNoInputsOngoing"
++  @moveToItemOfTopMenuAndClick_InputEvents "Duplicate"
++  yield "waitNoInputsOngoing"
++  boardCopies = world.children.filter (each) -> each.constructor is PanelWdgt and each isnt board and each not in desktopAtStart
++  @assertValuesEqual "Duplicate made one copy of the board", 1, boardCopies.length
++  boardCopy = boardCopies[0]
++  boardCopy.moveTo new Point 760, 700
++  yield "waitNoInputsOngoing"
++  copyDial = boardCopy.topWdgtSuchThat (each) -> each instanceof SliderWdgt
++  copyNote = boardCopy.topWdgtSuchThat (each) -> each instanceof TextWdgt
++  @assertValuesEqual "the copy's dial holds a wire of its own onto the copy's note, with its edge as the copy stands", "true|true", [(copyDial.wires?[0]?.target is copyNote and copyDial.wires[0] isnt dial.wires[0]), (world.dataflow.hasEdge copyDial, copyNote)].join "|"
++  @assertValuesEqual "the copy's note says the typed word: the copy was told nothing as it arrived", "mine | 50", copyNote.text + " | " + copyDial.value
++  @dragSliderButtonToFraction_InputEvents copyDial, [0.8, 0.5]
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "the copy's note follows its dial once the dial moves", "84 | 84", copyNote.text + " | " + copyDial.value
++  @assertValuesEqual "and the first note still says the typed word", "mine | 50", note.text + " | " + dial.value
++  # (a press on the desktop, so no widget wears the ring of the one the keys go to)
++  @clickOnDesktopAt_InputEvents new Point 1500, 800
++  yield "waitNoInputsOngoing"
++  park()
++  yield "waitNoInputsOngoing"
++  yield "waitForScreenshotReady"
++  # image_2: the first converter as before, 8 and 46; its copy reads 10 and 50, both its sliders a little above
++  # the first's. Below them the two boards: the first reads "mine" beside a dial at its middle, the copy reads its
++  # dial's number, the dial well to the right.
++  takeScreenshot_InputEvents_Macro "SystemTest_macroACopiedCircuitWorksPastItsFirstWidget_image_2"
++
++  # put away what the test made
++  each.fullDestroy() for each in world.children.slice() when each not in desktopAtStart
++  yield "waitNoInputsOngoing"`
++};
+diff --git a/tests/SystemTest_macroALoadedCircuitWorksPastItsFirstWidget/SystemTest_macroALoadedCircuitWorksPastItsFirstWidget.js b/tests/SystemTest_macroALoadedCircuitWorksPastItsFirstWidget/SystemTest_macroALoadedCircuitWorksPastItsFirstWidget.js
+new file mode 100644
+index 0000000000..948f5183fb
+--- /dev/null
++++ b/tests/SystemTest_macroALoadedCircuitWorksPastItsFirstWidget/SystemTest_macroALoadedCircuitWorksPastItsFirstWidget.js
+@@ -0,0 +1,27 @@
++// HIGH-LEVEL "macro" SystemTest (the new style). Its per-test semantics are the mandatory
++// `intent` / `scenario` / `assertions` / `provenance` string fields below; HOW macro tests
++// work in general is documented on AutomatorPlayer._startTheTestsMacro.
++var SystemTest_macroALoadedCircuitWorksPastItsFirstWidget;
++
++SystemTest_macroALoadedCircuitWorksPastItsFirstWidget = {
++    "timeRecorded": "2026-12-31T00:00:00.000Z",
++    "description": "Macro test: a wired circuit loaded from a file works all the way round. The degrees converter, a ring of six wires, is opened from its window's file beside the first, then the whole desktop is saved and loaded; on each arrival a drag on the C slider goes round the whole converter, and the other converter stays where it stood. A loaded circuit is told nothing as it arrives: a note typed over since its dial last drove it says the typed word when its desktop is loaded.",
++    "intent": "Verify that a wire that came with its widget from a file has its edge in the dataflow engine from the moment the loaded structure joins the desktop, by both ways a file is loaded: a widget file (WorldWdgt.loadWidget, the step of the file gesture, FileLoading.loadWidgetEnvelope, which adds the widget to the world) and a whole-world snapshot (WorldWdgt.loadWorld, whose WorldWdgt._attachSnapshotChildrenNoSettle attaches each saved child). A file holds each widget's wires (Widget.wires) and none of the engine's edges, which are derived. Widget._addNoSettle asks every widget of a joining subtree that holds wires to declare them (Wiring.declareEdges). A first fire cannot make the declaration: a widget driven by a wire fires its own wires inside the engine's drain, where no edge is derived, so a loaded circuit left to its fires stopped at its first driven widget. The declaration moves no value: a loaded converter says what it said when it was saved, where an offer on arrival (what a wire just made by a verb gets, Wiring.wireTo) would write a driver's value over whatever its target was given since the wire last delivered.",
++    "scenario": "The world as the test finds it is kept as a file. The converter is built as its door builds it and moved to the left; its C slider is dragged to two places and what its four wired widgets say at each is kept (C slider | C text | F text | F slider). (1) The window's own file (first.serialize()) is opened at the right by world.loadWidget; its wires are counted, with how many the engine has an edge for, before anything in it moves; its C slider is dragged to the first place: screenshot. Below the converters a board is built: a panel holding a dial (a slider) wired by the pin's label to a note (an editable text), and the note is typed over with a word. (2) The desktop is saved (world.serializeWorldSnapshot) and loaded (world.loadWorld): the two loaded windows are found by their place; their wires and edges are counted; the left one is dragged warm, then the right one cool; the loaded board's note is read, then its dial dragged: screenshot. The bare world's file is loaded last.",
++    "assertions": "Dragged warm the first converter says 26 | 26 | 79 | 79 and cool 8 | 8 | 46 | 46. The opened converter is a second window; it holds sixteen wires, ten of them tracking, each between two of its own widgets, the engine has an edge for all sixteen as it stands, and it says what the saved one said; dragged warm it says what the first said there while the first stays. After the desktop is loaded: two converters, both new windows, the test's own destroyed; each holds sixteen wires with sixteen edges; each says what it said when saved; the left one dragged warm goes round while the right stays, then the right one dragged cool goes round while the left stays. The loaded desktop holds one board, a new one; its dial holds its wire onto its note, with its edge; its note says mine (it was told nothing as it arrived); dragged, its dial makes its note say 84. At the end the world holds no window and no board. image_1: the first at the left cool, the opened one at the right warm. image_2: the loaded desktop, the left converter warm and the right one cool; below the left one the board, its note reading 84, its dial well to the right.",
++    "provenance": "Written for the copied-circuit-edges plan, unit 1, from a defect measured on the build before it: the Examples folder's converter, opened from its file or standing in a loaded desktop, moved its first text and nothing past it. The fixture and the way its four widgets are found are SystemTest_macroDegreesConverterFourWayDrive's; the loads by the scripting calls are SystemTest_scriptLoadAndDuplicateAnswerTheirResult's; the bare world's file loaded last is SystemTest_macroADesktopWithBandsIsSavedAndLoaded's. Its twin for a copy is SystemTest_macroACopiedCircuitWorksPastItsFirstWidget.",
++    "tags": [
++        "macro",
++        "dataflow",
++        "connection",
++        "Wiring",
++        "serialization",
++        "snapshot",
++        "DegreesConverterApp",
++        "patchProgramming",
++        "SliderWdgt",
++        "TextWdgt",
++        "CalculatingPatchNodeWdgt"
++    ],
++    "testDuration": 30000
++};
+diff --git a/tests/SystemTest_macroALoadedCircuitWorksPastItsFirstWidget/SystemTest_macroALoadedCircuitWorksPastItsFirstWidget_automationCommands.js b/tests/SystemTest_macroALoadedCircuitWorksPastItsFirstWidget/SystemTest_macroALoadedCircuitWorksPastItsFirstWidget_automationCommands.js
+new file mode 100644
+index 0000000000..1b2b458dec
+--- /dev/null
++++ b/tests/SystemTest_macroALoadedCircuitWorksPastItsFirstWidget/SystemTest_macroALoadedCircuitWorksPastItsFirstWidget_automationCommands.js
+@@ -0,0 +1,144 @@
++// A HIGH-LEVEL "macro" test: the test IS its macro, which the harness compiles and starts once the world is reset.
++// What THIS test does is the mandatory `intent`, `scenario`, `assertions` and `provenance` string fields on its
++// metadata file (SystemTest_macroALoadedCircuitWorksPastItsFirstWidget.js); HOW macro tests work in general is
++// documented on AutomatorPlayer._startTheTestsMacro.
++var SystemTest_macroALoadedCircuitWorksPastItsFirstWidget_automationCommands;
++
++SystemTest_macroALoadedCircuitWorksPastItsFirstWidget_automationCommands = {
++    "mainMacroSource":
++`theTest_InputEvents_Macro = ->
++  # A CIRCUIT THAT WAS SAVED IS A CIRCUIT WHEN IT IS LOADED. The degrees converter is a ring of six wires,
++  #   C slider > C text > C-to-F node > F text > F slider > F-to-C node > C slider
++  # A file holds each widget's wires, its own records, and none of the engine's edges, which are derived from them.
++  # Every widget of a loaded structure that holds wires declares them as the structure joins the desktop
++  # (Wiring.declareEdges, asked of the whole joining subtree by Widget._addNoSettle): a window opened from its
++  # file joins by the world's add, a loaded desktop's widgets by WorldWdgt._attachSnapshotChildrenNoSettle. A first
++  # fire cannot do it: a widget DRIVEN by a wire fires its own wires inside the engine's drain, where no edge is
++  # derived, so a loaded converter left to its fires moved the one text its dragged slider drives and nothing
++  # past it.
++  # the world as the test found it, as a file: loaded last, it takes everything the test and its loads made
++  bareFile = world.serializeWorldSnapshot()
++  park = => @syntheticEventsMouseMove_InputEvents new Point 1500, 800
++  partsOf = (aWindow) ->
++    container = aWindow.contents.contents
++    sliders = (container.children.filter (each) -> each instanceof SliderWdgt).sort (a, b) -> a.left() - b.left()
++    texts = (container.children.filter (each) -> (each instanceof TextWdgt) and each.isEditable).sort (a, b) -> a.left() - b.left()
++    {celsiusSlider: sliders[0], fahrenheitSlider: sliders[1], celsiusText: texts[0], fahrenheitText: texts[1]}
++  # what a converter says: its C slider | its C text | its F text | its F slider
++  saying = (aWindow) ->
++    parts = partsOf aWindow
++    [parts.celsiusSlider.value, parts.celsiusText.text, parts.fahrenheitText.text, parts.fahrenheitSlider.value].join " | "
++  # every wire a window's widgets hold, each with the widget holding it
++  wiresOf = (aWindow) ->
++    found = []
++    aWindow.forAllChildrenBottomToTop (each) ->
++      found.push {holder: each, wire: wire} for wire in (each.wires ? [])
++      return
++    found
++  # how many there are | how many are a scroll bar's (a tracking wire) | how many drive a widget of that same
++  # window | how many the engine has an edge for
++  wiresSaid = (aWindow) ->
++    wires = wiresOf aWindow
++    [wires.length, (each for each in wires when each.wire.tracks).length, (each for each in wires when aWindow.isAncestorOf each.wire.target).length, (each for each in wires when world.dataflow.hasEdge each.holder, each.wire.target).length].join "|"
++
++  # FIXTURE: the converter, built as its door builds it, and dragged to two places. What it says at each is what
++  # a loaded one must say there.
++  first = (new DegreesConverterApp).buildWindow()
++  yield "waitNoInputsOngoing"
++  first.moveTo new Point 60, 80
++  yield "waitNoInputsOngoing"
++  @dragSliderButtonToFraction_InputEvents (partsOf first).celsiusSlider, [0.5, 0.7]
++  yield "waitNoInputsOngoing"
++  saidWarm = saying first
++  @dragSliderButtonToFraction_InputEvents (partsOf first).celsiusSlider, [0.5, 0.85]
++  yield "waitNoInputsOngoing"
++  saidCool = saying first
++  @assertValuesEqual "the first converter, dragged warm [C slider | C text | F text | F slider]", "26 | 26 | 79 | 79", saidWarm
++  @assertValuesEqual "the first converter, dragged cool", "8 | 8 | 46 | 46", saidCool
++
++  # (1) THE WINDOW'S FILE, OPENED beside it, as a program opens one (WorldWdgt.loadWidget, the file gesture's own
++  # step).
++  opened = yield world.loadWidget first.serialize(), at: new Point 760, 80
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "the file opened as a second converter on the desktop", true, opened isnt first and opened in world.windows()
++  @assertValuesEqual "it holds sixteen wires of its own (its ring of six, and ten of scroll bars following what they scroll), each between two of its own widgets, and the engine has an edge for each as it stands, before anything in it moved", "16|10|16|16", wiresSaid opened
++  @assertValuesEqual "it arrives saying what the saved one said", saidCool, saying opened
++  @dragSliderButtonToFraction_InputEvents (partsOf opened).celsiusSlider, [0.5, 0.7]
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "the opened converter, dragged warm, says what the first said there", saidWarm, saying opened
++  @assertValuesEqual "the first still says what it said", saidCool, saying first
++  park()
++  yield "waitNoInputsOngoing"
++  yield "waitForScreenshotReady"
++  # image_1: two converters. The first, at the left, stands cool, its texts 8 and 46. The one opened from its file,
++  # at the right, stands warm: both its sliders higher, its texts 26 and 79.
++  takeScreenshot_InputEvents_Macro "SystemTest_macroALoadedCircuitWorksPastItsFirstWidget_image_1"
++
++  # A LOADED CIRCUIT IS TOLD NOTHING AS IT ARRIVES. On a board a dial drives a note; the note is then typed over,
++  # so it no longer says what its wire last delivered. It is saved with the desktop saying the typed word.
++  board = new PanelWdgt
++  world.add board
++  board.moveTo new Point 60, 700
++  board.setExtent new Point 440, 130
++  dial = new SliderWdgt
++  board.add dial
++  dial.moveTo new Point 90, 750
++  dial.setExtent new Point 220, 24
++  note = new TextWdgt "?"
++  board.add note
++  note.moveTo new Point 340, 740
++  note.setExtent new Point 130, 44
++  note.isEditable = true
++  yield "waitNoInputsOngoing"
++  dial.wiring().wirePinTo note, "text"
++  yield "waitNoInputsOngoing"
++  world.edit note
++  yield "waitNoInputsOngoing"
++  @syntheticEventsShortcutsAndSpecialKeys_InputEvents "Meta+a"
++  yield "waitNoInputsOngoing"
++  @syntheticEventsStringKeys_InputEvents "mine"
++  yield "waitNoInputsOngoing"
++  @clickOnDesktopAt_InputEvents new Point 1500, 800
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "typed over, the note no longer says what its wire last delivered [the note | the dial]", "mine | 50", note.text + " | " + dial.value
++
++  # (2) THE WHOLE DESKTOP SAVED AND LOADED: both converters and the board come back, each a new widget, and each
++  # converter is driven to where the other stood.
++  file = world.serializeWorldSnapshot()
++  yield world.loadWorld file
++  yield "waitNoInputsOngoing"
++  loaded = world.windows().sort (a, b) -> a.left() - b.left()
++  @assertValuesEqual "the loaded desktop holds two converters, new windows both; the ones the test made are destroyed", "2|true|true", [loaded.length, (first not in loaded and opened not in loaded), (first.destroyed and opened.destroyed)].join "|"
++  [loadedLeft, loadedRight] = loaded
++  @assertValuesEqual "each holds its sixteen wires, each with its edge as the desktop stands, before anything moved", "16|10|16|16 and 16|10|16|16", (wiresSaid loadedLeft) + " and " + (wiresSaid loadedRight)
++  @assertValuesEqual "each says what it said when the desktop was saved", saidCool + " and " + saidWarm, (saying loadedLeft) + " and " + (saying loadedRight)
++  @dragSliderButtonToFraction_InputEvents (partsOf loadedLeft).celsiusSlider, [0.5, 0.7]
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "the left one, dragged warm, goes all the way round; the right one stays", saidWarm + " and " + saidWarm, (saying loadedLeft) + " and " + (saying loadedRight)
++  @dragSliderButtonToFraction_InputEvents (partsOf loadedRight).celsiusSlider, [0.5, 0.85]
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "the right one, dragged cool, goes all the way round; the left one stays", saidWarm + " and " + saidCool, (saying loadedLeft) + " and " + (saying loadedRight)
++  loadedBoards = world.children.filter (each) -> each.constructor is PanelWdgt
++  @assertValuesEqual "the loaded desktop holds one board, a new one", "1|true", [loadedBoards.length, (board not in loadedBoards and board.destroyed)].join "|"
++  loadedDial = loadedBoards[0].topWdgtSuchThat (each) -> each instanceof SliderWdgt
++  loadedNote = loadedBoards[0].topWdgtSuchThat (each) -> each instanceof TextWdgt
++  @assertValuesEqual "its dial holds its wire onto its note, with its edge as the desktop stands", "true|true", [(loadedDial.wires?[0]?.target is loadedNote), (world.dataflow.hasEdge loadedDial, loadedNote)].join "|"
++  @assertValuesEqual "its note says the typed word: the loaded board was told nothing as it arrived", "mine | 50", loadedNote.text + " | " + loadedDial.value
++  @dragSliderButtonToFraction_InputEvents loadedDial, [0.8, 0.5]
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "its note follows its dial once the dial moves", "84 | 84", loadedNote.text + " | " + loadedDial.value
++  park()
++  yield "waitNoInputsOngoing"
++  yield "waitForScreenshotReady"
++  # image_2: the loaded desktop, the two converters where image_1 shows them and each saying what the other said
++  # there: the left one warm (26 and 79), the right one cool (8 and 46). Below the left one the board, its note
++  # reading its dial's number, the dial well to the right.
++  takeScreenshot_InputEvents_Macro "SystemTest_macroALoadedCircuitWorksPastItsFirstWidget_image_2"
++
++  # the world as the test found it: its file loaded
++  yield world.loadWorld bareFile
++  yield "waitNoInputsOngoing"
++  park()
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "the world holds no window and no board again", "0|0", [world.windows().length, (world.children.filter (each) -> each.constructor is PanelWdgt).length].join "|"`
++};

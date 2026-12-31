@@ -1,0 +1,100 @@
+{
+ "build": "/Users/davidedellacasa/code/Fizzygum-all/Fizzygum-tests/.scratch/circuit/proof/Fizzygum-all/Fizzygum-builds/latest",
+ "patch": "none",
+ "errors": [],
+ "asBuilt": {
+  "onArrival": {
+   "celsiusSlider": 50,
+   "celsiusText": "50",
+   "fahrenheitText": "122",
+   "fahrenheitSlider": 122
+  },
+  "set": 20,
+  "after": {
+   "celsiusSlider": 20,
+   "celsiusText": "20",
+   "fahrenheitText": "68",
+   "fahrenheitSlider": 68
+  },
+  "wanted": {
+   "celsiusSlider": 20,
+   "celsiusText": "20",
+   "fahrenheitText": "68",
+   "fahrenheitSlider": 68
+  },
+  "follows": true
+ },
+ "duplicated": {
+  "onArrival": {
+   "celsiusSlider": 20,
+   "celsiusText": "20",
+   "fahrenheitText": "68",
+   "fahrenheitSlider": 68
+  },
+  "set": 30,
+  "after": {
+   "celsiusSlider": 30,
+   "celsiusText": "30",
+   "fahrenheitText": "86",
+   "fahrenheitSlider": 86
+  },
+  "wanted": {
+   "celsiusSlider": 30,
+   "celsiusText": "30",
+   "fahrenheitText": "86",
+   "fahrenheitSlider": 86
+  },
+  "follows": true
+ },
+ "theFirstOneAfterItsCopyWasDriven": {
+  "celsiusSlider": 20,
+  "celsiusText": "20",
+  "fahrenheitText": "68",
+  "fahrenheitSlider": 68
+ },
+ "loadedFromAWidgetFile": {
+  "onArrival": {
+   "celsiusSlider": 20,
+   "celsiusText": "20",
+   "fahrenheitText": "68",
+   "fahrenheitSlider": 68
+  },
+  "set": 35,
+  "after": {
+   "celsiusSlider": 35,
+   "celsiusText": "35",
+   "fahrenheitText": "95",
+   "fahrenheitSlider": 95
+  },
+  "wanted": {
+   "celsiusSlider": 35,
+   "celsiusText": "35",
+   "fahrenheitText": "95",
+   "fahrenheitSlider": 95
+  },
+  "follows": true
+ },
+ "convertersInTheLoadedWorld": 1,
+ "inALoadedWorld": {
+  "onArrival": {
+   "celsiusSlider": 20,
+   "celsiusText": "20",
+   "fahrenheitText": "68",
+   "fahrenheitSlider": 68
+  },
+  "set": 25,
+  "after": {
+   "celsiusSlider": 25,
+   "celsiusText": "25",
+   "fahrenheitText": "77",
+   "fahrenheitSlider": 77
+  },
+  "wanted": {
+   "celsiusSlider": 25,
+   "celsiusText": "25",
+   "fahrenheitText": "77",
+   "fahrenheitSlider": 77
+  },
+  "follows": true
+ }
+}

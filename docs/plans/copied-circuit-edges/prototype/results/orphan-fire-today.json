@@ -1,0 +1,40 @@
+{
+ "build": "/Users/davidedellacasa/code/Fizzygum-all/Fizzygum-builds/latest",
+ "errors": [],
+ "oneWire": {
+  "asCopied": {
+   "text": "50",
+   "copysWires": 1,
+   "copysEdges": 0,
+   "copyIsOrphan": true
+  },
+  "orphanCopySetTo77": {
+   "text": "77",
+   "copysEdges": 1
+  },
+  "copyAdded": {
+   "text": "77",
+   "copysEdges": 1
+  },
+  "addedCopySetTo78": {
+   "text": "78",
+   "copysEdges": 1
+  }
+ },
+ "chain": {
+  "asCopied": "50 > 50",
+  "orphanCopysSliderSetTo61": {
+   "says": "61 > 50",
+   "edges": "1|0"
+  },
+  "copyAdded": {
+   "says": "61 > 50",
+   "edges": "1|0"
+  },
+  "addedCopysSliderSetTo62": {
+   "says": "62 > 50",
+   "edges": "1|0"
+  }
+ },
+ "theOriginalChainSays": "50 > 50"
+}

@@ -1,0 +1,54 @@
+  build: started @ 2026-12-31T17:02:02.160Z (1 min old)
+Macro test runner
+  test: SystemTest_macroASliderInACellFollowsAWireFromOutside
+  browser: chrome
+  url : file:///Users/davidedellacasa/code/Fizzygum-all/Fizzygum-tests/.scratch/circuit/proof/Fizzygum-all/Fizzygum-builds/latest/worldWithSystemTestHarness.html?dpr=1&speed=fastest&intro=0&watcher=0
+  dpr : 1
+  speed: fastest
+  pointer: mouse
+  drive: events
+  mode: run only
+  ua  : Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36
+
+--- console (all 15) ---
+  [log] selectTestsFromTagsOrTestNames
+  [log] JSHandle@array
+  [log] runAllSystemTests
+  [log] Running system tests: SystemTest_macroASliderInACellFollowsAWireFromOutside
+  [log] >>>>>> doing ResetWorld
+  [log] CAUGHT_ERRORS_EXPECTED SystemTest_macroASliderInACellFollowsAWireFromOutside: 
+  [log] >>>>>> doing StartMacro
+  [log] FAIL (assertion) SystemTest_macroASliderInACellFollowsAWireFromOutside: the cell wired the slider to itself, and the engine has that wire's edge as the cell stands [wires | onto the cell | with its edge] — expected: 1|true|true found: 1|true|false
+  [log] FAIL (assertion) SystemTest_macroASliderInACellFollowsAWireFromOutside: the wire just made told the cell's slider, and its cell told B1 — expected: 50 | 100 found: 50 | 60
+  [log] FAIL (assertion) SystemTest_macroASliderInACellFollowsAWireFromOutside: the cell's slider follows the outside one, and B1 says twice that — expected: 18 | 36 found: 18 | 60
+  [log] trying to match screenshot (raw-pixel hash): SystemTest_macroASliderInACellFollowsAWireFromOutside_image_1 -> 7f3ba8dd1731cf63e71c880697177d027d4256b799ba0a456708caf7d88f176f
+  [log] FAIL - no screenshots like this one: SystemTest_macroASliderInACellFollowsAWireFromOutside_image_1
+  [log] FAIL (assertion) SystemTest_macroASliderInACellFollowsAWireFromOutside: dragged the other way, the cell's slider follows again and B1 with it — expected: 84 | 168 found: 84 | 60
+  [log] CAUGHT_ERRORS_EXPECTED_END SystemTest_macroASliderInACellFollowsAWireFromOutside
+  [log] wrapping up the playing of the test
+
+--- result ---
+  steps             : {"selected":true,"completed":true}
+  selected          : ["SystemTest_macroASliderInACellFollowsAWireFromOutside"]
+  allTestsPassedSoFar: false
+  failedTests       : ["SystemTest_macroASliderInACellFollowsAWireFromOutside"]
+  failureImages     : 1
+  testsConsole      :
+      playing test: SystemTest_macroASliderInACellFollowsAWireFromOutside at: 00:00:00
+      PASS A1 hosts a slider (found: true)
+      FAIL the cell wired the slider to itself, and the engine has that wire's edge as the cell stands [wires | onto the cell | with its edge] — expected: 1|true|true found: 1|true|false
+      PASS the cell's slider says 30 and B1 twice that [the slider | B1] (found: 30 | 60)
+      FAIL the wire just made told the cell's slider, and its cell told B1 — expected: 50 | 100 found: 50 | 60
+      PASS the outside slider moved off 50 (found: true)
+      FAIL the cell's slider follows the outside one, and B1 says twice that — expected: 18 | 36 found: 18 | 60
+      PASS the cell kept the same live slider (found: true)
+      FAIL - no screenshots like this one: SystemTest_macroASliderInACellFollowsAWireFromOutside_image_1
+      FAIL dragged the other way, the cell's slider follows again and B1 with it — expected: 84 | 168 found: 84 | 60
+      PASS the cell's own slider moved off what the outside one left it at (found: true)
+      PASS the cell's own slider, dragged, tells B1 as before (found: 42)
+      PASS and moves the outside slider not at all: the wire goes one way (found: 84)
+      test complete
+      finished all tests
+  systemInfo        : {"os":"Mac OS X","osVersion":"10_15_7","browser":"Chrome","browserVersion":"148.0.0.0","backend":"SWCanvas"}  ceilPixelRatio=1
+
+TEST FAILED

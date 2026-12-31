@@ -1,0 +1,225 @@
+diff --git a/scripts/graph-liveness-headless.js b/scripts/graph-liveness-headless.js
+index 682e00dd01..4d623acfb2 100644
+--- a/scripts/graph-liveness-headless.js
++++ b/scripts/graph-liveness-headless.js
+@@ -19,7 +19,10 @@
+ //      (Before the arc, all three happened, silently — the drain ran _setTextConnector on a
+ //      destroyed widget.) A COPY not yet on the desktop holds wire records the engine's index has
+ //      never seen, so death cannot sever them: the copy prunes them itself as it declares its
+-//      wires on joining (Wiring.declareEdges).
++//      wires on joining (Wiring.declareEdges). And a list that changes WHILE A PASS WALKS the
++//      index is declared as that walk ends, as it then stands (DataflowEngine.ensureWireEdges):
++//      a wire made in the walk has its edge for the next pass, a wire cut in it leaves none, and
++//      neither does a producer or a target destroyed in it.
+ //   2. COLLECTOR FILING — wire into a bin resident ⇒ shelf; un-wire ⇒ bin; a wire onto a widget
+ //      NESTED in a resident shelves the whole resident; a LOST resident's own wires confer
+ //      nothing until a reference makes it reachable, and then its wires RELAY in the same
+@@ -113,7 +116,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+     const out = world.dataflow.edgesFrom.get(s);
+     let redeclared = false;
+     if (out) out.forEach((rec) => { if (rec.consumer === t) redeclared = true; });
+-    check('no edge re-declared onto the destroyed target on fire', !redeclared);
++    check('no edge stands onto the destroyed target once the producer fires', !redeclared);
+     window.__deadS = s; window.__deadT = t;
+     // tracking lane: the reverse firesOnAnyChange subscription must not re-declare either
+     const s2 = new SliderWdgt(0, 100, 30, 10); s2.setExtent(new Point(20, 80)); world.add(s2);
+@@ -124,7 +127,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+     const out2 = world.dataflow.edgesFrom.get(t2);
+     let deadSub = false;
+     if (out2) out2.forEach((rec) => { if (rec.consumer === s2 && rec.firesOnAnyChange) deadSub = true; });
+-    check('no tracking subscription re-declared FROM the destroyed target', !deadSub);
++    check('no tracking subscription stands FROM the destroyed target', !deadSub);
+     s2.destroy();
+     // a list the index never saw: a COPY, made and not yet on the desktop, whose target dies meanwhile. Death severs
+     // through the index, which does not know the copy's record; the copy joins after, and declares its wires then.
+@@ -150,6 +153,41 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+     if (out4) out4.forEach((rec) => { if (rec.consumer === c4 && rec.firesOnAnyChange) fromCorpse = true; });
+     check('nor a tracking subscription FROM it', !fromCorpse);
+     s3.destroy(); c3.destroy(); s4.destroy(); c4.destroy();
++    // WIRE LISTS THAT CHANGE WHILE A PASS WALKS: a sink that, as the engine delivers into it, makes a wire, wires a
++    // widget and destroys it, wires onto a widget and destroys that, and cuts a wire made before. The drain is the
++    // world's own, in the gap after this stage; the next stage reads what it left.
++    const slider = (v) => { const w = new SliderWdgt(0, 100, v, 10); w.setExtent(new Point(20, 80)); world.add(w); return w; };
++    const text = (name) => { const w = new StringWdgt(name); world.add(w); return w; };
++    const W = window.__walk = { ran: 0, inADrain: false, driver: slider(30), sink: text('walk-sink'),
++      made: slider(31), madeTarget: text('walk-made'),
++      dyingProducer: slider(32), itsTarget: text('walk-its-target'),
++      producer: slider(33), dyingTarget: text('walk-dying-target'),
++      cutter: slider(34), cutTarget: text('walk-cut') };
++    W.cutter.wiring().wireTo(W.cutTarget, 'setText');
++    W.sink.changeWireListsInAPass = function () {
++      W.ran += 1;
++      if (W.ran > 1) return;
++      W.inADrain = world.dataflow._recalculatingDataflow === true;
++      W.made.wiring().wireTo(W.madeTarget, 'setText');
++      W.dyingProducer.wiring().wireTo(W.itsTarget, 'setText'); W.dyingProducer._fullDestroyNoSettle();
++      W.producer.wiring().wireTo(W.dyingTarget, 'setText'); W.dyingTarget._fullDestroyNoSettle();
++      W.cutter.wiring().unwireFrom(W.cutTarget, 'setText');
++    };
++    W.driver.wiring().wireTo(W.sink, 'changeWireListsInAPass');
++    return R;
++  });
++  await stage(() => {
++    const R = [];
++    const check = (label, cond) => R.push((cond ? 'PASS ' : 'FAIL ') + '1. ' + label);
++    const W = window.__walk, D = world.dataflow;
++    const wireEdge = (producer, consumer) => { const out = D.edgesFrom.get(producer); let found = false; if (out) out.forEach((rec) => { if (rec.consumer === consumer && !rec.firesOnAnyChange) found = true; }); return found; };
++    check('fixture: a sink changed four wire lists inside one pass of a drain', W.ran === 1 && W.inADrain);
++    check('a wire made while a pass walks has its edge as the drain ends, and its target was told', wireEdge(W.made, W.madeTarget) && String(W.madeTarget.text) === '31');
++    check('a widget wired while a pass walks and destroyed in it leaves no edge', !D.edgesFrom.has(W.dyingProducer) && !D.edgesTo.has(W.itsTarget));
++    check('a wire whose target is destroyed in the pass that made it leaves no record and no edge', !W.producer.wires && !wireEdge(W.producer, W.dyingTarget) && !D.edgesTo.has(W.dyingTarget));
++    check('a wire cut while a pass walks leaves no edge', !W.cutter.wires && !wireEdge(W.cutter, W.cutTarget));
++    for (const w of [W.driver, W.sink, W.made, W.madeTarget, W.itsTarget, W.producer, W.cutter, W.cutTarget]) if (!w.destroyed) w.destroy();
++    delete window.__walk;
+     return R;
+   });
+   await stage(() => {
+diff --git a/tests/SystemTest_macroASliderInACellFollowsAWireFromOutside/SystemTest_macroASliderInACellFollowsAWireFromOutside.js b/tests/SystemTest_macroASliderInACellFollowsAWireFromOutside/SystemTest_macroASliderInACellFollowsAWireFromOutside.js
+new file mode 100644
+index 0000000000..0a083d9ee2
+--- /dev/null
++++ b/tests/SystemTest_macroASliderInACellFollowsAWireFromOutside/SystemTest_macroASliderInACellFollowsAWireFromOutside.js
+@@ -0,0 +1,25 @@
++// HIGH-LEVEL "macro" SystemTest (the new style). Its per-test semantics are the mandatory
++// `intent` / `scenario` / `assertions` / `provenance` string fields below; HOW macro tests
++// work in general is documented on AutomatorPlayer._startTheTestsMacro.
++var SystemTest_macroASliderInACellFollowsAWireFromOutside;
++
++SystemTest_macroASliderInACellFollowsAWireFromOutside = {
++    "timeRecorded": "2026-12-31T00:00:00.000Z",
++    "description": "Macro test: a slider that a formula put in a spreadsheet cell follows a wire from outside the sheet, and a formula reading the cell follows the slider. A1 holds a slider, B1 twice its number; a slider on the desktop is wired to the cell's slider and dragged, and B1 follows each drag.",
++    "intent": "Verify that a wire made while the dataflow engine walks a pass has its edge. A cell whose formula makes a widget hosts it and wires it to itself (CellWdgt.wireValueWidget, from SimpleSpreadsheetWdgt._presentCellNoSettle) while the cell recomputes, inside a pass of the drain. The index stands still while a pass walks it, so the engine holds that wire list's declaration and makes it as the walk ends (DataflowEngine.ensureWireEdges, _declareHeldWireLists); a fire derives no edge (Wiring.fire). Before, the declaration was skipped inside the drain and left to the slider's next fire at event time, which a slider DRIVEN by a wire never has: it fires inside the drain. So the cell's slider followed the outside one and its cell never heard: B1 stayed where it was until a person dragged the cell's own slider once.",
++    "scenario": "A spreadsheet is opened (SpreadsheetApp.launch). A1 is typed as new SliderWdgt 0, 100, 30, 10 and B1 as A1 * 2, by real keys. The cell's slider, its wire and that wire's edge are read before anything moves. A slider is built on the desktop to the right of the sheet and wired by call to the cell's slider by its pin's label (Wiring.wirePinTo, value). The outside slider is dragged up: screenshot. It is dragged down, then the cell's own slider is dragged. Everything the test made is destroyed.",
++    "assertions": "A1 hosts a slider; it holds one wire, onto its cell, and the engine has that wire's edge as the cell stands; it says 30 and B1 60. The wire just made from the outside slider tells the cell's slider 50 and B1 reads 100. After the first drag the outside slider is off 50, the cell's slider says what the outside one says and B1 twice that; the cell holds the same slider. After the second drag the same holds. The cell's own slider, dragged, moves off where the outside one left it, makes B1 twice its number and leaves the outside slider where it was. image_1: the sheet with A1's slider and B1's number after the first drag, the outside slider at the right with its button near its top.",
++    "provenance": "Written for the copied-circuit-edges plan, unit 2, from a defect measured on the build before it while probing a copied circuit: a slider in a cell driven by a wire from outside moved, and the formula reading its cell did not (an outside slider set to 20 left B1 = A1 * 2 at 100). The sheet fixture and the way a cell is typed are SystemTest_macroSpreadsheetSliderCell's, which holds the cell's own slider dragged by a person; the wire by the pin's label is SystemTest_scriptWirePinByItsLabel's.",
++    "tags": [
++        "macro",
++        "dataflow",
++        "connection",
++        "Wiring",
++        "spreadsheet",
++        "SimpleSpreadsheetWdgt",
++        "CellWdgt",
++        "SliderWdgt",
++        "DataflowEngine"
++    ],
++    "testDuration": 30000
++};
+diff --git a/tests/SystemTest_macroASliderInACellFollowsAWireFromOutside/SystemTest_macroASliderInACellFollowsAWireFromOutside_automationCommands.js b/tests/SystemTest_macroASliderInACellFollowsAWireFromOutside/SystemTest_macroASliderInACellFollowsAWireFromOutside_automationCommands.js
+new file mode 100644
+index 0000000000..16b2756d27
+--- /dev/null
++++ b/tests/SystemTest_macroASliderInACellFollowsAWireFromOutside/SystemTest_macroASliderInACellFollowsAWireFromOutside_automationCommands.js
+@@ -0,0 +1,81 @@
++// A HIGH-LEVEL "macro" SystemTest: the automation is the generator source below, nothing is recorded.
++// What THIS test does is the mandatory `intent`, `scenario`, `assertions` and `provenance` string fields on its
++// metadata object (SystemTest_macroASliderInACellFollowsAWireFromOutside.js). How macro tests work is documented
++// on AutomatorPlayer._startTheTestsMacro.
++var SystemTest_macroASliderInACellFollowsAWireFromOutside_automationCommands;
++
++SystemTest_macroASliderInACellFollowsAWireFromOutside_automationCommands = {
++  "mainMacroSource":
++`theTest_InputEvents_Macro = ->
++  # A WIRE MADE WHILE THE ENGINE WALKS A PASS HAS ITS EDGE. A formula that makes a slider has its cell host it
++  # and wire it to itself (CellWdgt.wireValueWidget) while the cell recomputes, inside a pass of the dataflow
++  # drain. The index stands still under the walk, so the engine holds that wire's declaration and makes it as
++  # the walk ends (DataflowEngine.ensureWireEdges). A slider that stands in a cell and is DRIVEN by a wire from
++  # outside the sheet then tells its cell as a dragged one does, and a formula reading the cell follows.
++  desktopAtStart = world.children.slice()
++  (new SpreadsheetApp).launch()
++  yield "waitNoInputsOngoing"
++  sheet = @findTopWidgetByClassNameOrClass SimpleSpreadsheetWdgt
++  cellCentre = (col) => (@spreadsheetCellAt sheet, sheet.model.addressFor (sheet.viewOriginCol + col), (sheet.viewOriginRow + 0)).center()
++  park = => @syntheticEventsMouseMove_InputEvents new Point 1700, 820
++  # A1 = a live slider, 0 to 100, at 30. B1 = twice what A1 says.
++  @pressMustLandOn @spreadsheetCellAt sheet, "A1"
++  @moveToAndClick_InputEvents cellCentre 0
++  yield "waitNoInputsOngoing"
++  @syntheticEventsStringKeys_InputEvents "new SliderWdgt 0, 100, 30, 10"
++  @syntheticEventsShortcutsAndSpecialKeys_InputEvents "Enter"
++  yield "waitNoInputsOngoing"
++  @pressMustLandOn @spreadsheetCellAt sheet, "B1"
++  @moveToAndClick_InputEvents cellCentre 1
++  yield "waitNoInputsOngoing"
++  @syntheticEventsStringKeys_InputEvents "A1 * 2"
++  @syntheticEventsShortcutsAndSpecialKeys_InputEvents "Enter"
++  yield "waitNoInputsOngoing"
++  inCell = sheet.hostedWidgetAt "A1"
++  cell = @spreadsheetCellAt sheet, "A1"
++  says = -> inCell.value + " | " + sheet.model.valueAt "B1"
++  @assertValuesEqual "A1 hosts a slider", true, inCell instanceof SliderWdgt
++  @assertValuesEqual "the cell wired the slider to itself, and the engine has that wire's edge as the cell stands [wires | onto the cell | with its edge]", "1|true|true", [(inCell.wires ? []).length, (inCell.wires?[0]?.target is cell), (world.dataflow.hasEdge inCell, cell)].join "|"
++  @assertValuesEqual "the cell's slider says 30 and B1 twice that [the slider | B1]", "30 | 60", says()
++
++  # A slider OUTSIDE the sheet, on the desktop, wired to the cell's slider by its pin's label. (The wire is made
++  # by call: the making of a wire by the Connect to menu has its own tests.) A wire just made tells its target
++  # the driver's value: the cell's slider goes to 50, and its cell and B1 with it.
++  outside = new SliderWdgt
++  world.add outside
++  outside.moveTo new Point 1300, 200
++  outside.setExtent new Point 24, 220
++  yield "waitNoInputsOngoing"
++  outside.wiring().wirePinTo inCell, "value"
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "the wire just made told the cell's slider, and its cell told B1", "50 | 100", says()
++
++  # A DRAG on the outside slider: the cell's slider follows it, and B1 follows the cell's slider.
++  @dragSliderButtonToFraction_InputEvents outside, [0.5, 0.2]
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "the outside slider moved off 50", true, outside.value isnt 50
++  @assertValuesEqual "the cell's slider follows the outside one, and B1 says twice that", outside.value + " | " + (outside.value * 2), says()
++  @assertValuesEqual "the cell kept the same live slider", true, (sheet.hostedWidgetAt "A1") is inCell
++  park()
++  yield "waitNoInputsOngoing"
++  yield "waitForScreenshotReady"
++  # image_1: the sheet, A1 a slider and B1 twice its number; at the right the outside slider, its button where
++  # the drag left it.
++  takeScreenshot_InputEvents_Macro "SystemTest_macroASliderInACellFollowsAWireFromOutside_image_1"
++
++  # A second drag, the other way, and the cell's own slider dragged in between: each of the three moves reaches
++  # B1, whoever made it.
++  @dragSliderButtonToFraction_InputEvents outside, [0.5, 0.8]
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "dragged the other way, the cell's slider follows again and B1 with it", outside.value + " | " + (outside.value * 2), says()
++  wasOutside = outside.value
++  @dragSliderButtonToFraction_InputEvents inCell, [0.3, 0.5]
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "the cell's own slider moved off what the outside one left it at", true, inCell.value isnt wasOutside
++  @assertValuesEqual "the cell's own slider, dragged, tells B1 as before", inCell.value * 2, sheet.model.valueAt "B1"
++  @assertValuesEqual "and moves the outside slider not at all: the wire goes one way", wasOutside, outside.value
++
++  # put away what the test made
++  each.fullDestroy() for each in world.children.slice() when each not in desktopAtStart
++  yield "waitNoInputsOngoing"`
++};
+diff --git a/tests/SystemTest_macroASwitchDrivesWhatItIsWiredTo/SystemTest_macroASwitchDrivesWhatItIsWiredTo.js b/tests/SystemTest_macroASwitchDrivesWhatItIsWiredTo/SystemTest_macroASwitchDrivesWhatItIsWiredTo.js
+index f52194134b..ea1cce277b 100644
+--- a/tests/SystemTest_macroASwitchDrivesWhatItIsWiredTo/SystemTest_macroASwitchDrivesWhatItIsWiredTo.js
++++ b/tests/SystemTest_macroASwitchDrivesWhatItIsWiredTo/SystemTest_macroASwitchDrivesWhatItIsWiredTo.js
+@@ -6,7 +6,7 @@ var SystemTest_macroASwitchDrivesWhatItIsWiredTo;
+ SystemTest_macroASwitchDrivesWhatItIsWiredTo = {
+     "timeRecorded": "2026-12-30T00:00:00.000Z",
+     "description": "Macro test: a switch button drives what it is wired to. Its menu ends with the connection block; a wire made there is told the switch's value at once, every press tells it again, a copy of the switch comes with a wire that works, and the wire's own row cuts it.",
+-    "intent": "Verify that a widget drives others because it has a value, not because of its base class. SwitchButtonWdgt extends Widget and declares the kind of value it produces (producesPinKind: \"numerical\", the index of the button it shows), so it answers its wiring (Widget.wiring, a Wiring over its own wires) exactly as a slider, a text or a palette does: its menu ends with the connection block (Wiring.addMenuEntriesTo), the gesture wires it to another widget's pin, the new wire is offered the value at once (Wiring.wireTo), every change of the shown button fires the wiring (SwitchButtonWdgt._setToggleStateNoSettle -> Wiring.fire), a copied switch's wire delivers although the engine was told nothing of it (the fire derives the engine's edge from the wire list), and the wire's own row cuts it (Wiring.disconnectWire).",
++    "intent": "Verify that a widget drives others because it has a value, not because of its base class. SwitchButtonWdgt extends Widget and declares the kind of value it produces (producesPinKind: \"numerical\", the index of the button it shows), so it answers its wiring (Widget.wiring, a Wiring over its own wires) exactly as a slider, a text or a palette does: its menu ends with the connection block (Wiring.addMenuEntriesTo), the gesture wires it to another widget's pin, the new wire is offered the value at once (Wiring.wireTo), every change of the shown button fires the wiring (SwitchButtonWdgt._setToggleStateNoSettle -> Wiring.fire), a copied switch's wire delivers, since it is declared to the engine as the copy joins the desktop (Wiring.declareEdges), and the wire's own row cuts it (Wiring.disconnectWire).",
+     "scenario": "A SimpleTextWdgt reading \"?\" and a two-button ToggleButtonWdgt (OFF / ON) over the text's right end, the switch added last so it stands above; the text's glyphs stand at its left, clear of the switch. (1) The switch answers its wiring and holds no wire. (2) Through the switch's own menu, opened at a quarter of its width: Connect -> Connect to -> the text -> its text pin (setControllerTargetToWidgetProperty_InputEvents_Macro). The text reads 0. Screenshot. (3) A press on the switch: it shows ON and the text reads 1. Screenshot. (4) The switch's menu is opened and read: one Connect row and one row standing for the text, the menu's last two rows, in that order. (5) The switch's menu -> Duplicate: the copy holds a wire of its own onto the same text, shows its first button and tells the text so (it reads 0 while the first switch shows ON); the copy is moved clear by call and pressed, and the text reads 1. (6) The first switch's wire row -> Disconnect (disconnectControllerWire_InputEvents_Macro); a further press moves that switch back to OFF and the text keeps reading 1. Everything the test made is destroyed.",
+     "assertions": "assertions: the switch answers a wiring; it holds 0 wires, then 1 after the gesture, onto setText; the text reads \"0\" at the connect and \"1\" after a press, the switch's state 0 then 1; its menu holds exactly one Connect row and one row standing for the text, and they are its last two rows; Duplicate makes one copy, which holds one wire that is no record of the first switch's, onto the same text, shows state 0 while the first switch shows 1, and has told the text \"0\"; a press on the copy shows state 1 and the text reads \"1\"; after Disconnect the first switch holds 0 wires and the copy 1, a press moves the first switch to state 0 and the text still reads \"1\". image_1: the text reads 0 and the switch at its right shows OFF. image_2: the text reads 1 and the switch shows ON.",
+     "provenance": "Written for the wires-for-any-value-widget plan (unification survey section 13), unit 2: the first widget that drives others without the base class the six earlier ones shared. Modelled on SystemTest_macroSliderDrivesAToggleButton (the same switch as a wire's TARGET) and SystemTest_macroTextMenuOffersOneConnectionBlock (the menu's last two rows read by meaning). Every act is a person's gesture through the toolkit's connect and disconnect verbs; the fixture is built by constructor, as those tests build theirs.",
+diff --git a/tests/SystemTest_macroASwitchDrivesWhatItIsWiredTo/SystemTest_macroASwitchDrivesWhatItIsWiredTo_automationCommands.js b/tests/SystemTest_macroASwitchDrivesWhatItIsWiredTo/SystemTest_macroASwitchDrivesWhatItIsWiredTo_automationCommands.js
+index ab877d6199..576f5fe724 100644
+--- a/tests/SystemTest_macroASwitchDrivesWhatItIsWiredTo/SystemTest_macroASwitchDrivesWhatItIsWiredTo_automationCommands.js
++++ b/tests/SystemTest_macroASwitchDrivesWhatItIsWiredTo/SystemTest_macroASwitchDrivesWhatItIsWiredTo_automationCommands.js
+@@ -67,9 +67,10 @@ SystemTest_macroASwitchDrivesWhatItIsWiredTo_automationCommands = {
+   # A COPY COMES WITH ITS WIRE. The person's "Duplicate" stands a copy of the switch on the desktop. A wire is its
+   # widget's own record, so the copy holds one of its own onto the same text, of which the engine's index has
+   # been told nothing. The copy joins the desktop showing its first button (a switch that shows no state held
+-  # elsewhere starts there: SwitchButtonWdgt._reactToBeingAdded) and says so through its wiring, whose fire
+-  # derives the engine's edge from the wire list (Wiring.fire): the text reads 0 while the first switch still
+-  # shows ON. A funnel that only marked the switch stale would deliver nothing down a wire that came by copy.
++  # elsewhere starts there: SwitchButtonWdgt._reactToBeingAdded) and says so by firing its wiring, which marks
++  # it stale (Wiring.fire). The wire that came with it is declared to the engine as the copy joins
++  # (Wiring.declareEdges), so the engine delivers the 0: the text reads 0 while the first switch still shows ON.
++  # With no declaration the mark would send nothing down a wire that came by copy.
+   openOwnMenuAtFractionOf_InputEvents_Macro theSwitch, [0.25, 0.5]
+   ownMenu = @getMostRecentlyOpenedMenu()
+   bringMenuRowIntoView_InputEvents_Macro (@getTextMenuItemFromMenu ownMenu, "Duplicate")

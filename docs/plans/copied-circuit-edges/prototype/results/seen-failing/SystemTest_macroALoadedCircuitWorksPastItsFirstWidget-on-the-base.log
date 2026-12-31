@@ -1,0 +1,59 @@
+  build: started @ 2026-12-31T17:02:02.160Z (1 min old)
+Macro test runner
+  test: SystemTest_macroALoadedCircuitWorksPastItsFirstWidget
+  browser: chrome
+  url : file:///Users/davidedellacasa/code/Fizzygum-all/Fizzygum-tests/.scratch/circuit/proof/Fizzygum-all/Fizzygum-builds/latest/worldWithSystemTestHarness.html?dpr=1&speed=fastest&intro=0&watcher=0
+  dpr : 1
+  speed: fastest
+  pointer: mouse
+  drive: events
+  mode: run only
+  ua  : Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36
+
+--- console (all 20) ---
+  [log] selectTestsFromTagsOrTestNames
+  [log] JSHandle@array
+  [log] runAllSystemTests
+  [log] Running system tests: SystemTest_macroALoadedCircuitWorksPastItsFirstWidget
+  [log] >>>>>> doing ResetWorld
+  [log] CAUGHT_ERRORS_EXPECTED SystemTest_macroALoadedCircuitWorksPastItsFirstWidget: 
+  [log] >>>>>> doing StartMacro
+  [log] FAIL (assertion) SystemTest_macroALoadedCircuitWorksPastItsFirstWidget: it holds sixteen wires of its own (its ring of six, and ten of scroll bars following what they scroll), each between two of its own widgets, and the engine has an edge for each as it stands, before anything in it moved — expected: 16|10|16|16 found: 16|10|16|0
+  [log] FAIL (assertion) SystemTest_macroALoadedCircuitWorksPastItsFirstWidget: the opened converter, dragged warm, says what the first said there — expected: 26 | 26 | 79 | 79 found: 26 | 26 | 46 | 46
+  [log] trying to match screenshot (raw-pixel hash): SystemTest_macroALoadedCircuitWorksPastItsFirstWidget_image_1 -> c948929cce5bd1722e96c34b9b8aa98cb32e977c361ad4bcd9ab84554870512e
+  [log] FAIL - no screenshots like this one: SystemTest_macroALoadedCircuitWorksPastItsFirstWidget_image_1
+  [log] FAIL (assertion) SystemTest_macroALoadedCircuitWorksPastItsFirstWidget: each holds its sixteen wires, each with its edge as the desktop stands, before anything moved — expected: 16|10|16|16 and 16|10|16|16 found: 16|10|16|0 and 16|10|16|0
+  [log] FAIL (assertion) SystemTest_macroALoadedCircuitWorksPastItsFirstWidget: each says what it said when the desktop was saved — expected: 8 | 8 | 46 | 46 and 26 | 26 | 79 | 79 found: 8 | 8 | 46 | 46 and 26 | 26 | 46 | 46
+  [log] FAIL (assertion) SystemTest_macroALoadedCircuitWorksPastItsFirstWidget: the left one, dragged warm, goes all the way round; the right one stays — expected: 26 | 26 | 79 | 79 and 26 | 26 | 79 | 79 found: 26 | 26 | 46 | 46 and 26 | 26 | 46 | 46
+  [log] FAIL (assertion) SystemTest_macroALoadedCircuitWorksPastItsFirstWidget: the right one, dragged cool, goes all the way round; the left one stays — expected: 26 | 26 | 79 | 79 and 8 | 8 | 46 | 46 found: 26 | 26 | 46 | 46 and 8 | 8 | 46 | 46
+  [log] FAIL (assertion) SystemTest_macroALoadedCircuitWorksPastItsFirstWidget: its dial holds its wire onto its note, with its edge as the desktop stands — expected: true|true found: true|false
+  [log] trying to match screenshot (raw-pixel hash): SystemTest_macroALoadedCircuitWorksPastItsFirstWidget_image_2 -> 0cf8e2107833e0b105663275d428a3dc0dd0ab460faff4556fc7fe5812d70439
+  [log] FAIL - no screenshots like this one: SystemTest_macroALoadedCircuitWorksPastItsFirstWidget_image_2
+  [log] CAUGHT_ERRORS_EXPECTED_END SystemTest_macroALoadedCircuitWorksPastItsFirstWidget
+  [log] wrapping up the playing of the test
+
+--- result ---
+  steps             : {"selected":true,"completed":true}
+  selected          : ["SystemTest_macroALoadedCircuitWorksPastItsFirstWidget"]
+  allTestsPassedSoFar: false
+  failedTests       : ["SystemTest_macroALoadedCircuitWorksPastItsFirstWidget"]
+  failureImages     : 2
+  testsConsole      :
+      FAIL - no screenshots like this one: SystemTest_macroALoadedCircuitWorksPastItsFirstWidget_image_1
+      PASS typed over, the note no longer says what its wire last delivered [the note | the dial] (found: mine | 50)
+      PASS the loaded desktop holds two converters, new windows both; the ones the test made are destroyed (found: 2|true|true)
+      FAIL each holds its sixteen wires, each with its edge as the desktop stands, before anything moved — expected: 16|10|16|16 and 16|10|16|16 found: 16|10|16|0 and 16|10|16|0
+      FAIL each says what it said when the desktop was saved — expected: 8 | 8 | 46 | 46 and 26 | 26 | 79 | 79 found: 8 | 8 | 46 | 46 and 26 | 26 | 46 | 46
+      FAIL the left one, dragged warm, goes all the way round; the right one stays — expected: 26 | 26 | 79 | 79 and 26 | 26 | 79 | 79 found: 26 | 26 | 46 | 46 and 26 | 26 | 46 | 46
+      FAIL the right one, dragged cool, goes all the way round; the left one stays — expected: 26 | 26 | 79 | 79 and 8 | 8 | 46 | 46 found: 26 | 26 | 46 | 46 and 8 | 8 | 46 | 46
+      PASS the loaded desktop holds one board, a new one (found: 1|true)
+      FAIL its dial holds its wire onto its note, with its edge as the desktop stands — expected: true|true found: true|false
+      PASS its note says the typed word: the loaded board was told nothing as it arrived (found: mine | 50)
+      PASS its note follows its dial once the dial moves (found: 84 | 84)
+      FAIL - no screenshots like this one: SystemTest_macroALoadedCircuitWorksPastItsFirstWidget_image_2
+      PASS the world holds no window and no board again (found: 0|0)
+      test complete
+      finished all tests
+  systemInfo        : {"os":"Mac OS X","osVersion":"10_15_7","browser":"Chrome","browserVersion":"148.0.0.0","backend":"SWCanvas"}  ceilPixelRatio=1
+
+TEST FAILED

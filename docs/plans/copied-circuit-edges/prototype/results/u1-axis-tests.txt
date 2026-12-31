@@ -1,0 +1,2 @@
+SystemTest_macroACopiedCircuitWorksPastItsFirstWidget
+SystemTest_macroALoadedCircuitWorksPastItsFirstWidget

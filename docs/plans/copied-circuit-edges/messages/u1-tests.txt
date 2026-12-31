@@ -1,0 +1,19 @@
+A copied and a loaded circuit work past their first driven widget
+
+Two tests, each seen failing on the tree before it:
+
+- SystemTest_macroACopiedCircuitWorksPastItsFirstWidget: the Degrees converter duplicated
+  from its window's menu. The copy holds its sixteen wires with an edge for each as it
+  stands, says what the first says, and goes all the way round when its slider is dragged
+  and when a number is typed into its other text.
+- SystemTest_macroALoadedCircuitWorksPastItsFirstWidget: the converter opened from its
+  widget file (world.loadWidget) and standing twice in a saved and loaded desktop
+  (world.loadWorld), each driven.
+
+Each also holds that a copy is told nothing as it arrives: a note wired to a dial and typed
+over since still says the typed word in the copy and in the loaded desktop.
+
+The graph rig's wire-death section gains a copy that joins after its target died: it keeps
+no wire record onto the destroyed widget, declares no edge onto it and none from it.
+
+Plan: Fizzygum's docs/plans/copied-circuit-edges/copied-circuit-edges-plan.md (U1).

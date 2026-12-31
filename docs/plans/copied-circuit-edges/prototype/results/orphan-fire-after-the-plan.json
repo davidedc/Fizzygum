@@ -1,0 +1,40 @@
+{
+ "build": "/Users/davidedellacasa/code/Fizzygum-all/Fizzygum-tests/.scratch/circuit/proof/Fizzygum-all/Fizzygum-builds/latest",
+ "errors": [],
+ "oneWire": {
+  "asCopied": {
+   "text": "50",
+   "copysWires": 1,
+   "copysEdges": 0,
+   "copyIsOrphan": true
+  },
+  "orphanCopySetTo77": {
+   "text": "50",
+   "copysEdges": 0
+  },
+  "copyAdded": {
+   "text": "50",
+   "copysEdges": 1
+  },
+  "addedCopySetTo78": {
+   "text": "78",
+   "copysEdges": 1
+  }
+ },
+ "chain": {
+  "asCopied": "50 > 50",
+  "orphanCopysSliderSetTo61": {
+   "says": "50 > 50",
+   "edges": "0|0"
+  },
+  "copyAdded": {
+   "says": "50 > 50",
+   "edges": "1|1"
+  },
+  "addedCopysSliderSetTo62": {
+   "says": "62 > 62",
+   "edges": "1|1"
+  }
+ },
+ "theOriginalChainSays": "50 > 50"
+}

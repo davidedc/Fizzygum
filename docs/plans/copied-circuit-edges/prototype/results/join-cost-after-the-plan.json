@@ -1,0 +1,29 @@
+{
+ "build": "/Users/davidedellacasa/code/Fizzygum-all/Fizzygum-tests/.scratch/circuit/proof/Fizzygum-all/Fizzygum-builds/latest",
+ "errors": [],
+ "verb": "declareEdges",
+ "N": 1000,
+ "REPS": 7,
+ "wired": {
+  "widgets": 3001,
+  "holdingWires": 1000,
+  "fullCopy": 522.5999999046326,
+  "addCopy": 0.5,
+  "walkFresh": 0.5,
+  "walkAgain": 0.10000014305114746,
+  "walkAgainMean": 0.159,
+  "walkFreshMean": 0.251,
+  "undeclaredAfterTheWalk": 0
+ },
+ "plain": {
+  "widgets": 2001,
+  "holdingWires": 0,
+  "fullCopy": 164.10000014305115,
+  "addCopy": 0.09999990463256836,
+  "walkFresh": 0,
+  "walkAgain": 0,
+  "walkAgainMean": 0.024,
+  "walkFreshMean": 0.024,
+  "undeclaredAfterTheWalk": 0
+ }
+}

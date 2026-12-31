@@ -1,0 +1,13 @@
+{
+ "build": "/Users/davidedellacasa/code/Fizzygum-all/Fizzygum-builds/latest",
+ "errors": [],
+ "A1 = new SliderWdgt": "2/1",
+ "B1 = A1 * 2": "2/1",
+ "an outside slider wired onto the cell's slider": "1/0",
+ "the outside slider set to 20": "1/0",
+ "B1AfterTwenty": 100,
+ "the cell's slider set to 30": "2/2",
+ "the outside slider set to 10": "2/2",
+ "B1AfterTen": 20,
+ "maxObservedPassCount": 2
+}

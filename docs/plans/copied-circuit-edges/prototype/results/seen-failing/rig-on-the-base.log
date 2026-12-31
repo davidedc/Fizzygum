@@ -1,0 +1,72 @@
+[graph-liveness] PASS 1. target death prunes the living producer wire record (sever-at-death)
+[graph-liveness] PASS 1. no edge stands onto the destroyed target once the producer fires
+[graph-liveness] PASS 1. no tracking subscription stands FROM the destroyed target
+[graph-liveness] PASS 1. fixture: a copy holds a wire of its own onto its original's target, unknown to the index
+[graph-liveness] PASS 1. fixture: death could not sever the records of copies the index never saw
+[graph-liveness] FAIL 1. a copy joining after its target died keeps no wire record onto it
+[graph-liveness] PASS 1. and declares no edge onto the destroyed target as it joins
+[graph-liveness] FAIL 1. nor a tracking subscription FROM it
+[graph-liveness] PASS 1. fixture: a sink changed four wire lists inside one pass of a drain
+[graph-liveness] FAIL 1. a wire made while a pass walks has its edge as the drain ends, and its target was told
+[graph-liveness] PASS 1. a widget wired while a pass walks and destroyed in it leaves no edge
+[graph-liveness] FAIL 1. a wire whose target is destroyed in the pass that made it leaves no record and no edge
+[graph-liveness] FAIL 1. a wire cut while a pass walks leaves no edge
+[graph-liveness] PASS 1. nothing was delivered into the destroyed widget across a drain
+[graph-liveness] PASS 2. unreferenced closed widget files to the bin (got bin)
+[graph-liveness] PASS 2. wiring INTO a bin resident re-files it to the shelf (got shelf)
+[graph-liveness] PASS 2. un-wiring re-files it back to the bin (got bin)
+[graph-liveness] PASS 2. closed panel files to the bin (got bin)
+[graph-liveness] PASS 2. a wire onto a NESTED widget shelves the whole resident (got shelf)
+[graph-liveness] PASS 2. host and relay target both start lost (got bin/bin)
+[graph-liveness] PASS 2. a LOST resident's own wire confers nothing (got bin)
+[graph-liveness] PASS 2. reachable host RELAYS its wire in the same classification (got shelf/shelf)
+[graph-liveness] PASS 2. a COMMAND edge confers nothing — resident stays lost (got bin)
+[graph-liveness] PASS 3. internal wiring does not argue park
+[graph-liveness] PASS 3. an outside wire into a DESCENDANT argues park
+[graph-liveness] PASS 3. un-wiring clears the park argument
+[graph-liveness] PASS 3. the parked holder itself rests in the bin (got bin)
+[graph-liveness] PASS 3. a wire held by a bin resident still argues park
+[graph-liveness] PASS 4. SimpleTextWdgt.graphEdgesOut terminates and returns [] (threw: null)
+[graph-liveness] PASS 4. a wired SimpleTextWdgt enumerates ONE flow edge, read off its wires by Widget.graphEdgesOut
+[graph-liveness] PASS 4. TitleWdgt.graphEdgesOut terminates (threw: null)
+[graph-liveness] PASS 5. fixture is reachable: shortcut + wire argue park
+[graph-liveness] PASS 5. _wouldTrashSeverAnything answers true with inbound edges (the menu row shows)
+[graph-liveness] PASS 5. _wouldTrashSeverAnything answers false on an un-referenced widget (the row stays off)
+[graph-liveness] PASS 5. trash severed the shortcut (it died with its edge)
+[graph-liveness] PASS 5. trash revoked the wire onto the trashed widget
+[graph-liveness] PASS 5. the producer's OTHER wire survived the sever
+[graph-liveness] PASS 5. the trashed widget rests in the BIN and the drain kept it there (got bin)
+[graph-liveness] PASS 5. nothing is left to argue park after the sever
+[graph-liveness] PASS 5. referent death severed its dangling shortcut
+[graph-liveness] PASS 5. the tracker holds no holder pointing at the corpse
+[graph-liveness] PASS 5. window-drop severed the shortcut (trash intent)
+[graph-liveness] PASS 5. the desktop bin opener exists (fixture sanity)
+[graph-liveness] PASS 5. icon-drop severed the shortcut (trash intent)
+[graph-liveness] PASS 5. the window-dropped widget STAYS in the bin across the drain (got bin)
+[graph-liveness] PASS 5. the icon-dropped widget STAYS in the bin across the drain (got bin)
+[graph-liveness] PASS 6. makeFolder's icon declares content (representsContents)
+[graph-liveness] PASS 6. ...and wears BARE folder art, no arrow composite
+[graph-liveness] PASS 6. the filed in-folder icon declares content too
+[graph-liveness] PASS 6. ...and is bare (object composite, no arrow)
+[graph-liveness] PASS 6. "Create shortcut" declares reference (the alias)
+[graph-liveness] PASS 6. ...and wears the arrow composite
+[graph-liveness] PASS 6. the filed widget rests on the SHELF (got shelf)
+[graph-liveness] PASS 6. deep copy made a FRESH folder window (not shared)
+[graph-liveness] PASS 6. the fresh window is FILED to the shelf
+[graph-liveness] PASS 6. the copy is tracker-enrolled
+[graph-liveness] PASS 6. the in-folder content icon copied with a FRESH referent (transitive closure)
+[graph-liveness] PASS 6. ...whose figure is on the shelf too
+[graph-liveness] PASS 6. the ORIGINAL is untouched (icon still points at the original window)
+[graph-liveness] PASS 6. tracker grew by exactly the two copied icons
+[graph-liveness] PASS 6. shallow copy of the arrow'd alias SHARES the referent
+[graph-liveness] PASS 6. the bin opener's menu has NO "Duplicate" row
+[graph-liveness] PASS 6. ...while a plain widget's menu HAS it (the row is conditional, not gone)
+[graph-liveness] PASS 6. the copied folder window STAYS on the shelf across the drain (got shelf)
+[graph-liveness] PASS 6. the copied filed widget STAYS on the shelf across the drain (got shelf)
+[graph-liveness] PASS 6. a FILED script window yields a ScriptShortcutWdgt (the seam, not the base document shortcut)
+[graph-liveness] PASS 6. ...content-presenting, with bare script art
+[graph-liveness] PASS 6. "Create shortcut" on a script window stays the arrow'd ScriptShortcutWdgt alias
+[graph-liveness] PASS 6. the filed script window rests on the SHELF (got shelf)
+
+!!! graph-liveness FAILED — 5 check(s) failed, 0 console error(s).
+[graph-liveness-headless] RULES fired: WIRE_DEATH_HYGIENE · of: STORAGE_INVARIANT CONSOLE_ERROR WIRE_DEATH_HYGIENE COLLECTOR_FILING CLOSE_PATH_QUERY SUPER_CHAIN_TERMINATES TRASH_SEVERS_THEN_CLOSES ARROW_CONTRACT

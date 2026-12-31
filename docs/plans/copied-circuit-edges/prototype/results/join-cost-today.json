@@ -1,0 +1,29 @@
+{
+ "build": "/Users/davidedellacasa/code/Fizzygum-all/Fizzygum-builds/latest",
+ "errors": [],
+ "verb": "ensureTrackingEdges",
+ "N": 1000,
+ "REPS": 7,
+ "wired": {
+  "widgets": 3001,
+  "holdingWires": 1000,
+  "fullCopy": 518.8999998569489,
+  "addCopy": 0.2999999523162842,
+  "walkFresh": 0.20000004768371582,
+  "walkAgain": 0.09999990463256836,
+  "walkAgainMean": 0.061,
+  "walkFreshMean": 0.06,
+  "undeclaredAfterTheWalk": 1000
+ },
+ "plain": {
+  "widgets": 2001,
+  "holdingWires": 0,
+  "fullCopy": 165.39999985694885,
+  "addCopy": 0,
+  "walkFresh": 0,
+  "walkAgain": 0,
+  "walkAgainMean": 0.022,
+  "walkFreshMean": 0.022,
+  "undeclaredAfterTheWalk": 0
+ }
+}

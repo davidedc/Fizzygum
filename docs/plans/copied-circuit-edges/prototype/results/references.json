@@ -1,0 +1,32 @@
+{
+ "u1": {
+  "SystemTest_macroACopiedCircuitWorksPastItsFirstWidget": {
+   "image_1": {
+    "1": "29f0dd2e3534e0ac8c1d53bb3c4506b104a483511e8cf1bb57a968d241105e6d",
+    "2": "2e4e5a18b7141fe3d763206228b64372c3d757d7f5392cde758612d45ee024ae"
+   },
+   "image_2": {
+    "1": "bc3d4163bf3f32ca94a30017a06f8a4b932f90b445fcb67d13a6338346645b21",
+    "2": "e461fccd1188b979a1da167011d539283bf3a482810645df142aed02ca029276"
+   }
+  },
+  "SystemTest_macroALoadedCircuitWorksPastItsFirstWidget": {
+   "image_1": {
+    "1": "29f0dd2e3534e0ac8c1d53bb3c4506b104a483511e8cf1bb57a968d241105e6d",
+    "2": "2e4e5a18b7141fe3d763206228b64372c3d757d7f5392cde758612d45ee024ae"
+   },
+   "image_2": {
+    "1": "2b349fe10cece565ae6c4f15d8f80e077f9f2b09cfeac9c951b7392e01adda3c",
+    "2": "b6a1fa9dd3de7df4b61fd5950467a26f642f53458a12529e30641b509bebbdb1"
+   }
+  }
+ },
+ "u2": {
+  "SystemTest_macroASliderInACellFollowsAWireFromOutside": {
+   "image_1": {
+    "1": "9d53e15106d785504bb4dc850a2cd9cffd2b04a16019cbd22e19d214f2eb076d",
+    "2": "e102efa1467ae901225a1da19619f04f3783dc914b22b308986a8fb5e290edee"
+   }
+  }
+ }
+}

@@ -1,0 +1,16 @@
+[
+  {"unit":"u1","plant":"u1-a-joining-widget-declares-its-tracking-edges-only.js","test":"SystemTest_macroACopiedCircuitWorksPastItsFirstWidget","words":"the copy holds sixteen wires of its own"},
+  {"unit":"u1","plant":"u1-a-joining-widget-declares-its-tracking-edges-only.js","test":"SystemTest_macroALoadedCircuitWorksPastItsFirstWidget","words":"it holds sixteen wires of its own"},
+  {"unit":"u1","plant":"u1-a-joining-widget-declares-no-tracking-edge.js","test":"SystemTest_macroDuplicatedViewportScrollbarFollowsContent","words":"the copy's bar FOLLOWS its content"},
+  {"unit":"u1","plant":"u1-a-joining-widget-is-told-its-drivers-value.js","test":"SystemTest_macroACopiedCircuitWorksPastItsFirstWidget","words":"the copy's note says the typed word"},
+  {"unit":"u1","plant":"u1-a-joining-widget-is-told-its-drivers-value.js","test":"SystemTest_macroALoadedCircuitWorksPastItsFirstWidget","words":"its note says the typed word"},
+  {"unit":"u1","plant":"u1-a-joining-widget-prunes-no-dead-wire.js","test":"scripts/graph-liveness-headless.js","rig":true,"words":"1. a copy joining after its target died keeps no wire record onto it"},
+  {"unit":"u1","plant":"u1-a-loaded-desktops-widgets-declare-no-wire-edge.js","test":"SystemTest_macroALoadedCircuitWorksPastItsFirstWidget","words":"each holds its sixteen wires"},
+  {"unit":"u1","plant":"u1-an-opened-widget-file-declares-no-wire-edge.js","test":"SystemTest_macroALoadedCircuitWorksPastItsFirstWidget","words":"it holds sixteen wires of its own"},
+  {"unit":"u2","plant":"u2-a-wire-list-changed-in-a-pass-is-dropped.js","test":"SystemTest_macroASliderInACellFollowsAWireFromOutside","words":"the cell wired the slider to itself, and the engine has that wire's edge as the cell stands"},
+  {"unit":"u2","plant":"u2-a-wire-list-changed-in-a-pass-is-dropped.js","test":"scripts/graph-liveness-headless.js","rig":true,"words":"1. a wire made while a pass walks has its edge as the drain ends, and its target was told"},
+  {"unit":"u2","plant":"u2-a-wire-list-changed-in-a-pass-is-dropped.js","test":"scripts/graph-liveness-headless.js","rig":true,"words":"1. a wire cut while a pass walks leaves no edge"},
+  {"unit":"u2","plant":"u2-a-held-wire-list-outlives-its-widget.js","test":"scripts/graph-liveness-headless.js","rig":true,"words":"1. a widget wired while a pass walks and destroyed in it leaves no edge"},
+  {"unit":"u2","plant":"u2-held-wire-lists-wait-for-the-drains-end.js","test":"scripts/graph-liveness-headless.js","rig":true,"words":"1. a wire made while a pass walks has its edge as the drain ends, and its target was told"},
+  {"unit":"u2","plant":"u1-a-joining-widget-prunes-no-dead-wire.js","test":"scripts/graph-liveness-headless.js","rig":true,"words":"1. a wire whose target is destroyed in the pass that made it leaves no record and no edge"}
+]

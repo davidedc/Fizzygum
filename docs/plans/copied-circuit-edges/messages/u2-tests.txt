@@ -1,0 +1,18 @@
+A slider in a cell follows a wire from outside the sheet
+
+SystemTest_macroASliderInACellFollowsAWireFromOutside: A1 holds a slider a formula made, B1
+twice its number; a slider on the desktop is wired to the cell's slider and dragged twice,
+and B1 follows each time, as it follows the cell's own slider dragged. Seen failing on the
+tree before the plan and on unit 1 alone (B1 stays at 60).
+
+The graph rig's wire-death section gains a sink that changes four wire lists inside one
+pass: a wire made there has its edge as the drain ends and its target was told; a widget
+wired and destroyed there leaves no edge; a wire whose target died there leaves no record;
+a wire cut there leaves no edge. Two of its labels no longer say "on fire": a fire declares
+nothing.
+
+SystemTest_macroASwitchDrivesWhatItIsWiredTo: its comment and one sentence of its metadata
+said a copied switch's wire delivers because the fire derives the edge; the edge is declared
+as the copy joins. Its claims and pictures stand.
+
+Plan: Fizzygum's docs/plans/copied-circuit-edges/copied-circuit-edges-plan.md (U2).

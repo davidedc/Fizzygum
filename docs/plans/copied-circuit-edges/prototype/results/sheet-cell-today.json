@@ -1,0 +1,44 @@
+{
+ "build": "/Users/davidedellacasa/code/Fizzygum-all/Fizzygum-builds/latest",
+ "errors": [],
+ "asEntered": {
+  "cellSlider": 50,
+  "B1": 100,
+  "cellSlidersWires": 1,
+  "cellSlidersWireEdges": 0
+ },
+ "afterTheWireIsMade": {
+  "cellSlider": 50,
+  "B1": 100,
+  "cellSlidersWires": 1,
+  "cellSlidersWireEdges": 0
+ },
+ "outsideSetTo20": {
+  "cellSlider": 20,
+  "B1": 100,
+  "cellSlidersWires": 1,
+  "cellSlidersWireEdges": 0,
+  "wantedB1": 40
+ },
+ "outsideSetTo21": {
+  "cellSlider": 21,
+  "B1": 100,
+  "cellSlidersWires": 1,
+  "cellSlidersWireEdges": 0,
+  "wantedB1": 42
+ },
+ "cellSliderSetDirectlyTo30": {
+  "cellSlider": 30,
+  "B1": 60,
+  "cellSlidersWires": 1,
+  "cellSlidersWireEdges": 1,
+  "wantedB1": 60
+ },
+ "outsideSetTo10Afterwards": {
+  "cellSlider": 10,
+  "B1": 20,
+  "cellSlidersWires": 1,
+  "cellSlidersWireEdges": 1,
+  "wantedB1": 20
+ }
+}

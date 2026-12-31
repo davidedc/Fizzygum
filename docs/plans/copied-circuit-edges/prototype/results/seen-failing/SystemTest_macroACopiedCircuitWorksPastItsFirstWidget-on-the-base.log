@@ -1,0 +1,56 @@
+  build: started @ 2026-12-31T17:02:02.160Z (1 min old)
+Macro test runner
+  test: SystemTest_macroACopiedCircuitWorksPastItsFirstWidget
+  browser: chrome
+  url : file:///Users/davidedellacasa/code/Fizzygum-all/Fizzygum-tests/.scratch/circuit/proof/Fizzygum-all/Fizzygum-builds/latest/worldWithSystemTestHarness.html?dpr=1&speed=fastest&intro=0&watcher=0
+  dpr : 1
+  speed: fastest
+  pointer: mouse
+  drive: events
+  mode: run only
+  ua  : Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36
+
+--- console (all 17) ---
+  [log] selectTestsFromTagsOrTestNames
+  [log] JSHandle@array
+  [log] runAllSystemTests
+  [log] Running system tests: SystemTest_macroACopiedCircuitWorksPastItsFirstWidget
+  [log] >>>>>> doing ResetWorld
+  [log] CAUGHT_ERRORS_EXPECTED SystemTest_macroACopiedCircuitWorksPastItsFirstWidget: 
+  [log] >>>>>> doing StartMacro
+  [log] FAIL (assertion) SystemTest_macroACopiedCircuitWorksPastItsFirstWidget: the copy holds sixteen wires of its own, each between two widgets of the copy, and the engine has an edge for each as the copy stands, before anything in it moved — expected: 16|10|16|16 found: 16|10|16|0
+  [log] FAIL (assertion) SystemTest_macroACopiedCircuitWorksPastItsFirstWidget: the copy, dragged warm, says what the first said there — expected: 26 | 26 | 79 | 79 found: 26 | 26 | 46 | 46
+  [log] trying to match screenshot (raw-pixel hash): SystemTest_macroACopiedCircuitWorksPastItsFirstWidget_image_1 -> c948929cce5bd1722e96c34b9b8aa98cb32e977c361ad4bcd9ab84554870512e
+  [log] FAIL - no screenshots like this one: SystemTest_macroACopiedCircuitWorksPastItsFirstWidget_image_1
+  [log] FAIL (assertion) SystemTest_macroACopiedCircuitWorksPastItsFirstWidget: 50 typed into the copy's F text goes round to its C slider and C text — expected: 10 | 10 | 50 | 50 found: 26 | 26 | 50 | 50
+  [log] FAIL (assertion) SystemTest_macroACopiedCircuitWorksPastItsFirstWidget: the copy's dial holds a wire of its own onto the copy's note, with its edge as the copy stands — expected: true|true found: true|false
+  [log] trying to match screenshot (raw-pixel hash): SystemTest_macroACopiedCircuitWorksPastItsFirstWidget_image_2 -> 60ccac96dabea401c37bdc78c7ced7892d1d74873b00b5f5435529a585dbdcb5
+  [log] FAIL - no screenshots like this one: SystemTest_macroACopiedCircuitWorksPastItsFirstWidget_image_2
+  [log] CAUGHT_ERRORS_EXPECTED_END SystemTest_macroACopiedCircuitWorksPastItsFirstWidget
+  [log] wrapping up the playing of the test
+
+--- result ---
+  steps             : {"selected":true,"completed":true}
+  selected          : ["SystemTest_macroACopiedCircuitWorksPastItsFirstWidget"]
+  allTestsPassedSoFar: false
+  failedTests       : ["SystemTest_macroACopiedCircuitWorksPastItsFirstWidget"]
+  failureImages     : 2
+  testsConsole      :
+      FAIL the copy, dragged warm, says what the first said there — expected: 26 | 26 | 79 | 79 found: 26 | 26 | 46 | 46
+      PASS the first still says what it said (found: 8 | 8 | 46 | 46)
+      FAIL - no screenshots like this one: SystemTest_macroACopiedCircuitWorksPastItsFirstWidget_image_1
+      FAIL 50 typed into the copy's F text goes round to its C slider and C text — expected: 10 | 10 | 50 | 50 found: 26 | 26 | 50 | 50
+      PASS and the first still says what it said (found: 8 | 8 | 46 | 46)
+      PASS a wire just made tells the note the dial's value (found: 50)
+      PASS typed over, the note no longer says what its wire last delivered [the note | the dial] (found: mine | 50)
+      PASS Duplicate made one copy of the board (found: 1)
+      FAIL the copy's dial holds a wire of its own onto the copy's note, with its edge as the copy stands — expected: true|true found: true|false
+      PASS the copy's note says the typed word: the copy was told nothing as it arrived (found: mine | 50)
+      PASS the copy's note follows its dial once the dial moves (found: 84 | 84)
+      PASS and the first note still says the typed word (found: mine | 50)
+      FAIL - no screenshots like this one: SystemTest_macroACopiedCircuitWorksPastItsFirstWidget_image_2
+      test complete
+      finished all tests
+  systemInfo        : {"os":"Mac OS X","osVersion":"10_15_7","browser":"Chrome","browserVersion":"148.0.0.0","backend":"SWCanvas"}  ceilPixelRatio=1
+
+TEST FAILED

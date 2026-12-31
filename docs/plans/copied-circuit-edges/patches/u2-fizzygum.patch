@@ -1,0 +1,344 @@
+diff --git a/docs/specs/dataflow-engine-spec.md b/docs/specs/dataflow-engine-spec.md
+index 84c6d84e..a1a099b8 100644
+--- a/docs/specs/dataflow-engine-spec.md
++++ b/docs/specs/dataflow-engine-spec.md
+@@ -98,8 +98,11 @@ Node roles:
+   copied or restored subtree the rebuild happens as it JOINS the world: `Widget._addNoSettle`
+   has every widget in the subtree that holds wires declare them (`Wiring.declareEdges`): the
+   forward edges and a tracking control's reverse one. The add makes the declaration because only
+-  the add root hears `_reactToBeingAdded`, and a first fire cannot make it: a widget driven by a
+-  wire fires its own wires inside the drain, where no edge is derived.
++  the add root hears `_reactToBeingAdded`, and no fire makes it later: a fire derives no edge (one
++  that did could serve only a widget changed at event time, and a widget driven by a wire fires
++  inside a pass). A wire list that changes while a pass walks the index is held by the engine and
++  mirrored as that walk ends: the index stands still under the walk, and the wire has its edge for
++  the next pass of the same drain.
+ 
+ **Rationale (decisive):** widget-stored references already survive both structure-copy
+ mechanisms for free — duplication (the `Duplicator` engine, `src/duplication/`, remaps
+diff --git a/src/WorldWdgt.coffee b/src/WorldWdgt.coffee
+index 906bbd93..5acd564b 100644
+--- a/src/WorldWdgt.coffee
++++ b/src/WorldWdgt.coffee
+@@ -4586,7 +4586,8 @@ class WorldWdgt extends IconGridPanelWdgt
+   # the holder itself resting in the bin only means the rescue is one step
+   # further away.
+   # A tree walk, not an index read: wires live on each widget's own `wires`
+-  # list and the engine index is derived lazily, so only the walk answers
++  # list, and the engine's index mirrors a list only once its widget has
++  # joined the world (Wiring.declareEdges), so only the walk answers
+   # completely. O(everything widget-bearing), and close is a user gesture, so
+   # that is fine.
+   anyReferenceOrWireIntoWdgt: (whichWdgt) ->
+diff --git a/src/basic-widgets/Widget.coffee b/src/basic-widgets/Widget.coffee
+index 5d754cac..29ae72ec 100644
+--- a/src/basic-widgets/Widget.coffee
++++ b/src/basic-widgets/Widget.coffee
+@@ -971,11 +971,11 @@ class Widget extends TreeNode
+     world.wdgtsDetectingClickOutsideMeOrAnyOfMeChildren.delete @
+     # node-death, both halves (spec §2 + graph-edges plan §4.3). First SEVER the wires still
+     # aiming at me: they live on each living producer's own @wires list, which the engine's
+-    # reverse index — still populated at this point — can find; left in place, the producer's
+-    # next fire would re-declare an edge onto my corpse and the drain would deliver into it
+-    # (the dead-target-wire spike). Then drop my own edges from the shared index — a dead node
+-    # left in @edgesFrom/@edgesTo is a leak AND a ghost recompute. Both are cheap no-ops for a
+-    # widget that was never a node.
++    # reverse index — still populated at this point — can find; left in place, the next
++    # declaration of the producer's list (a wire made or cut on it) would re-declare an edge
++    # onto my corpse and the drain would deliver into it (the dead-target-wire spike). Then
++    # drop my own edges from the shared index — a dead node left in @edgesFrom/@edgesTo is a
++    # leak AND a ghost recompute. Both are cheap no-ops for a widget that was never a node.
+     world.dataflow?.severWiresIntoDyingNode @
+     world.dataflow?.removeAllEdgesOf @
+     # my own wires die with me: anything only I was driving may just have become lost
+@@ -4346,10 +4346,9 @@ class Widget extends TreeNode
+     # re-declares its own (dataflow spec §2). Only the add ROOT hears _reactToBeingAdded, so the
+     # declaration is the add's to make, for the whole subtree: every widget in it that holds
+     # wires declares them (Wiring.declareEdges), the forward edges and a tracking control's
+-    # opposite one. Without it a copied or loaded circuit stops at its first driven widget (a
+-    # widget driven by a wire fires its own wires inside the drain, where no edge is derived),
+-    # and the scrollbar of a duplicated or snapshot-loaded viewport stops following its content
+-    # until a drag fires it. It moves no value: a copy arrives saying what its original says.
++    # opposite one. Without it a copied or loaded circuit delivers nothing and the scrollbar of
++    # a duplicated or snapshot-loaded viewport does not follow its content: no fire derives an
++    # edge (Wiring.fire). It moves no value: a copy arrives saying what its original says.
+     # Idempotent, and asked only of a widget that holds wires.
+     unless aWdgt.isOrphan()
+       aWdgt.forAllChildrenBottomToTop (each) -> each.wiring().declareEdges() if each.wires?
+diff --git a/src/basic-widgets/Wiring.coffee b/src/basic-widgets/Wiring.coffee
+index 959b7996..aaf0f6b3 100644
+--- a/src/basic-widgets/Wiring.coffee
++++ b/src/basic-widgets/Wiring.coffee
+@@ -1,8 +1,8 @@
+ # THE WIRES A WIDGET DRIVES OTHERS BY: the verbs that make and cut them (wireTo, wirePinTo, trackTarget,
+ # declareWireTo, bindTo, unwireFrom), the questions asked about them, the menus that offer them, the FIRE that
+ # tells the dataflow engine my widget's value moved (fire), and the DECLARATION that gives the engine the edges of
+-# wires that reached my widget with no verb, by a copy or a load (declareEdges). The engine keeps the wires as
+-# its edges: src/dataflow/CLAUDE.md.
++# my widget's wires where no verb could: wires that reached it by a copy or a load, and a list a verb changed
++# while the engine walked a pass (declareEdges). The engine keeps the wires as its edges: src/dataflow/CLAUDE.md.
+ #   A widget DRIVES because it PRODUCES A VALUE, never because of what it extends: it says what kind of value
+ # (Widget.producesPinKind), and from then on whoever wants its wires asks it for me (its wiring()). A widget that
+ # produces no value answers nothing there, and that is the whole capability test: `aWidget.wiring()?.wireTo …`
+@@ -97,8 +97,8 @@ class Wiring
+   #   A wire IS a dataflow edge (spec §8): the index is derived/disposable (spec §2) and re-declared by the client
+   # on load/copy; here the client is the wire list itself. A wire made by a verb is declared HERE, the moment it
+   # is made; a wire the list brought with it (a widget copied or loaded with its wires) is declared as its widget
+-  # joins the world (declareEdges). fire re-derives LAZILY too, which covers what those two leave: a wire made
+-  # while the engine drains, where this declaration is skipped (DataflowEngine.ensureWireEdges).
++  # joins the world (declareEdges). Made while the engine walks a pass, the declaration is held by the engine and
++  # made as that walk ends (DataflowEngine.ensureWireEdges). Nothing derives an edge later than that.
+   _addWire: (theTarget, action, opts = {}) ->
+     @widget.wires ?= []
+     wire = @_wireFor theTarget, action
+@@ -139,10 +139,9 @@ class Wiring
+   # THE UN-WIRE VERB's death-driven sibling: drop every wire whose TARGET is destroyed, with unwireFrom's full
+   # hygiene. Sever-at-death (DataflowEngine.severWiresIntoDyingNode) prunes these eagerly through the engine's
+   # reverse index, but that index knows a wire only once it is declared: a copied or loaded widget's as it joins
+-  # the world, a wire made mid-drain at its widget's next fire. A target destroyed before then leaves a record
+-  # death could not see. Healing at the two funnels that declare such a list (declareEdges, fire) makes the
+-  # invariant total: no wire record outlives its target, so no derivation can re-declare an edge onto a corpse
+-  # and nothing can deliver into one.
++  # the world, a wire made while a pass walks as that walk ends. A target destroyed before then leaves a record
++  # death could not see. Healing where such a list is declared (declareEdges) makes the invariant total: no wire
++  # record outlives its target, so no declaration can put an edge onto a corpse and nothing can deliver into one.
+   _pruneWiresOntoDestroyedTargets: ->
+     return unless @widget.wires?
+     for wire in @widget.wires.slice() when wire.target?.destroyed
+@@ -274,7 +273,7 @@ class Wiring
+     @wireTo theTarget, action
+ 
+   # THE FIRE: my widget's value moved. The ONE onward tell, called by the widget where its value is written. It
+-  # derives the producer->target edges from the wire list (ensureWireEdges) and marks the widget stale; the
++  # marks the widget stale and derives nothing: the edges of its wires are the engine's already (declareEdges). The
+   # engine's drain then PULLS its dataflowValue and DELIVERS it along each edge
+   # (DataflowEngine._deliverWireValue), routing to the target's dedicated _<action>Connector variant when it
+   # defines one (the reactive settle lane that JOINS an enclosing settle: Widget._settleLayoutsAfterOrJoinEnclosingPass
+@@ -282,9 +281,6 @@ class Wiring
+   # settle, so the public name is already sound: census, connection-cascade-settle-fix-plan.md fact 13). A wire's
+   # action stays the menu-friendly public name everywhere (menus, hard-wired app circuits).
+   fire: ->
+-    # heal before deriving: a wire whose target DIED must neither re-declare its edge nor
+-    # count as "there are wires" (see _pruneWiresOntoDestroyedTargets).
+-    @_pruneWiresOntoDestroyedTargets()
+     # ⭐ TWO JOBS, and the wire check belongs to only ONE of them. DELIVERING needs wires; ANNOUNCING does not: a
+     # widget can be WATCHED by something it does not drive (a firesOnAnyChange re-reader, §P8), which is exactly a
+     # FOLLOWER's situation. Were the announcement a side effect of the delivery, an unwired widget would change
+@@ -301,13 +297,10 @@ class Wiring
+     # dataflowValue when it delivers along its edges (spec §3, notifications carry no values). ONE markStale
+     # serves however many wires there are: the drain walks the out-edges. markStale is echo-suppressed while the
+     # engine is applying the widget (DataflowEngine.markStale).
+-    #   Derive the edges from the wire list if they aren't declared yet. The verbs declare a wire as they make it
+-    # and a joining widget declares the wires it came with (declareEdges), so what is left for this is a wire made
+-    # while the engine drained, which the engine skips: it gets its edge here, the next time its widget fires at
+-    # event time. Idempotent when the index already matches; no-op mid-drain.
+-    world.dataflow.ensureWireEdges @widget, @widget.wires
+-    # ...and, for a TRACKING control, the opposite edges from the same local facts (see below).
+-    @_ensureTrackingEdges()
++    #   It derives NO edge. Every wire has its edge from the moment its list changed (the verbs; a joining
++    # widget's declareEdges; a list changed while a pass walked, as that walk ends), so a fire that derived would be
++    # a second way for an edge to come to be, and one that could work at event time only: a widget DRIVEN by a
++    # wire fires inside a pass.
+     world.dataflow.markStale @widget
+     return
+ 
+@@ -316,10 +309,11 @@ class Wiring
+   # so this is for a list that reached its widget with NO verb: the wires a widget was copied or loaded with.
+   # The engine's index is derived, never copied or saved (dataflow spec §2), so such a widget arrives with its
+   # records and none of its edges. A subtree joining the world asks this of every widget in it that holds wires
+-  # (Widget._addNoSettle).
+-  #   ⚠ Waiting for the widget's first fire instead does not do: a widget DRIVEN by a wire fires its own wires
+-  # inside the drain, where no edge is derived, so a copied or loaded circuit stopped at its first driven widget
+-  # (a slider drove a text, and what the text drove never heard).
++  # (Widget._addNoSettle). The engine asks it too, of a widget whose list a verb changed while a pass walked, as
++  # that walk ends (DataflowEngine.ensureWireEdges).
++  #   ⚠ The declaration cannot wait for the widget's first fire: a widget DRIVEN by a wire fires its own wires
++  # inside a pass, where the index stands still, so a copied or loaded circuit would stop at its first driven
++  # widget (a slider driving a text, and what the text drives never hearing).
+   #   ⭐ It declares and moves NOTHING, as declareWireTo: a copy arrives saying what its original says, and an
+   # offer on arrival would write over whatever a target was given since its wire last delivered. A widget whose
+   # own value changes as it joins says so itself, by firing (a duplicated switch going back to its first button).
+@@ -348,7 +342,7 @@ class Wiring
+   #
+   # Derive the tracking edges from the wire list, exactly the way ensureWireEdges derives the forward ones: the
+   # index is derived and disposable (dataflow spec §2) and the client re-declares it, and the client here is the
+-  # wire list. Idempotent, so it is cheap on every fire and on every re-add, which is what makes a duplicated or
++  # wire list. Idempotent, so it is cheap on every re-add, which is what makes a duplicated or
+   # re-parented control re-subscribe with no bookkeeping of its own to duplicate or serialize. The half of
+   # declareEdges that a tracking wire adds; trackTarget asks it as it makes one.
+   #   Dedup asks the index (hasEdge) rather than keeping a field. That reads "is there ANY edge target → my
+diff --git a/src/dataflow/CLAUDE.md b/src/dataflow/CLAUDE.md
+index 256d8204..9257347d 100644
+--- a/src/dataflow/CLAUDE.md
++++ b/src/dataflow/CLAUDE.md
+@@ -73,11 +73,14 @@ and engine delivery is the only path:
+   `ViewportWdgt` scrollbar's `@hBar.wiring().trackTarget @, "setScrollX"`, the prompt slider's
+   `slider.wiring().declareWireTo @, "takeSliderValue"`). A widget that JOINS the world with wires it
+   was copied or loaded with declares them then (`Wiring.declareEdges`, asked of the whole joining
+-  subtree by `Widget._addNoSettle`). `Wiring.fire` calls it lazily too (a no-op mid-drain), which
+-  covers what those leave: a wire made while the engine drains.
+-- **A wire carries no value; the drain PULLS it.** `Wiring.fire` is `ensureWireEdges` +
+-  the tracking edges + `markStale` of its widget for a wired one, and a bare `markNonValueChange`
+-  for an unwired one. `_processNode` → `_deliverIncomingWireValues` pushes each changed producer's
++  subtree by `Widget._addNoSettle`). ⚠ The index STANDS STILL while a pass walks it: a list that
++  changes inside a pass (a cell wiring to itself the widget its formula made, a sink making or
++  cutting a wire) is HELD by the engine and declared as that walk ends (`_declareHeldWireLists`),
++  so the wire has its edge for the next pass of the same drain, the one that walks the offer it
++  pooled. Nothing derives an edge later than that.
++- **A wire carries no value; the drain PULLS it.** `Wiring.fire` is `markStale` of its widget for
++  a wired one and a bare `markNonValueChange` for an unwired one; it derives no edge.
++  `_processNode` → `_deliverIncomingWireValues` pushes each changed producer's
+   value onto the consumer via the wire action, routed through the target's `_<action>Connector`
+   lane, which joins the pass settle. A widget SINK then takes the equal-value cutoff on its pulled
+   `dataflowValue` (`Widget.dataflowValue -> @exportedValue()`, which resolves through the widget's
+@@ -129,10 +132,10 @@ references), so a duplicated or restored wired structure needs no engine fix-up
+ re-declares its edges. ⚠ For a copied or restored SUBTREE that happens as it joins the world:
+ `Widget._addNoSettle` has every widget in the subtree that holds wires declare them
+ (`Wiring.declareEdges`: the forward edges, and a tracking control's opposite one). The add makes it
+-because only the add ROOT hears `_reactToBeingAdded`, and it cannot wait for a first fire because a
+-widget DRIVEN by a wire fires its own wires inside the drain, where no edge is derived (without it a
+-copied or loaded circuit stops at its first driven widget, and a scrollbar nested in a duplicated or
+-loaded viewport does not follow its content until a drag fires it). The declaration moves no value: a
++because only the add ROOT hears `_reactToBeingAdded`, and no fire makes it later: a fire derives no
++edge, since one that did could serve only a widget changed at event time, and a widget DRIVEN by a wire
++fires inside a pass (without the declaration a copied or loaded circuit delivers nothing, and a
++scrollbar nested in a duplicated or loaded viewport does not follow its content). It moves no value: a
+ copy arrives saying what its original says. Nothing the engine holds is ever serialized.
+ 
+ ## Node protocol (duck-typed)
+@@ -215,12 +218,15 @@ node: it tells the toolbars it wears directly.
+ - **Node death is TWO verbs, in order** (`Widget._destroyNoSettle` calls both):
+   `severWiresIntoDyingNode` first — every producer the reverse index knows un-wires the dying
+   target, because a wire record left on a LIVING controller's `@wires` would be faithfully
+-  re-declared by the next derivation and the drain would deliver into the corpse — then
+-  `removeAllEdgesOf`, which drops the node from BOTH adjacency maps and the pools (a dead node
+-  left in the index is a leak AND a ghost recompute). A wire is in the index only once declared (a
+-  copied or loaded widget's as it joins the world), so sever alone is partial;
+-  `Wiring._pruneWiresOntoDestroyedTargets`, run where such a list is declared (`declareEdges`,
+-  `fire`), is the same invariant's other chokepoint: no wire record outlives its target.
++  re-declared the next time that list is (a wire made or cut on it) and the drain would deliver
++  into the corpse — then
++  `removeAllEdgesOf`, which drops the node from BOTH adjacency maps, the pools and the wire lists
++  held for a walk's end (a dead node left in the index is a leak AND a ghost recompute, and a
++  destroyed widget keeps its `wires`). A wire is in the index only once declared (a copied or
++  loaded widget's as it joins the world, a wire made while a pass walks as that walk ends), so
++  sever alone is partial; `Wiring._pruneWiresOntoDestroyedTargets`, run where such a list is
++  declared (`declareEdges`), is the same invariant's other chokepoint: no wire record outlives
++  its target.
+ - **A producer's out-edges are not all wires.** It owns as many WIRES as it has `WireSpec` records
+   (connector plan §P4) plus any number of edges from consumers that merely re-read it, so a re-wire
+   clears the wires only (`_removeOutgoingWireEdgesOf`) — clearing everything would silently
+diff --git a/src/dataflow/DataflowEngine.coffee b/src/dataflow/DataflowEngine.coffee
+index e8103b68..8acfa3aa 100644
+--- a/src/dataflow/DataflowEngine.coffee
++++ b/src/dataflow/DataflowEngine.coffee
+@@ -148,6 +148,10 @@ class DataflowEngine
+     # the node the engine is currently applying an edge INTO (6b): its own onward-fire tail re-marks it —
+     # the ECHO — which markStale then drops (spec §1.13). undefined outside _processNode.
+     @_applyingNode = undefined
++    # true while a pass WALKS the index (_drainOnePass). A wire list asked to be mirrored then is HELD, by its
++    # producer, and declared as that walk ends (ensureWireEdges, _declareHeldWireLists).
++    @_walkingAPass = false
++    @_producersWithAHeldWireList = new Set
+     # instrumentation (spec §10 measured-convergence posture)
+     @lastDrainPassCount = 0
+     @maxObservedPassCount = 0
+@@ -233,27 +237,43 @@ class DataflowEngine
+   # realisation of spec §8 "edges derive from the wires". Reconciling the whole list rather than one pair is
+   # what makes un-wiring need no engine verb of its own: drop the record from the list, call this, and the
+   # edge is gone because nothing derives it (connector plan §P4).
+-  # Idempotent — a no-op when every wire already has its matching edge and no extra wire edge survives — so it
+-  # is cheap to call on every fire. Called EAGERLY by the verbs (Wiring._addWire, so a wire's edge exists the
+-  # moment it is made, by a menu or in code), as a widget JOINS the world with wires it was copied or loaded with
+-  # (Wiring.declareEdges), and LAZILY (Wiring.fire, which covers a wire made mid-drain, skipped below).
++  # Idempotent — a no-op when every wire already has its matching edge and no extra wire edge survives — so a
++  # subtree that joins the world again costs one comparison a wire. Called by whoever changes a wire list, as it
++  # changes it: the verbs that make a wire, cut one or flip its policy (Wiring._addWire, unwireFrom,
++  # toggleFiresPerEventOfWire), so a wire's edge exists the moment it is made, by a menu or in code; and a
++  # widget JOINING the world with wires it was copied or loaded with (Wiring.declareEdges). Nothing derives an
++  # edge later than that: a fire only marks its widget stale (Wiring.fire).
+   # ⚠ It rebuilds from scratch on ANY mismatch rather than diffing record by record: the wire lists in this
+   # tree are one or two entries long, so the diff would be more code than it saves, and a rebuild cannot leave
+   # a ghost behind. `_removeOutgoingWireEdgesOf` spares `firesOnAnyChange` records, so a consumer subscribed to
+   # this producer keeps its subscription across the rebuild.
+-  # Skipped mid-drain (@_recalculatingDataflow): the initiating fire runs at EVENT time, before the
+-  # cycle's drain, so the edges are already declared by the time the drain walks the index; a mid-drain
+-  # echo-fire (a ring intermediate's onward tail) is for already-declared edges, so the drain never mutates the
+-  # index it is walking. Wire edges are never cycle-checked (the ring is intentional, spec §7), mirroring
+-  # addEdge's callers.
++  # HELD WHILE A PASS WALKS (@_walkingAPass). A wire list can change inside a pass: a cell mounting the widget
++  # its formula made wires it to itself (CellWdgt.wireValueWidget), a sink can make or cut a wire. A rebuild
++  # there would delete and re-add entries of the very sets the walk is iterating, under an order the pass
++  # computed from the index as it stood. So the request is kept, by its producer, and made as that walk ends
++  # (_declareHeldWireLists): the wire has its edge before the next pass of the same drain orders itself, and
++  # that is the pass which walks the offer a wire just made pooled (Wiring.wireTo). Wire edges are never
++  # cycle-checked (the ring is intentional, spec §7), mirroring addEdge's callers.
+   ensureWireEdges: (producer, wires) ->
+-    return if @_recalculatingDataflow
++    if @_walkingAPass
++      @_producersWithAHeldWireList.add producer
++      return
+     return if @_wireEdgesMatch producer, wires
+     @_removeOutgoingWireEdgesOf producer
+     return unless wires?
+     @addEdge producer, wire.target, wire.edgeOpts() for wire in wires
+     return
+ 
++  # Make the declarations held while a pass walked (ensureWireEdges). Each is asked of its producer's wiring, as
++  # a joining widget's is (Wiring.declareEdges), so the list as it stands NOW is what is mirrored: a wire made
++  # and cut in the same walk leaves nothing, and one whose target died in it is pruned first.
++  _declareHeldWireLists: ->
++    return if @_producersWithAHeldWireList.size is 0
++    held = Array.from @_producersWithAHeldWireList
++    @_producersWithAHeldWireList.clear()
++    producer.wiring().declareEdges() for producer in held
++    return
++
+   # Does the index already say exactly what the wire list says? Counted BOTH ways: a wire with no edge and an
+   # edge with no wire are equally a mismatch, and it is the second that un-wiring produces.
+   _wireEdgesMatch: (producer, wires) ->
+@@ -292,7 +312,7 @@ class DataflowEngine
+     return
+ 
+   # The node-death entry: remove this node as BOTH producer and consumer, and forget any pooled
+-  # staleness / cached value for it. A dead node left in the index is a leak AND a ghost
++  # staleness / cached value / held wire list for it. A dead node left in the index is a leak AND a ghost
+   # recompute. Callers: cell delete/re-commit (2c), socket unmount (4), a widget's death
+   # (fullDestroy, 6b).
+   removeAllEdgesOf: (node) ->
+@@ -309,6 +329,9 @@ class DataflowEngine
+     @forcedPool.delete node
+     @valuelessPool.delete node
+     @connectionPool.delete node
++    # a wire list held for the walk's end (ensureWireEdges) is not declared for a node that died in that walk:
++    # a destroyed widget keeps its `wires`, and declaring them would put the corpse back in the index
++    @_producersWithAHeldWireList.delete node
+     @lastValues.delete node
+     return
+ 
+@@ -321,7 +344,7 @@ class DataflowEngine
+   # the reverse index knows un-wires the dying target with full unwireFrom hygiene (list
+   # record, tracking reverse edge, the producer's announcement, membership chokepoint).
+   # ⚠ The reverse index knows a wire only once it is declared (a copied or loaded widget's as
+-  # it joins the world, a wire made mid-drain at its widget's next fire), so a producer whose
++  # it joins the world, a wire made while a pass walks as that walk ends), so a producer whose
+   # list is not declared yet is invisible here — the self-heal where such a list is declared
+   # (Wiring._pruneWiresOntoDestroyedTargets) is the same invariant's other chokepoint;
+   # together they are total.
+@@ -526,7 +549,15 @@ class DataflowEngine
+     # sink application JOINS this window (world._inLayoutMutation), so the pass settles ONCE;
+     # _changed()-only sinks add nothing to it. Wrapping the recompute here also makes a
+     # geometry-mutating recompute throw (the purity law, spec §9.5) instead of misbehaving.
+-    world._settleLayoutsAfter => @_walkOrderedPass ordered, snapshotSet, forcedSet, valuelessSet
++    #   The index stands still while the walk reads it: a wire list that changes inside the walk is mirrored
++    # as the walk ends (ensureWireEdges). In the finally, so a walk a sink threw out of leaves no list held
++    # into a later cycle.
++    @_walkingAPass = true
++    try
++      world._settleLayoutsAfter => @_walkOrderedPass ordered, snapshotSet, forcedSet, valuelessSet
++    finally
++      @_walkingAPass = false
++      @_declareHeldWireLists()
+     return
+ 
+   _walkOrderedPass: (ordered, snapshotSet, forcedSet, valuelessSet) ->

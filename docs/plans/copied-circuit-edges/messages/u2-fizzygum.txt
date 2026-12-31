@@ -1,0 +1,21 @@
+The engine holds a wire list that changes inside a pass; a fire only marks
+
+One rule now: a wire list is given to the engine at the moment it changes. A verb declares
+it, a joining widget declares it, and a list that changes while the engine walks a pass is
+HELD by the engine and declared as that walk ends (DataflowEngine.ensureWireEdges,
+_declareHeldWireLists). The index stands still under the walk that reads it, as before;
+what goes is that a request made inside a drain was dropped and left to a later fire.
+
+So Wiring.fire derives nothing and prunes nothing: it marks its widget stale. Every list is
+the engine's from the moment it changed, and no list the index does not know stands in the
+world for a fire to prune.
+
+What a person can meet: a slider a formula put in a sheet cell is wired to its cell while
+the cell recomputes, inside a pass. That wire had no edge until the slider was dragged by
+hand, so a slider in a cell DRIVEN by a wire from outside moved and the formulas reading
+its cell did not. They follow now. A wire cut inside a pass no longer keeps its edge.
+
+A widget that dies in the pass that held its list is forgotten (removeAllEdgesOf): a
+destroyed widget keeps its wires, and must not be declared as the walk ends.
+
+Plan: docs/plans/copied-circuit-edges/copied-circuit-edges-plan.md (U2).

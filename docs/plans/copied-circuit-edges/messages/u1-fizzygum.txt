@@ -1,0 +1,21 @@
+A wire list that came with its widget is declared as the widget joins the world
+
+A copied or loaded circuit was dead past its first driven widget. The engine's edges were
+derived from a widget's wire list in two ways: a wire verb declared them as it made the wire,
+and a fire derived them later. The second way is skipped inside a drain, and a widget driven
+by a wire fires inside a drain. So a list that came with a copy, an opened widget file or a
+loaded desktop was declared only for a widget a person changed directly: the Degrees
+converter, duplicated, moved its first text and nothing past it.
+
+A subtree that joins the world is already walked once (Widget._addNoSettle), to declare a
+tracking control's opposite edge. The walk now asks each widget that holds wires one
+question, Wiring.declareEdges: drop a wire onto a destroyed target (the index never knew a
+copy's list, so death could not sever it), make the index say what the list says, and add a
+tracking wire's opposite edge. It moves no value: a copy arrives saying what its original
+says, and follows the next change.
+
+ensureTrackingEdges is private now (_ensureTrackingEdges): its callers are Wiring's own.
+The fire is untouched here: its derivation still serves a wire made inside a pass, which the
+next commit moves to the engine.
+
+Plan: docs/plans/copied-circuit-edges/copied-circuit-edges-plan.md (U1).

@@ -1,0 +1,6 @@
+Docs: a copied or loaded circuit works past its first driven widget, closed
+
+The backlog's item "a copied or loaded circuit is dead past its calculating node" is closed
+and moved to the plan's ledger; the plan is archived with what its run found.
+
+Plan: docs/archive/copied-circuit-edges/copied-circuit-edges-plan.md (U3).

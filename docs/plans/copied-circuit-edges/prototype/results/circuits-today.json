@@ -1,0 +1,456 @@
+{
+ "build": "/Users/davidedellacasa/code/Fizzygum-all/Fizzygum-builds/latest",
+ "errors": [],
+ "scenarios": {
+  "slider > text": {
+   "original": {
+    "tailOnArrival": "50",
+    "wireEdgesOnArrival": [
+     1,
+     0
+    ],
+    "tailAfterDrive": "10",
+    "wanted": "10",
+    "delivers": true,
+    "wireEdgesAfter": [
+     1,
+     0
+    ]
+   },
+   "copied": {
+    "tailOnArrival": "10",
+    "wireEdgesOnArrival": [
+     0,
+     0
+    ],
+    "tailAfterDrive": "33",
+    "wanted": "33",
+    "delivers": true,
+    "wireEdgesAfter": [
+     1,
+     0
+    ]
+   },
+   "loaded": {
+    "tailOnArrival": "10",
+    "wireEdgesOnArrival": [
+     0,
+     0
+    ],
+    "tailAfterDrive": "44",
+    "wanted": "44",
+    "delivers": true,
+    "wireEdgesAfter": [
+     1,
+     0
+    ]
+   },
+   "originalTailAtEnd": "10"
+  },
+  "slider > node > text": {
+   "original": {
+    "tailOnArrival": "100",
+    "wireEdgesOnArrival": [
+     1,
+     1,
+     0
+    ],
+    "tailAfterDrive": "20",
+    "wanted": "20",
+    "delivers": true,
+    "wireEdgesAfter": [
+     1,
+     1,
+     0
+    ]
+   },
+   "copied": {
+    "tailOnArrival": "20",
+    "wireEdgesOnArrival": [
+     0,
+     0,
+     0
+    ],
+    "tailAfterDrive": "20",
+    "wanted": "66",
+    "delivers": false,
+    "wireEdgesAfter": [
+     1,
+     0,
+     0
+    ]
+   },
+   "loaded": {
+    "tailOnArrival": "20",
+    "wireEdgesOnArrival": [
+     0,
+     0,
+     0
+    ],
+    "tailAfterDrive": "20",
+    "wanted": "88",
+    "delivers": false,
+    "wireEdgesAfter": [
+     1,
+     0,
+     0
+    ]
+   },
+   "originalTailAtEnd": "20"
+  },
+  "slider > node > node > text": {
+   "original": {
+    "tailOnArrival": "101",
+    "wireEdgesOnArrival": [
+     1,
+     1,
+     1,
+     0
+    ],
+    "tailAfterDrive": "21",
+    "wanted": "21",
+    "delivers": true,
+    "wireEdgesAfter": [
+     1,
+     1,
+     1,
+     0
+    ]
+   },
+   "copied": {
+    "tailOnArrival": "21",
+    "wireEdgesOnArrival": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "tailAfterDrive": "21",
+    "wanted": "67",
+    "delivers": false,
+    "wireEdgesAfter": [
+     1,
+     0,
+     0,
+     0
+    ]
+   },
+   "loaded": {
+    "tailOnArrival": "21",
+    "wireEdgesOnArrival": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "tailAfterDrive": "21",
+    "wanted": "89",
+    "delivers": false,
+    "wireEdgesAfter": [
+     1,
+     0,
+     0,
+     0
+    ]
+   },
+   "originalTailAtEnd": "21"
+  },
+  "node (input set by a program) > text": {
+   "original": {
+    "tailOnArrival": "0",
+    "wireEdgesOnArrival": [
+     1,
+     0
+    ],
+    "tailAfterDrive": "20",
+    "wanted": "20",
+    "delivers": true,
+    "wireEdgesAfter": [
+     1,
+     0
+    ]
+   },
+   "copied": {
+    "tailOnArrival": "20",
+    "wireEdgesOnArrival": [
+     0,
+     0
+    ],
+    "tailAfterDrive": "20",
+    "wanted": "66",
+    "delivers": false,
+    "wireEdgesAfter": [
+     0,
+     0
+    ]
+   },
+   "loaded": {
+    "tailOnArrival": "20",
+    "wireEdgesOnArrival": [
+     0,
+     0
+    ],
+    "tailAfterDrive": "20",
+    "wanted": "88",
+    "delivers": false,
+    "wireEdgesAfter": [
+     0,
+     0
+    ]
+   },
+   "originalTailAtEnd": "20"
+  },
+  "slider > slider > text": {
+   "original": {
+    "tailOnArrival": "50",
+    "wireEdgesOnArrival": [
+     1,
+     1,
+     0
+    ],
+    "tailAfterDrive": "10",
+    "wanted": "10",
+    "delivers": true,
+    "wireEdgesAfter": [
+     1,
+     1,
+     0
+    ]
+   },
+   "copied": {
+    "tailOnArrival": "10",
+    "wireEdgesOnArrival": [
+     0,
+     0,
+     0
+    ],
+    "tailAfterDrive": "10",
+    "wanted": "33",
+    "delivers": false,
+    "wireEdgesAfter": [
+     1,
+     0,
+     0
+    ]
+   },
+   "loaded": {
+    "tailOnArrival": "10",
+    "wireEdgesOnArrival": [
+     0,
+     0,
+     0
+    ],
+    "tailAfterDrive": "10",
+    "wanted": "44",
+    "delivers": false,
+    "wireEdgesAfter": [
+     1,
+     0,
+     0
+    ]
+   },
+   "originalTailAtEnd": "10"
+  },
+  "slider > text > text": {
+   "original": {
+    "tailOnArrival": "50",
+    "wireEdgesOnArrival": [
+     1,
+     1,
+     0
+    ],
+    "tailAfterDrive": "10",
+    "wanted": "10",
+    "delivers": true,
+    "wireEdgesAfter": [
+     1,
+     1,
+     0
+    ]
+   },
+   "copied": {
+    "tailOnArrival": "10",
+    "wireEdgesOnArrival": [
+     0,
+     0,
+     0
+    ],
+    "tailAfterDrive": "10",
+    "wanted": "33",
+    "delivers": false,
+    "wireEdgesAfter": [
+     1,
+     0,
+     0
+    ]
+   },
+   "loaded": {
+    "tailOnArrival": "10",
+    "wireEdgesOnArrival": [
+     0,
+     0,
+     0
+    ],
+    "tailAfterDrive": "10",
+    "wanted": "44",
+    "delivers": false,
+    "wireEdgesAfter": [
+     1,
+     0,
+     0
+    ]
+   },
+   "originalTailAtEnd": "10"
+  },
+  "slider > fanout > its pin > text": {
+   "original": {
+    "tailOnArrival": "50",
+    "wireEdgesOnArrival": [
+     1,
+     0,
+     0
+    ],
+    "pinEdges": 1,
+    "tailAfterDrive": "10",
+    "wanted": "10",
+    "delivers": true,
+    "wireEdgesAfter": [
+     1,
+     0,
+     0
+    ]
+   },
+   "copied": {
+    "tailOnArrival": "10",
+    "wireEdgesOnArrival": [
+     0,
+     0,
+     0
+    ],
+    "pinEdges": 0,
+    "tailAfterDrive": "10",
+    "wanted": "33",
+    "delivers": false,
+    "wireEdgesAfter": [
+     1,
+     0,
+     0
+    ]
+   },
+   "loaded": {
+    "tailOnArrival": "10",
+    "wireEdgesOnArrival": [
+     0,
+     0,
+     0
+    ],
+    "pinEdges": 0,
+    "tailAfterDrive": "10",
+    "wanted": "44",
+    "delivers": false,
+    "wireEdgesAfter": [
+     1,
+     0,
+     0
+    ]
+   },
+   "originalTailAtEnd": "10"
+  },
+  "slider > the bang of a slider > text": {
+   "original": {
+    "tailOnArrival": "50",
+    "wireEdgesOnArrival": [
+     1,
+     1,
+     0
+    ],
+    "tailAfterDrive": "50",
+    "wanted": "50",
+    "delivers": true,
+    "wireEdgesAfter": [
+     1,
+     1,
+     0
+    ]
+   },
+   "copied": {
+    "tailOnArrival": "50",
+    "wireEdgesOnArrival": [
+     0,
+     0,
+     0
+    ],
+    "tailAfterDrive": "aside",
+    "wanted": "50",
+    "delivers": false,
+    "wireEdgesAfter": [
+     1,
+     0,
+     0
+    ]
+   },
+   "loaded": {
+    "tailOnArrival": "50",
+    "wireEdgesOnArrival": [
+     0,
+     0,
+     0
+    ],
+    "tailAfterDrive": "aside",
+    "wanted": "50",
+    "delivers": false,
+    "wireEdgesAfter": [
+     1,
+     0,
+     0
+    ]
+   },
+   "originalTailAtEnd": "50"
+  },
+  "palette > colour picker > a rectangle's colour": {
+   "original": {
+    "tailOnArrival": "rgb(255,255,255)",
+    "wireEdgesOnArrival": [
+     1,
+     0
+    ],
+    "tailAfterDrive": "rgb(255,177,119)",
+    "wanted": "rgb(255,177,119)",
+    "delivers": true,
+    "wireEdgesAfter": [
+     1,
+     0
+    ]
+   },
+   "copied": {
+    "tailOnArrival": "rgb(255,177,119)",
+    "wireEdgesOnArrival": [
+     0,
+     0
+    ],
+    "tailAfterDrive": "rgb(255,177,119)",
+    "wanted": "rgb(199,255,119)",
+    "delivers": false,
+    "wireEdgesAfter": [
+     0,
+     0
+    ]
+   },
+   "loaded": {
+    "tailOnArrival": "rgb(255,177,119)",
+    "wireEdgesOnArrival": [
+     0,
+     0
+    ],
+    "tailAfterDrive": "rgb(255,177,119)",
+    "wanted": "rgb(135,255,119)",
+    "delivers": false,
+    "wireEdgesAfter": [
+     0,
+     0
+    ]
+   },
+   "originalTailAtEnd": "rgb(255,177,119)"
+  }
+ }
+}
