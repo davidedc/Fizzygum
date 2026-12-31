@@ -47,7 +47,7 @@ equal-value cutoff terminate a cascade instead. Do not reintroduce the retired t
 
 | Term | Meaning |
 |---|---|
-| **fire / `Wiring.fire`** | a wire's producer marks ITSELF stale (its wiring derives its edges from its `wires`, then `markStale`; unwired, a bare `markNonValueChange`); the drain PULLS the value and delivers it — no value travels on the fire |
+| **fire / `Wiring.fire`** | a wire's producer marks ITSELF stale (`markStale`; unwired, a bare `markNonValueChange`) and derives no edge: a wire has its edge from the moment its list changed; the drain PULLS the value and delivers it — no value travels on the fire |
 | **connection (calculation) token** | RETIRED (Phase 6d): the `_acceptsConnectionToken` cycle-guard stamps, DELETED — the engine's visit-once + equal-value cutoff replace them |
 | **cascade** | RETIRED (Phase 6d): a token-stamped chain of connection firings — now a dataflow recompute pass |
 | **wire, target, action** | these SURVIVE into the dataflow domain (a wire declares an edge) |

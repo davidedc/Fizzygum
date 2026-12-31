@@ -2,6 +2,14 @@
 
 **A copied or loaded circuit works past its first driven widget.**
 
+> **ARCHIVED 2026-12-31 — CLOSED, COMPLETE, on one green gauntlet, 34 legs of 34.** U1 to U3 in one unattended session
+> (Opus), by Appendix D's prompt: this plan committed (Fizzygum `37ce70c9`), U1 (Fizzygum `3fd3f67d`, Fizzygum-tests
+> `1409aeac5d`), U2 (Fizzygum `bf8f470d`, Fizzygum-tests `2a9525dc18`), then this close, which is U3. The living rules are
+> `Wiring.declareEdges`'s comment (`src/basic-widgets/Wiring.coffee`), `DataflowEngine.ensureWireEdges`'s and
+> `src/dataflow/CLAUDE.md` ("Edges derive from the wire list"). What the plan did not foresee is under "As built", before
+> the ledger. The verdict line:
+> `GAUNTLET EXIT=0 OK — static:PASS(94s) dpr1:PASS(470s) script:PASS(412s) apihold:PASS(718s) dpr2:PASS(485s) webkit:PASS(540s) apps:PASS(173s) parts:PASS(159s) menusweep:PASS(70s) pinsweep:PASS(8s) graph:PASS(17s) selftests:PASS(1868s) paint:PASS(535s) tiernaming:PASS(504s) settle:PASS(890s) capstone:PASS(483s) refs:PASS(283s) revisits:PASS(473s) census:PASS(11s) serialization:PASS(234s) storage:PASS(545s) islandtruth:PASS(462s) vmtruth:PASS(536s) finger:PASS(772s) dpr2-script:PASS(343s) webkit-script:PASS(345s) paint-script:PASS(376s) tiernaming-script:PASS(354s) settle-script:PASS(846s) capstone-script:PASS(337s) revisits-script:PASS(331s) storage-script:PASS(372s) islandtruth-script:PASS(325s) vmtruth-script:PASS(370s) total=3597s (2026-12-31 21:52:41)`
+
 > **PLAN ONLY. Written to be executed COLD by an LLM or an engineer with ZERO prior context.**
 > Nothing in the working trees has been changed by the writing of it. Everything an executing session
 > needs is in this file, in the folders beside it (`patches/`, `messages/`, `prototype/`), or one named
@@ -1027,10 +1035,36 @@ and loaded.
 
 ---
 
+## As built (2026-12-31): what the plan did not foresee
+
+**The code landed as planned.** Every patch applied unedited, with the file counts §7 states, and every figure a unit
+asks to compare was the one given: the pictures by their hashes (16, then 4), the plants, each failing by its claim (8
+rows, 14), the axis matrices (78 plays, 156), the four followers of each unit with no `WORLD_INVENTORY_` line, the
+presuites (697 tests, 698) and the suites by finger (678, 679) with no failure, call separation at 95 of 95, the graph
+rig's checks (64, 69), the menu sweep's 9729 items, the scripting API's 124 calls, the commits' file counts, the
+production tree, the four audits across the 23 tests, the filed probe ("66" and "88"). The fire observer printed its one
+known line and no other (42,602 fires, 9,842 by a widget holding wires, 516 inside a walk, 13 with a held list, 164,628
+cycles). No picture of the existing suite moved, and nothing was stopped on. What follows is the rest.
+
+**One living line the patches left stating the retired rule.** `NOMENCLATURE.md`'s row for `Wiring.fire` said the fire's
+wiring "derives its edges from its `wires`, then `markStale`". No patch touches that file, and a grep of the living text
+for the retired rule found it after U2. This close rewords the clause: a fire marks its widget stale and derives no edge.
+
+**The kept rig logs of `seen-failing/` are the same size** (`rig-on-the-base.log`, `rig-on-unit-1.log`), which reads like
+one file copied twice. They are two runs: `PASS` and `FAIL` are words of one length, and the logs differ in the two
+checks U1 repairs and in the count (five failing, three).
+
+**The gauntlet.** Taken once, green at once: 34 legs of 34 in 3597 s, none run a second time; `dpr1`, `dpr2` and `webkit`
+each played 698 tests and `finger` 679, none failed; the self-tests 31 files, 969 cases. No known CPU hog ran. Nothing
+under `src/`, `buildSystem/`, the tests or the harness changed after it. The presuites closed U1 in 359 s and U2 in 387.
+Beside the gauntlet there was one short look at its logs about every five minutes.
+
+---
+
 ## BACKLOG ledger (closed items, moved from docs/BACKLOG.md)
 
 - [x] **A copied or loaded circuit is dead past its calculating node** — a node marks itself stale and never derives the engine's edges from its wires (`PatchNodeWdgt.updateTarget`); only a fire or a new wire does. Measured: slider, node, text copied whole or saved and loaded, the text never follows — reachable, medium.
-  CLOSED (the date of U3's close): the owner's rulings 1 to 4 (2026-12-31), U1 and U2. The fault was not the node's: no widget driven by a wire derived its edges, so every copied or loaded circuit was dead past its first driven widget. A wire list is now declared as its widget joins the world (`Wiring.declareEdges`, asked by the walk in `Widget._addNoSettle`), and one that changes while the engine walks a pass is held and declared as that walk ends; a fire only marks. Held by `SystemTest_macroACopiedCircuitWorksPastItsFirstWidget`, `SystemTest_macroALoadedCircuitWorksPastItsFirstWidget`, `SystemTest_macroASliderInACellFollowsAWireFromOutside` and the graph rig's section 1.
+  CLOSED 2026-12-31: the owner's rulings 1 to 4 (2026-12-31), U1 and U2. The fault was not the node's: no widget driven by a wire derived its edges, so every copied or loaded circuit was dead past its first driven widget. A wire list is now declared as its widget joins the world (`Wiring.declareEdges`, asked by the walk in `Widget._addNoSettle`), and one that changes while the engine walks a pass is held and declared as that walk ends; a fire only marks. Held by `SystemTest_macroACopiedCircuitWorksPastItsFirstWidget`, `SystemTest_macroALoadedCircuitWorksPastItsFirstWidget`, `SystemTest_macroASliderInACellFollowsAWireFromOutside` and the graph rig's section 1.
 
 Noted, not queued (a limit by design, or one nobody reaches through the product):
 

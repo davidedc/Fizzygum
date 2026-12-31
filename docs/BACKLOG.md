@@ -469,7 +469,6 @@ AUTHORED 2026-12-22, a SURVEY of thirteen candidate arcs and fourteen small tidy
 ## Residual / parked items (owning doc archived)
 
 ### `archive/wires-for-any-value-widget/wires-for-any-value-widget-plan.md` — every widget with a value can drive a wire: a widget's wires are an object it answers (`Wiring`), the controller base class is gone, the switch button drives (✅ CLOSED 2026-12-31: U1–U3; living truth `architecture/widget-authoring-guidelines.md`, `src/dataflow/CLAUDE.md`, `Wiring`'s header; the items below are its §11's and what its checks found beside it)
-- [ ] **A copied or loaded circuit is dead past its calculating node** — a node marks itself stale and never derives the engine's edges from its wires (`PatchNodeWdgt.updateTarget`); only a fire or a new wire does. Measured: slider, node, text copied whole or saved and loaded, the text never follows — reachable, medium.
 - [ ] **A text field cannot drive a wire** — `StringFieldWdgt` has a value and names no kind of it; the text inside it drives, and that is what a person connects. Making the field drive is the three things `Wiring`'s header lists and a choice of which of the two a menu offers (owner 2026-12-30: it waits) — reachable, low.
 - [ ] **`SystemTest_macroSheetScrollIndicators` fails played alone at `--speed=normal`** — `no sampled point of a FrameGripWdgt meets a press`, every play, on the tree before the wires plan too; green at the suite's speed; what covers the grip is not identified — a watching browser's default speed, medium.
 
