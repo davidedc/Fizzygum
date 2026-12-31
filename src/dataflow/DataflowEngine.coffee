@@ -148,6 +148,10 @@ class DataflowEngine
     # the node the engine is currently applying an edge INTO (6b): its own onward-fire tail re-marks it —
     # the ECHO — which markStale then drops (spec §1.13). undefined outside _processNode.
     @_applyingNode = undefined
+    # true while a pass WALKS the index (_drainOnePass). A wire list asked to be mirrored then is HELD, by its
+    # producer, and declared as that walk ends (ensureWireEdges, _declareHeldWireLists).
+    @_walkingAPass = false
+    @_producersWithAHeldWireList = new Set
     # instrumentation (spec §10 measured-convergence posture)
     @lastDrainPassCount = 0
     @maxObservedPassCount = 0
@@ -233,25 +237,41 @@ class DataflowEngine
   # realisation of spec §8 "edges derive from the wires". Reconciling the whole list rather than one pair is
   # what makes un-wiring need no engine verb of its own: drop the record from the list, call this, and the
   # edge is gone because nothing derives it (connector plan §P4).
-  # Idempotent — a no-op when every wire already has its matching edge and no extra wire edge survives — so it
-  # is cheap to call on every fire. Called EAGERLY by the verbs (Wiring._addWire, so a wire's edge exists the
-  # moment it is made, by a menu or in code), as a widget JOINS the world with wires it was copied or loaded with
-  # (Wiring.declareEdges), and LAZILY (Wiring.fire, which covers a wire made mid-drain, skipped below).
+  # Idempotent — a no-op when every wire already has its matching edge and no extra wire edge survives — so a
+  # subtree that joins the world again costs one comparison a wire. Called by whoever changes a wire list, as it
+  # changes it: the verbs that make a wire, cut one or flip its policy (Wiring._addWire, unwireFrom,
+  # toggleFiresPerEventOfWire), so a wire's edge exists the moment it is made, by a menu or in code; and a
+  # widget JOINING the world with wires it was copied or loaded with (Wiring.declareEdges). Nothing derives an
+  # edge later than that: a fire only marks its widget stale (Wiring.fire).
   # ⚠ It rebuilds from scratch on ANY mismatch rather than diffing record by record: the wire lists in this
   # tree are one or two entries long, so the diff would be more code than it saves, and a rebuild cannot leave
   # a ghost behind. `_removeOutgoingWireEdgesOf` spares `firesOnAnyChange` records, so a consumer subscribed to
   # this producer keeps its subscription across the rebuild.
-  # Skipped mid-drain (@_recalculatingDataflow): the initiating fire runs at EVENT time, before the
-  # cycle's drain, so the edges are already declared by the time the drain walks the index; a mid-drain
-  # echo-fire (a ring intermediate's onward tail) is for already-declared edges, so the drain never mutates the
-  # index it is walking. Wire edges are never cycle-checked (the ring is intentional, spec §7), mirroring
-  # addEdge's callers.
+  # HELD WHILE A PASS WALKS (@_walkingAPass). A wire list can change inside a pass: a cell mounting the widget
+  # its formula made wires it to itself (CellWdgt.wireValueWidget), a sink can make or cut a wire. A rebuild
+  # there would delete and re-add entries of the very sets the walk is iterating, under an order the pass
+  # computed from the index as it stood. So the request is kept, by its producer, and made as that walk ends
+  # (_declareHeldWireLists): the wire has its edge before the next pass of the same drain orders itself, and
+  # that is the pass which walks the offer a wire just made pooled (Wiring.wireTo). Wire edges are never
+  # cycle-checked (the ring is intentional, spec §7), mirroring addEdge's callers.
   ensureWireEdges: (producer, wires) ->
-    return if @_recalculatingDataflow
+    if @_walkingAPass
+      @_producersWithAHeldWireList.add producer
+      return
     return if @_wireEdgesMatch producer, wires
     @_removeOutgoingWireEdgesOf producer
     return unless wires?
     @addEdge producer, wire.target, wire.edgeOpts() for wire in wires
+    return
+
+  # Make the declarations held while a pass walked (ensureWireEdges). Each is asked of its producer's wiring, as
+  # a joining widget's is (Wiring.declareEdges), so the list as it stands NOW is what is mirrored: a wire made
+  # and cut in the same walk leaves nothing, and one whose target died in it is pruned first.
+  _declareHeldWireLists: ->
+    return if @_producersWithAHeldWireList.size is 0
+    held = Array.from @_producersWithAHeldWireList
+    @_producersWithAHeldWireList.clear()
+    producer.wiring().declareEdges() for producer in held
     return
 
   # Does the index already say exactly what the wire list says? Counted BOTH ways: a wire with no edge and an
@@ -292,7 +312,7 @@ class DataflowEngine
     return
 
   # The node-death entry: remove this node as BOTH producer and consumer, and forget any pooled
-  # staleness / cached value for it. A dead node left in the index is a leak AND a ghost
+  # staleness / cached value / held wire list for it. A dead node left in the index is a leak AND a ghost
   # recompute. Callers: cell delete/re-commit (2c), socket unmount (4), a widget's death
   # (fullDestroy, 6b).
   removeAllEdgesOf: (node) ->
@@ -309,6 +329,9 @@ class DataflowEngine
     @forcedPool.delete node
     @valuelessPool.delete node
     @connectionPool.delete node
+    # a wire list held for the walk's end (ensureWireEdges) is not declared for a node that died in that walk:
+    # a destroyed widget keeps its `wires`, and declaring them would put the corpse back in the index
+    @_producersWithAHeldWireList.delete node
     @lastValues.delete node
     return
 
@@ -321,7 +344,7 @@ class DataflowEngine
   # the reverse index knows un-wires the dying target with full unwireFrom hygiene (list
   # record, tracking reverse edge, the producer's announcement, membership chokepoint).
   # ⚠ The reverse index knows a wire only once it is declared (a copied or loaded widget's as
-  # it joins the world, a wire made mid-drain at its widget's next fire), so a producer whose
+  # it joins the world, a wire made while a pass walks as that walk ends), so a producer whose
   # list is not declared yet is invisible here — the self-heal where such a list is declared
   # (Wiring._pruneWiresOntoDestroyedTargets) is the same invariant's other chokepoint;
   # together they are total.
@@ -526,7 +549,15 @@ class DataflowEngine
     # sink application JOINS this window (world._inLayoutMutation), so the pass settles ONCE;
     # _changed()-only sinks add nothing to it. Wrapping the recompute here also makes a
     # geometry-mutating recompute throw (the purity law, spec §9.5) instead of misbehaving.
-    world._settleLayoutsAfter => @_walkOrderedPass ordered, snapshotSet, forcedSet, valuelessSet
+    #   The index stands still while the walk reads it: a wire list that changes inside the walk is mirrored
+    # as the walk ends (ensureWireEdges). In the finally, so a walk a sink threw out of leaves no list held
+    # into a later cycle.
+    @_walkingAPass = true
+    try
+      world._settleLayoutsAfter => @_walkOrderedPass ordered, snapshotSet, forcedSet, valuelessSet
+    finally
+      @_walkingAPass = false
+      @_declareHeldWireLists()
     return
 
   _walkOrderedPass: (ordered, snapshotSet, forcedSet, valuelessSet) ->

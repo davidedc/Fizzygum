@@ -971,11 +971,11 @@ class Widget extends TreeNode
     world.wdgtsDetectingClickOutsideMeOrAnyOfMeChildren.delete @
     # node-death, both halves (spec §2 + graph-edges plan §4.3). First SEVER the wires still
     # aiming at me: they live on each living producer's own @wires list, which the engine's
-    # reverse index — still populated at this point — can find; left in place, the producer's
-    # next fire would re-declare an edge onto my corpse and the drain would deliver into it
-    # (the dead-target-wire spike). Then drop my own edges from the shared index — a dead node
-    # left in @edgesFrom/@edgesTo is a leak AND a ghost recompute. Both are cheap no-ops for a
-    # widget that was never a node.
+    # reverse index — still populated at this point — can find; left in place, the next
+    # declaration of the producer's list (a wire made or cut on it) would re-declare an edge
+    # onto my corpse and the drain would deliver into it (the dead-target-wire spike). Then
+    # drop my own edges from the shared index — a dead node left in @edgesFrom/@edgesTo is a
+    # leak AND a ghost recompute. Both are cheap no-ops for a widget that was never a node.
     world.dataflow?.severWiresIntoDyingNode @
     world.dataflow?.removeAllEdgesOf @
     # my own wires die with me: anything only I was driving may just have become lost
@@ -4346,10 +4346,9 @@ class Widget extends TreeNode
     # re-declares its own (dataflow spec §2). Only the add ROOT hears _reactToBeingAdded, so the
     # declaration is the add's to make, for the whole subtree: every widget in it that holds
     # wires declares them (Wiring.declareEdges), the forward edges and a tracking control's
-    # opposite one. Without it a copied or loaded circuit stops at its first driven widget (a
-    # widget driven by a wire fires its own wires inside the drain, where no edge is derived),
-    # and the scrollbar of a duplicated or snapshot-loaded viewport stops following its content
-    # until a drag fires it. It moves no value: a copy arrives saying what its original says.
+    # opposite one. Without it a copied or loaded circuit delivers nothing and the scrollbar of
+    # a duplicated or snapshot-loaded viewport does not follow its content: no fire derives an
+    # edge (Wiring.fire). It moves no value: a copy arrives saying what its original says.
     # Idempotent, and asked only of a widget that holds wires.
     unless aWdgt.isOrphan()
       aWdgt.forAllChildrenBottomToTop (each) -> each.wiring().declareEdges() if each.wires?

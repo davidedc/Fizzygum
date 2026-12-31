@@ -4586,7 +4586,8 @@ class WorldWdgt extends IconGridPanelWdgt
   # the holder itself resting in the bin only means the rescue is one step
   # further away.
   # A tree walk, not an index read: wires live on each widget's own `wires`
-  # list and the engine index is derived lazily, so only the walk answers
+  # list, and the engine's index mirrors a list only once its widget has
+  # joined the world (Wiring.declareEdges), so only the walk answers
   # completely. O(everything widget-bearing), and close is a user gesture, so
   # that is fine.
   anyReferenceOrWireIntoWdgt: (whichWdgt) ->

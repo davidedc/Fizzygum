@@ -98,8 +98,11 @@ Node roles:
   copied or restored subtree the rebuild happens as it JOINS the world: `Widget._addNoSettle`
   has every widget in the subtree that holds wires declare them (`Wiring.declareEdges`): the
   forward edges and a tracking control's reverse one. The add makes the declaration because only
-  the add root hears `_reactToBeingAdded`, and a first fire cannot make it: a widget driven by a
-  wire fires its own wires inside the drain, where no edge is derived.
+  the add root hears `_reactToBeingAdded`, and no fire makes it later: a fire derives no edge (one
+  that did could serve only a widget changed at event time, and a widget driven by a wire fires
+  inside a pass). A wire list that changes while a pass walks the index is held by the engine and
+  mirrored as that walk ends: the index stands still under the walk, and the wire has its edge for
+  the next pass of the same drain.
 
 **Rationale (decisive):** widget-stored references already survive both structure-copy
 mechanisms for free — duplication (the `Duplicator` engine, `src/duplication/`, remaps

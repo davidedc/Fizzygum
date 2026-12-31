@@ -73,11 +73,14 @@ and engine delivery is the only path:
   `ViewportWdgt` scrollbar's `@hBar.wiring().trackTarget @, "setScrollX"`, the prompt slider's
   `slider.wiring().declareWireTo @, "takeSliderValue"`). A widget that JOINS the world with wires it
   was copied or loaded with declares them then (`Wiring.declareEdges`, asked of the whole joining
-  subtree by `Widget._addNoSettle`). `Wiring.fire` calls it lazily too (a no-op mid-drain), which
-  covers what those leave: a wire made while the engine drains.
-- **A wire carries no value; the drain PULLS it.** `Wiring.fire` is `ensureWireEdges` +
-  the tracking edges + `markStale` of its widget for a wired one, and a bare `markNonValueChange`
-  for an unwired one. `_processNode` → `_deliverIncomingWireValues` pushes each changed producer's
+  subtree by `Widget._addNoSettle`). ⚠ The index STANDS STILL while a pass walks it: a list that
+  changes inside a pass (a cell wiring to itself the widget its formula made, a sink making or
+  cutting a wire) is HELD by the engine and declared as that walk ends (`_declareHeldWireLists`),
+  so the wire has its edge for the next pass of the same drain, the one that walks the offer it
+  pooled. Nothing derives an edge later than that.
+- **A wire carries no value; the drain PULLS it.** `Wiring.fire` is `markStale` of its widget for
+  a wired one and a bare `markNonValueChange` for an unwired one; it derives no edge.
+  `_processNode` → `_deliverIncomingWireValues` pushes each changed producer's
   value onto the consumer via the wire action, routed through the target's `_<action>Connector`
   lane, which joins the pass settle. A widget SINK then takes the equal-value cutoff on its pulled
   `dataflowValue` (`Widget.dataflowValue -> @exportedValue()`, which resolves through the widget's
@@ -129,10 +132,10 @@ references), so a duplicated or restored wired structure needs no engine fix-up 
 re-declares its edges. ⚠ For a copied or restored SUBTREE that happens as it joins the world:
 `Widget._addNoSettle` has every widget in the subtree that holds wires declare them
 (`Wiring.declareEdges`: the forward edges, and a tracking control's opposite one). The add makes it
-because only the add ROOT hears `_reactToBeingAdded`, and it cannot wait for a first fire because a
-widget DRIVEN by a wire fires its own wires inside the drain, where no edge is derived (without it a
-copied or loaded circuit stops at its first driven widget, and a scrollbar nested in a duplicated or
-loaded viewport does not follow its content until a drag fires it). The declaration moves no value: a
+because only the add ROOT hears `_reactToBeingAdded`, and no fire makes it later: a fire derives no
+edge, since one that did could serve only a widget changed at event time, and a widget DRIVEN by a wire
+fires inside a pass (without the declaration a copied or loaded circuit delivers nothing, and a
+scrollbar nested in a duplicated or loaded viewport does not follow its content). It moves no value: a
 copy arrives saying what its original says. Nothing the engine holds is ever serialized.
 
 ## Node protocol (duck-typed)
@@ -215,12 +218,15 @@ node: it tells the toolbars it wears directly.
 - **Node death is TWO verbs, in order** (`Widget._destroyNoSettle` calls both):
   `severWiresIntoDyingNode` first — every producer the reverse index knows un-wires the dying
   target, because a wire record left on a LIVING controller's `@wires` would be faithfully
-  re-declared by the next derivation and the drain would deliver into the corpse — then
-  `removeAllEdgesOf`, which drops the node from BOTH adjacency maps and the pools (a dead node
-  left in the index is a leak AND a ghost recompute). A wire is in the index only once declared (a
-  copied or loaded widget's as it joins the world), so sever alone is partial;
-  `Wiring._pruneWiresOntoDestroyedTargets`, run where such a list is declared (`declareEdges`,
-  `fire`), is the same invariant's other chokepoint: no wire record outlives its target.
+  re-declared the next time that list is (a wire made or cut on it) and the drain would deliver
+  into the corpse — then
+  `removeAllEdgesOf`, which drops the node from BOTH adjacency maps, the pools and the wire lists
+  held for a walk's end (a dead node left in the index is a leak AND a ghost recompute, and a
+  destroyed widget keeps its `wires`). A wire is in the index only once declared (a copied or
+  loaded widget's as it joins the world, a wire made while a pass walks as that walk ends), so
+  sever alone is partial; `Wiring._pruneWiresOntoDestroyedTargets`, run where such a list is
+  declared (`declareEdges`), is the same invariant's other chokepoint: no wire record outlives
+  its target.
 - **A producer's out-edges are not all wires.** It owns as many WIRES as it has `WireSpec` records
   (connector plan §P4) plus any number of edges from consumers that merely re-read it, so a re-wire
   clears the wires only (`_removeOutgoingWireEdgesOf`) — clearing everything would silently

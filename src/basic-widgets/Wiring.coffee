@@ -1,8 +1,8 @@
 # THE WIRES A WIDGET DRIVES OTHERS BY: the verbs that make and cut them (wireTo, wirePinTo, trackTarget,
 # declareWireTo, bindTo, unwireFrom), the questions asked about them, the menus that offer them, the FIRE that
 # tells the dataflow engine my widget's value moved (fire), and the DECLARATION that gives the engine the edges of
-# wires that reached my widget with no verb, by a copy or a load (declareEdges). The engine keeps the wires as
-# its edges: src/dataflow/CLAUDE.md.
+# my widget's wires where no verb could: wires that reached it by a copy or a load, and a list a verb changed
+# while the engine walked a pass (declareEdges). The engine keeps the wires as its edges: src/dataflow/CLAUDE.md.
 #   A widget DRIVES because it PRODUCES A VALUE, never because of what it extends: it says what kind of value
 # (Widget.producesPinKind), and from then on whoever wants its wires asks it for me (its wiring()). A widget that
 # produces no value answers nothing there, and that is the whole capability test: `aWidget.wiring()?.wireTo …`
@@ -97,8 +97,8 @@ class Wiring
   #   A wire IS a dataflow edge (spec §8): the index is derived/disposable (spec §2) and re-declared by the client
   # on load/copy; here the client is the wire list itself. A wire made by a verb is declared HERE, the moment it
   # is made; a wire the list brought with it (a widget copied or loaded with its wires) is declared as its widget
-  # joins the world (declareEdges). fire re-derives LAZILY too, which covers what those two leave: a wire made
-  # while the engine drains, where this declaration is skipped (DataflowEngine.ensureWireEdges).
+  # joins the world (declareEdges). Made while the engine walks a pass, the declaration is held by the engine and
+  # made as that walk ends (DataflowEngine.ensureWireEdges). Nothing derives an edge later than that.
   _addWire: (theTarget, action, opts = {}) ->
     @widget.wires ?= []
     wire = @_wireFor theTarget, action
@@ -139,10 +139,9 @@ class Wiring
   # THE UN-WIRE VERB's death-driven sibling: drop every wire whose TARGET is destroyed, with unwireFrom's full
   # hygiene. Sever-at-death (DataflowEngine.severWiresIntoDyingNode) prunes these eagerly through the engine's
   # reverse index, but that index knows a wire only once it is declared: a copied or loaded widget's as it joins
-  # the world, a wire made mid-drain at its widget's next fire. A target destroyed before then leaves a record
-  # death could not see. Healing at the two funnels that declare such a list (declareEdges, fire) makes the
-  # invariant total: no wire record outlives its target, so no derivation can re-declare an edge onto a corpse
-  # and nothing can deliver into one.
+  # the world, a wire made while a pass walks as that walk ends. A target destroyed before then leaves a record
+  # death could not see. Healing where such a list is declared (declareEdges) makes the invariant total: no wire
+  # record outlives its target, so no declaration can put an edge onto a corpse and nothing can deliver into one.
   _pruneWiresOntoDestroyedTargets: ->
     return unless @widget.wires?
     for wire in @widget.wires.slice() when wire.target?.destroyed
@@ -274,7 +273,7 @@ class Wiring
     @wireTo theTarget, action
 
   # THE FIRE: my widget's value moved. The ONE onward tell, called by the widget where its value is written. It
-  # derives the producer->target edges from the wire list (ensureWireEdges) and marks the widget stale; the
+  # marks the widget stale and derives nothing: the edges of its wires are the engine's already (declareEdges). The
   # engine's drain then PULLS its dataflowValue and DELIVERS it along each edge
   # (DataflowEngine._deliverWireValue), routing to the target's dedicated _<action>Connector variant when it
   # defines one (the reactive settle lane that JOINS an enclosing settle: Widget._settleLayoutsAfterOrJoinEnclosingPass
@@ -282,9 +281,6 @@ class Wiring
   # settle, so the public name is already sound: census, connection-cascade-settle-fix-plan.md fact 13). A wire's
   # action stays the menu-friendly public name everywhere (menus, hard-wired app circuits).
   fire: ->
-    # heal before deriving: a wire whose target DIED must neither re-declare its edge nor
-    # count as "there are wires" (see _pruneWiresOntoDestroyedTargets).
-    @_pruneWiresOntoDestroyedTargets()
     # ⭐ TWO JOBS, and the wire check belongs to only ONE of them. DELIVERING needs wires; ANNOUNCING does not: a
     # widget can be WATCHED by something it does not drive (a firesOnAnyChange re-reader, §P8), which is exactly a
     # FOLLOWER's situation. Were the announcement a side effect of the delivery, an unwired widget would change
@@ -301,13 +297,10 @@ class Wiring
     # dataflowValue when it delivers along its edges (spec §3, notifications carry no values). ONE markStale
     # serves however many wires there are: the drain walks the out-edges. markStale is echo-suppressed while the
     # engine is applying the widget (DataflowEngine.markStale).
-    #   Derive the edges from the wire list if they aren't declared yet. The verbs declare a wire as they make it
-    # and a joining widget declares the wires it came with (declareEdges), so what is left for this is a wire made
-    # while the engine drained, which the engine skips: it gets its edge here, the next time its widget fires at
-    # event time. Idempotent when the index already matches; no-op mid-drain.
-    world.dataflow.ensureWireEdges @widget, @widget.wires
-    # ...and, for a TRACKING control, the opposite edges from the same local facts (see below).
-    @_ensureTrackingEdges()
+    #   It derives NO edge. Every wire has its edge from the moment its list changed (the verbs; a joining
+    # widget's declareEdges; a list changed while a pass walked, as that walk ends), so a fire that derived would be
+    # a second way for an edge to come to be, and one that could work at event time only: a widget DRIVEN by a
+    # wire fires inside a pass.
     world.dataflow.markStale @widget
     return
 
@@ -316,10 +309,11 @@ class Wiring
   # so this is for a list that reached its widget with NO verb: the wires a widget was copied or loaded with.
   # The engine's index is derived, never copied or saved (dataflow spec §2), so such a widget arrives with its
   # records and none of its edges. A subtree joining the world asks this of every widget in it that holds wires
-  # (Widget._addNoSettle).
-  #   ⚠ Waiting for the widget's first fire instead does not do: a widget DRIVEN by a wire fires its own wires
-  # inside the drain, where no edge is derived, so a copied or loaded circuit stopped at its first driven widget
-  # (a slider drove a text, and what the text drove never heard).
+  # (Widget._addNoSettle). The engine asks it too, of a widget whose list a verb changed while a pass walked, as
+  # that walk ends (DataflowEngine.ensureWireEdges).
+  #   ⚠ The declaration cannot wait for the widget's first fire: a widget DRIVEN by a wire fires its own wires
+  # inside a pass, where the index stands still, so a copied or loaded circuit would stop at its first driven
+  # widget (a slider driving a text, and what the text drives never hearing).
   #   ⭐ It declares and moves NOTHING, as declareWireTo: a copy arrives saying what its original says, and an
   # offer on arrival would write over whatever a target was given since its wire last delivered. A widget whose
   # own value changes as it joins says so itself, by firing (a duplicated switch going back to its first button).
@@ -348,7 +342,7 @@ class Wiring
   #
   # Derive the tracking edges from the wire list, exactly the way ensureWireEdges derives the forward ones: the
   # index is derived and disposable (dataflow spec §2) and the client re-declares it, and the client here is the
-  # wire list. Idempotent, so it is cheap on every fire and on every re-add, which is what makes a duplicated or
+  # wire list. Idempotent, so it is cheap on every re-add, which is what makes a duplicated or
   # re-parented control re-subscribe with no bookkeeping of its own to duplicate or serialize. The half of
   # declareEdges that a tracking wire adds; trackTarget asks it as it makes one.
   #   Dedup asks the index (hasEdge) rather than keeping a field. That reads "is there ANY edge target → my
