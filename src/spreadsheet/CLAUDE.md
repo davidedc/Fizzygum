@@ -227,8 +227,8 @@ the SAME cycle as the Enter event (deterministic, spec §10). `@` inside a formu
   change.
 - **Interactivity IN (spec §9.3 Scenario A).** The cell wires an interactive value-widget
   (`wireValueWidget` → `widget.wiring()?.wireTo this, "cellInput"` — the two-operand wire verb, not the menu
-  adapter): a
-  drag fires `cellInput` → `SimpleSpreadsheetWdgt._markCellStaleFromHostedWidgetNoSettle` → `markStale` on the
+  adapter; any widget that answers a wiring, a slider and a switch button alike): a
+  drag or a press fires `cellInput` → `SimpleSpreadsheetWdgt._markCellStaleFromHostedWidgetNoSettle` → `markStale` on the
   cell → the pooled drain recomputes the cell (retaining the widget) and its dependents in one cycle.
   A presenter (branch 2) is "one-way glass" and is NOT wired. Drag-and-DROP of desktop widgets INTO
   cells is OUT of Phase-4 scope (deferred).

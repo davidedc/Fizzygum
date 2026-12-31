@@ -928,7 +928,8 @@ filter and its tooltip cannot describe different things; a class that declares o
 the `Wiring` of its wires, and one that declares none answers nothing), say `@wiring().fire()` where
 your value is written, and append the shared connect block with `@wiring().addMenuEntriesTo menu`
 after your own rows: it closes the menu, once. No base class is involved: a widget drives because it
-has a value. A subclass that adds rows puts them before the block, through a rows method its
+has a value (`SwitchButtonWdgt`, a plain `Widget`, drives the index of the button it shows, and those
+three things are all it does for it). A subclass that adds rows puts them before the block, through a rows method its
 parent calls ahead of it (`StringWdgt._addTextMenuEntries`, which `TextWdgt` extends), and never calls
 the block again — a second call shows every wire twice. Your wires are a LIST
 (`@wires`, one `WireSpec` each), so you drive as many things as you are connected to. Pick the

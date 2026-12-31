@@ -38,6 +38,11 @@ class SwitchButtonWdgt extends Widget
   ]
   principalPinLabel: "shown button"
 
+  # ...and that value DRIVES what I am wired to: a number, the index of the button showing. Saying the kind is
+  # what makes me answer my wiring (Widget.wiring), so my menu offers "Connect" and a sheet's cell that hosts
+  # me wires me to itself (CellWdgt.wireValueWidget): a formula that reads the cell follows a press.
+  producesPinKind: "numerical"
+
   # opts.showsAStateHeldElsewhere (default false) — see the field.
   constructor: (@buttons, opts = {}) ->
 
@@ -112,8 +117,8 @@ class SwitchButtonWdgt extends Widget
   # The reactive-CONNECTOR entrypoint (check-layering [P]; the setFontSize/_setFontSizeConnector
   # pattern): the dataflow engine delivers wired "setToggleState" deliveries HERE, JOINING the
   # drain's enclosing settle instead of opening a nested one (which the public wrapper's
-  # _settleLayoutsAfter would reject mid-window). No cycle guard: the core's announce is
-  # markStale, which the engine echo-suppresses for the node it is applying into; downstream
+  # _settleLayoutsAfter would reject mid-window). No cycle guard: the core's fire marks me stale,
+  # which the engine echo-suppresses for the node it is applying into; downstream
   # delivery belongs to the drain's own ordered walk.
   _setToggleStateConnector: (whichOne) ->
     @_settleLayoutsAfterOrJoinEnclosingPass => @_setToggleStateNoSettle whichOne
@@ -132,10 +137,9 @@ class SwitchButtonWdgt extends Widget
     if @buttonShown != whichOne
       @buttonShown = whichOne
       @_invalidateLayout()
-      # markStale, not markNonValueChange: this pin IS my principal one, so what changed is my VALUE,
-      # and the stronger verb wakes the re-readers too (DataflowEngine header: markStale fires EVERY
-      # out-edge, the firesOnAnyChange ones included).
-      world.dataflow.markStale @
+      # this pin IS my principal one, so what changed is my VALUE: the fire delivers it down my wires
+      # and wakes whoever re-reads me (Wiring.fire)
+      @wiring().fire()
     whichOne
 
   activated: (pos, arg2, arg3, arg4, arg5, arg6, arg7, arg8, arg9) ->
@@ -156,3 +160,8 @@ class SwitchButtonWdgt extends Widget
 
   _resetSwitchButton: ->
     @_setToggleStateNoSettle 0
+
+  # my wires' rows close my menu (Wiring.addMenuEntriesTo)
+  addWidgetSpecificMenuEntries: (widgetOpeningThePopUp, menu) ->
+    super
+    @wiring().addMenuEntriesTo menu
