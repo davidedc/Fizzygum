@@ -1,9 +1,11 @@
 # Notebook in Fizzygum — design proposal
 
-**STATUS: PROPOSAL 2026-11-24 — research done, design proposed, owner decisions D1–D4 (§7) open, NO code
-written.** Not yet a cold-executable plan: once D1–D4 are ruled, the next step is to author one from
-this proposal (`/author-plan`). Facts in §2 were verified against the working tree at Fizzygum
-`ccad1631` on 2026-11-24; anchor on the quoted class and method names, not on line numbers.
+**STATUS: PROPOSAL 2026-11-24 — research done, design proposed, owner decisions D1, D2 and D4 (§7) open
+(D3 is ruled: core), NO notebook code written.** Not yet a cold-executable plan: once D1, D2 and D4 are
+ruled, the next step is to author one from this proposal (`/author-plan`). Facts in §2 were verified
+against the working tree at Fizzygum `ccad1631` on 2026-11-24, and its formula paragraphs again when
+the formula became a core class (`docs/archive/node-as-cell/node-as-cell-plan.md`); anchor on the
+quoted class and method names, not on line numbers.
 
 The research behind it: [`js-notebook-references.md`](js-notebook-references.md) (the JS notebook
 material in the owner's notes, filtered and sorted by implementation size). A local HTML version with
@@ -42,16 +44,19 @@ header is the node contract: a node may implement `dataflowRecompute()`, `datafl
 
 **The spreadsheet already is a reactive notebook in grid form** (`src/spreadsheet/`, its own
 [`CLAUDE.md`](../../../src/spreadsheet/CLAUDE.md)):
-- `FormulaCompiler.commit(cell, source)`: the source is CoffeeScript; one scan of it (comments and
-  strings stripped) finds the names to bind, which become both the compiled function's parameters and
-  the cell's dataflow edges; compiled ONCE into `(boundNames) -> source`; a compile failure becomes a
-  `SYNTAX` `SheetError` value. `@` in a formula is the `SimpleSpreadsheetWdgt`.
-- `FormulaCompiler.TIME_SOURCES`: `seconds` and `frame` bind as numbers and as edges from the world's
+- `SheetCellRecord.commitSource(source)` makes a `Formula` (`src/dataflow/`, core): the source is
+  CoffeeScript; one scan of it (comments and strings stripped) finds the names to bind, which become
+  both the compiled function's parameters and the cell's dataflow edges; compiled ONCE into
+  `(boundNames) -> source`; a compile failure becomes a `SYNTAX` `FormulaError` value. `@` in a cell's
+  formula is the `SimpleSpreadsheetWdgt`. A `Formula` names no client: its holder hands it a pattern for
+  its own names (a cell: cell addresses; a calculating node: `in1` to `in4`) and says what each is
+  worth as it computes.
+- `Formula.TIME_SOURCES`: `seconds` and `frame` bind as numbers and as edges from the world's
   time sources, so a formula can animate.
 - `SheetCellRecord.dataflowRecompute`: a widget DROPPED into a cell is the cell's value (no formula
   runs); an error input short-circuits to the same error (error-as-value propagation); a reference to
-  a widget-valued cell yields the widget's exported value (`_resolveBoundName`), so a slider cell
-  reads as its number.
+  a widget-valued cell yields the widget's exported value (`SheetModel.exportedValueAt`), so a
+  slider cell reads as its number.
 - Presentation (spec §9.4): a Widget value presents itself, mounted live in the cell (`CellWdgt`); a
   value answering `cellPresenter()` is shown by the widget it returns (`Color.cellPresenter`, a swatch);
   anything else as text. A widget-valued cell keeps its live widget across recompute, save and scroll
@@ -60,9 +65,9 @@ header is the node contract: a node may implement `dataflowRecompute()`, `datafl
 - `SliderInCellButtonWdgt` (sheet toolbar) puts a slider in a cell by entering the source
   `new SliderWdgt 1, 100, 50, 1`.
 
-**The source is the truth.** `CalculatingPatchNodeWdgt` (`src/authoring/`) and `FormulaCompiler` keep
-the compiled function derived and never serialized; a restored node recompiles on its first
-recompute. `Widget.evaluateString`'s comment states the same limit from the other side: a function
+**The source is the truth.** A `Formula`'s holders, `SheetCellRecord` and `CalculatingPatchNodeWdgt`
+(`src/authoring/`), keep it derived and never serialized; a restored cell or node compiles its text
+again. `Widget.evaluateString`'s comment states the same limit from the other side: a function
 left in a field has no source, and a save refuses it.
 
 **Documents.** `DocumentWdgt` (`src/authoring/DocumentWdgt.coffee`) is the Docs Maker's document: a
@@ -89,9 +94,9 @@ Docs Maker document becomes an active essay with no new widget.
 - `NotebookWdgt`: a `MakerDocumentWdgt` whose stack holds the document's ordinary prose paragraphs and
   code cells.
 - A code cell: its source text above, a `CellWdgt`-style socket below for the value. Its record is
-  `SheetCellRecord` generalised to be addressed by a NAME instead of an A1 address; `FormulaCompiler`'s
-  "which identifiers bind" becomes a rule each client supplies (sheet: addresses; notebook: the names
-  its cells define). One compiler, one record, not copies.
+  `SheetCellRecord` generalised to be addressed by a NAME instead of an A1 address; "which identifiers
+  bind" is already a rule each holder of a `Formula` supplies (sheet: addresses; calculating node: its
+  input pins; notebook: the names its cells define). One compiler, one record, not copies.
 - Names: `out1`, `out2`, … by default (the In/Out numbering of the owner's 2017 spec), or a chosen
   name (D2). `@` in a cell is the notebook, as `@` in a formula is the sheet.
 - View mode (the payload's existing edit/view core) hides the sources: prose plus live outputs, an
@@ -156,8 +161,9 @@ notebook layout are the new pieces.
   being a thing to show.
 - **D2 — how a cell is named:** `name = expr` in the source (as in Observable) or a separate name
   field (as a sheet's address is).
-- **D3 — where the shared cell machinery lives:** stay in the `spreadsheet` part with `notebook`
-  requiring it, or move beside `DataflowEngine` in core.
+- **D3 — where the shared cell machinery lives:** RULED 2026-12-31: beside `DataflowEngine` in core.
+  The formula is there (`Formula`, `FormulaError`, `FormulaHelpers`); the cell record and the cell's
+  widget are still in the `spreadsheet` part, and move when the notebook needs them.
 - **D4 — dragging an output widget OUT of its cell:** the sheet defines dropping a widget in, not
   taking one out. Options: it leaves the cell (which then recomputes a new one), or it stays the
   cell's value wherever it is placed.

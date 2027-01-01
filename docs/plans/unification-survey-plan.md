@@ -963,6 +963,13 @@ shows it at another size may come back a size smaller" (`docs/architecture/paint
 ## §12. A calculating node is a cell outside a sheet
 
 **Win** Medium. **Effort** Medium. **Owner ruling first:** the notebook's D1 to D4.
+**Owner ruling:** RULED (2026-12-31), from before and after pictures. Of the notebook's four only D3
+was needed, and it is ruled: the shared formula code is core. A node's formula is the expression
+alone, in force as its edit ends; a broken one shows `#SYNTAX` or `#ERR` in the node's output box.
+**STATUS: DONE (2027-01-01), by its own plan,**
+`docs/archive/node-as-cell/node-as-cell-plan.md`, the authority where the two differ (what a cell and a
+node share is a `Formula` each holds, not a record; `FormulaCompiler` is gone; the four numbered
+inputs and the text output stay, each filed). What follows is the item as surveyed.
 
 **In plain words.** A spreadsheet cell and a patch-programming "calculating node" both hold a
 small formula and show its result. They use two evaluators and two editors. The node's is the

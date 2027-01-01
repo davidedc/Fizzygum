@@ -463,10 +463,16 @@ AUTHORED 2026-12-22, a SURVEY of thirteen candidate arcs and fourteen small tidy
 - [ ] §6 (Large; an arc of its own): a command declared once, a row of a command table (owner 2026-12-28); done: a text's commands and the toolbars' property tools (`archive/commands-as-rows/`); left: the other menus (its §11), which takes up "Menus as data" above
 - [ ] ⛔ §10 (Large; owner: a "do not re-attempt" to lift): the sheet as a plane in a viewport; takes up "finger scrolling for the spreadsheet" above
 - [ ] ⛔ §11 (Large; owner: a new island policy): a scaled drawing as a 1:1 drawing in a scale-to-fit island
-- [ ] ⛔ §12 (Medium; owner: the notebook's D1 to D4): a calculating node as a cell outside a sheet, one formula evaluator
 - [ ] §14 (a day or less each): fourteen small tidy-ups, each with its evidence
 
 ## Residual / parked items (owning doc archived)
+
+### `archive/node-as-cell/node-as-cell-plan.md` — a calculating node is a cell outside a sheet: one `Formula`, a core class a cell and a node each hold; the node's formula is an expression, in force as its edit ends, its errors shown in its output box (✅ CLOSED 2027-01-01: U1–U3; living truth `src/dataflow/CLAUDE.md` "Formulas", `Formula`'s and `CalculatingPatchNodeWdgt`'s headers; the items below are its §11's)
+- [ ] **A copied or loaded sheet declares its cells' edges as it is copied, not as it joins the world** — a copy never added leaves a subscriber on a time source its cells name; a node declares at the join, `SimpleSpreadsheetWdgt._recommitAllCells` does not (the plan's §11.1, its probe) — by program, low.
+- [ ] ⛔ **A pin per name a node's formula uses** — `price * qty` making two input pins; needs a wire that names the pin it lands on (owner: the wire vocabulary; the plan's §11.2).
+- [ ] ⛔ **A calculating node's output shown as a cell shows it** — a colour as a swatch, a widget live; in effect the notebook's code cell (owner: the notebook's D4; the plan's §11.3).
+- [ ] **A mark on a node's formula box while its text is not yet in force** — the notice and the comparison exist, the drawing and a ruling that it is wanted do not (the owner's look first; the plan's §11.4) — low.
+- [ ] **Two tests fail played alone at `--speed=normal`, before the node-as-cell plan too** — `macroSpreadsheetResizeViewport` (a title-bar drag lands its window at 8@8, not 20@10) and `macroInspectorFindsByName` (past the single runner's two-minute bound); green at the suite's speed — a watching browser's default, medium.
 
 ### `archive/wires-for-any-value-widget/wires-for-any-value-widget-plan.md` — every widget with a value can drive a wire: a widget's wires are an object it answers (`Wiring`), the controller base class is gone, the switch button drives (✅ CLOSED 2026-12-31: U1–U3; living truth `architecture/widget-authoring-guidelines.md`, `src/dataflow/CLAUDE.md`, `Wiring`'s header; the items below are its §11's and what its checks found beside it)
 - [ ] **A text field cannot drive a wire** — `StringFieldWdgt` has a value and names no kind of it; the text inside it drives, and that is what a person connects. Making the field drive is the three things `Wiring`'s header lists and a choice of which of the two a menu offers (owner 2026-12-30: it waits) — reachable, low.

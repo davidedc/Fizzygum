@@ -2,6 +2,14 @@
 
 **One formula, compiled once, for a sheet's cell and for a patch node.**
 
+> **ARCHIVED 2027-01-01 — CLOSED, COMPLETE, on one green gauntlet, 34 legs of 34.** U1 to U3 in one session
+> (Opus), by Appendix D's prompt: this plan committed (Fizzygum `dbb0c25c`), U1 (Fizzygum `dde0d1b1`, Fizzygum-tests
+> `97a28aa287`), U2 (Fizzygum `ab05f637`, Fizzygum-tests `150e13f62f`), then this close, which is U3. The living rules are
+> `src/dataflow/CLAUDE.md` ("Formulas") and the headers of `Formula` (`src/dataflow/Formula.coffee`) and
+> `CalculatingPatchNodeWdgt` (`src/authoring/`). What the plan did not foresee is under "As built", before the ledger. The
+> verdict line:
+> `GAUNTLET EXIT=0 OK — static:PASS(94s) dpr1:PASS(556s) script:PASS(441s) apihold:PASS(468s) dpr2:PASS(533s) webkit:PASS(553s) apps:PASS(122s) parts:PASS(100s) menusweep:PASS(71s) pinsweep:PASS(12s) graph:PASS(18s) selftests:PASS(1741s) paint:PASS(473s) tiernaming:PASS(508s) settle:PASS(885s) capstone:PASS(529s) refs:PASS(144s) revisits:PASS(537s) census:PASS(16s) serialization:PASS(156s) storage:PASS(439s) islandtruth:PASS(529s) vmtruth:PASS(475s) finger:PASS(763s) dpr2-script:PASS(356s) webkit-script:PASS(625s) paint-script:PASS(382s) tiernaming-script:PASS(353s) settle-script:PASS(820s) capstone-script:PASS(345s) revisits-script:PASS(344s) storage-script:PASS(361s) islandtruth-script:PASS(306s) vmtruth-script:PASS(353s) total=3575s (2027-01-01 09:30:28)`
+
 > **PLAN ONLY. Written to be executed COLD by an LLM or an engineer with ZERO prior context.**
 > Nothing in the working trees has been changed by the writing of it. Everything an executing session
 > needs is in this file, in the folders beside it (`patches/`, `messages/`, `prototype/`), or one named
@@ -1142,6 +1150,41 @@ runs alone for that reason.
   That table (`FAMILIES`, in `Fizzygum-tests/scripts/tier-naming-audit/tier-naming-prelude.js`) sorts
   geometry corners into their families; a formula taken from a text is no corner, and the audit's own
   advice for such a method is another word. MET, not argued: the rehearsal's first gauntlet (§5.9).
+
+---
+
+## As built (2027-01-01): what the plan did not foresee
+
+**The code landed as planned.** Every patch applied unedited, with the file counts §7 states, and the three gate numbers
+moved are the three U2's patch carries. What a unit asks to compare was the one given: every new or moved picture by its
+hash, the plants, each failing by its claim (6 rows, 33), the axis matrices (384 plays, 312), U2's four followers with no
+`WORLD_INVENTORY_` line, the presuites (698 tests, 701) and the suites by finger (679, 682) with no failure, the
+tier-naming gate's self-test (16 cases), the production tree, and both probes, the as-built readings with an empty diff.
+What follows is the rest.
+
+**U2's step 5 did not print its OK line: six `.DS_Store` files.** `check-new-references.js --unit=u2` exited 1 with
+`FAILED — 6 difference(s)`, each `UNLISTED … .DS_Store` under `SystemTest_macroDuplicatedInspectorDrivesCopiedTargetOnly`'s
+`automation-assets/`: the Finder's own files, from June and July 2026, ignored by git. The references themselves were all
+there, 152 files of 76 references, every hash right, none missing, none moved. The run stopped and asked; the owner ruled
+the step met (2027-01-01), with neither the files nor the program changed. The program lists a folder's every file, and
+the rehearsal's fresh clones held none of these.
+
+**Two sentences about moved pictures are wrong; the pictures are right.** Their hashes are the plan's, and what moved was
+measured pixel by pixel. Both sentences are also in the tests repository's commit messages, used as written.
+- §5.3 and §7.1 (and `97a28aa287`) say U1's class list stands "a few pixels higher". In
+  `macroCodeBrowserWalksPackageClassCategoryMethod` `image_1` its rows stand 9 px LOWER (18 at dpr 2), a pure shift. In
+  `macroFindInCodeFromASelectedName` `image_2` and `image_3` no row moves, only the scroll thumb.
+- §7.2 (and `150e13f62f`) says U2's inspector thumb is "a few pixels shorter". In
+  `macroDuplicatedInspectorDrivesCopiedTargetOnly` `image_2` it has the same length and stands 1 px lower (2 at dpr 2).
+
+**Two living lines the patches left naming a method that does not exist.** A search of the living text for the retired
+names found them after U2, and this close corrects both: `docs/architecture/serialization-duplication-reference.md` said
+`_formulaInForce` for the public `formulaInForce` (U2's patch wrote it), and the notebook proposal said
+`_resolveBoundName`, which U1 deletes, for `SheetModel.exportedValueAt`.
+
+**The gauntlet.** Taken once, green at once: 34 legs of 34 in 3575 s, none run a second time; `dpr1`, `dpr2` and `webkit`
+each played 701 tests and `finger` 682, none failed; the self-tests 31 files, 969 cases. Nothing under `src/`,
+`buildSystem/`, the tests or the harness changed after it. The presuites closed U1 in 351 s and U2 in 353.
 
 ---
 
