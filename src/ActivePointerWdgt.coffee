@@ -1562,6 +1562,26 @@ class ActivePointerWdgt extends Widget
   pressesOn: (aWdgt) ->
     @nonFloatDraggedWdgt is aWdgt or (@holdsPressOn(aWdgt) and @mouseOverList.has aWdgt)
 
+  # PUBLIC — THE PAGE'S CURSOR, reconciled to what I press or rest on: the one seat of the cursor, and
+  # the one write of it there is. It is what the widget I press or rest on says the pointer wears on it
+  # (pointerCursor, a CSS cursor name, answered by a widget that has one: a split's piece its axis, a
+  # frame's grip its resize, a link's button a link's hand), else the page's own (''). The widget I
+  # non-float drag answers first, wherever the pointer is, so a drag keeps its cursor while the pointer
+  # outruns a thin strip; then the innermost widget the pointer is over that answers one while I rest
+  # on it or press it (the over-list climbs from the root to the widget hit, so the last answer in it).
+  # The world has me do this once a cycle, before paint, as it reconciles the tooltip I declare
+  # (WorldWdgt.doOneCycle), so the cursor is a function of what I hold and of what the widget answers
+  # then: no widget puts a cursor up or takes one down, and none is left up by a widget that went away
+  # under the pointer.
+  reconcilePageCursor: ->
+    cursor = @nonFloatDraggedWdgt?.pointerCursor?()
+    unless cursor?
+      @mouseOverList.forEach (each) =>
+        cursor = (each.pointerCursor?() ? cursor)  if @restsOn(each) or @pressesOn(each)
+    cursor ?= ''
+    world.worldCanvas.style.cursor = cursor  unless world.worldCanvas.style.cursor is cursor
+    return
+
   # THE ONE NOTIFICATION of my answers (restsOn, pressesOn, holdsPressOn). Right after I write a fact
   # they read -- the over-list, the press's audience, the widget I non-float drag, the kind of pointer
   # -- I tell each widget whose answers that write may have moved: each one once, in the order given,

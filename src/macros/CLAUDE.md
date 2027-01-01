@@ -448,8 +448,9 @@ records the place at once, as a drop does (`SystemTest_scriptPlaceStatedIsKept`)
   `nudgeListTowardItem`; `_dragSliderButtonFromTo`) is the same slide. A drag on an inspector's divider or its tab
   (`dragSplitControlBy`; `_splitByScript`) is the press's effects and the control's raise, then the size the drag
   states for its travel — the control's own solve, `sizeADragStates`, its anchor taken at the press — stated by the
-  cell's public `setStatedSize`, the drag's end, and, where the release lands on the widget the press met, the focus
-  its click names and the click.
+  cell's public `setStatedSize`, and, where the release lands on the widget the press met, the focus
+  its click names and the click (a split's control is owed nothing at its drag's end: the cursor it declares is the
+  hand's to show, from where the pointer rests).
   A drag by the strip (`dragWindowByTitleBy`/`To`, `_dragWindowByScript`) adds the pick-up's effects — the edit in
   progress ends (`ActivePointerWdgt.grab`), a transient pop-up picked up stays — and moves the frame by `moveTo`;
   its release, a drop's, puts no menu away. A float-drag (`dragWidgetTo`, `_carryByScript`) is the gesture's

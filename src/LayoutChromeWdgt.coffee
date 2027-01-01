@@ -10,8 +10,8 @@
 # it (_glyphOnMyPlate). The adjuster and the split button wear a split's piece
 # (SplitPieceAppearance): one flat plate, and where the button joins the divider before
 # its inspector, the two are ONE piece, lit together (THE JOINED PIECE, below). The two
-# that drag a split show its resize cursor while the pointer is over them or drags them
-# (_resizeCursor, the hover trio below), and KEEP the press that starts the drag
+# that drag a split say so by the page's cursor while the pointer rests on them, presses
+# them or drags them (pointerCursor, below), and KEEP the press that starts the drag
 # (pressBegan, below).
 #
 # Of the first three, only the stack-size adjuster is NOT layout-editing-only:
@@ -167,31 +167,13 @@ class LayoutChromeWdgt extends Widget
 
   #: event handling
 
-  # THE RESIZE CURSOR my hover shows, a CSS cursor name, or undefined for none: what a drag on me
-  # does, said by the page's pointer while the pointer is over me or drags me. Default: none -- a
-  # spacer and an adder resize nothing; the split adjuster and the split button answer by their axis.
-  _resizeCursor: -> undefined
-
-  # my plate's hover and press are read off the hand as I am painted (above); here, the resize cursor
-  hoverEntered: ->
-    cursor = @_resizeCursor()
-    document.getElementById("world").style.cursor = cursor  if cursor?
-
-  # mid-drag the pointer routinely outruns a strip or a button, so keep the resize
-  # cursor while THIS piece of chrome is the one being non-float dragged -- the
-  # endOfNonFloatDrag hook below restores it at the true end of the drag
-  hoverExited: ->
-    return unless @_resizeCursor()?
-    return if world.hand.nonFloatDraggedWdgt == @
-    document.getElementById("world").style.cursor = "auto"
-
-  # the drag can end with the pointer outside my bounds (that hoverExited was
-  # suppressed above), so restore the cursor here unless the pointer is back
-  # over me -- then the eventual hoverExited handles it
-  endOfNonFloatDrag: ->
-    return unless @_resizeCursor()?
-    if world.hand.topWdgtUnderPointer() != @
-      document.getElementById("world").style.cursor = "auto"
+  # THE CURSOR THE POINTER WEARS ON ME, a CSS cursor name, or undefined for none: what a drag on me
+  # does, said by the page's cursor while the pointer rests on me or presses me, and for the whole of
+  # a drag of me, which routinely outruns a strip or a button. I put nothing up and take nothing
+  # down: the hand asks me as it answers the page's cursor (ActivePointerWdgt.reconcilePageCursor), as it
+  # is asked for my plate's hover and press while I am painted (above). Default: none -- a spacer
+  # and an adder resize nothing; the split adjuster and the split button answer by their axis.
+  pointerCursor: -> undefined
 
   #: drawing
 

@@ -1694,8 +1694,8 @@ class MacroToolkit
   # (_whatAPressDoesAt) and its raise (LayoutChromeWdgt.pressBegan: a control owning its drags brings itself to the
   # foreground and stops the climb); then the size the drag states for its travel, by the control's own solve
   # (sizeADragStates: the divider's, its anchor at the press, where the drag's first move takes it), stated by the
-  # cell's public setStatedSize (a column's width, the strip's height); the drag's end (endOfNonFloatDrag); and the
-  # release's: tooltips, the fresh pop-ups, then -- where the release lands on the very widget the press met, as a
+  # cell's public setStatedSize (a column's width, the strip's height); and the release's (a split's control is owed
+  # nothing at its drag's end: the cursor it declares is the hand's to show, from where the pointer rests): tooltips, the fresh pop-ups, then -- where the release lands on the very widget the press met, as a
   # drag the control follows does -- the focus its click names and the click itself (ActivePointerWdgt.processPointerUp:
   # the click goes to the widget the press met when the release meets it again). A drag's release puts no menu away.
   _splitByScript: (control, pressPoint, dropPoint, milliseconds, startTime) ->
@@ -1709,7 +1709,6 @@ class MacroToolkit
       # settling-call-sanctioned: a script's split drag, drained as its own queued event at event time, outside any
       # settle or pass: the size the drag states, by the cell's public setter
       sized?.cell.setStatedSize sized.size
-      control.endOfNonFloatDrag()
       @_whatAReleaseDoesFirst()
       released = world.hand.topWdgtUnderPointer dropPoint
       return  unless released is pressed

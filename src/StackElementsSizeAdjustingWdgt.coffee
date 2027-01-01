@@ -221,9 +221,9 @@ class StackElementsSizeAdjustingWdgt extends LayoutChromeWdgt
 
   #: event handling
 
-  # my hover shows the resize cursor of my axis (LayoutChromeWdgt.hoverEntered): across a row's split,
-  # down a column's
-  _resizeCursor: ->
+  # the pointer wears the resize cursor of my axis on me (LayoutChromeWdgt.pointerCursor): across a
+  # row's split, down a column's
+  pointerCursor: ->
     if @splitAxis() == 'x' then "col-resize" else "row-resize"
 
 

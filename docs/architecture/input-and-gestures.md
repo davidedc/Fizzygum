@@ -255,7 +255,15 @@ gesture, one act, above). The contract lives once, beside the hand's `_pressAudi
   carries a payload over shows no hover look. What a drag shows is the drop's own feedback — the
   target's ring, a dock band's wash, a window's charging ring and armed label
   (`_updateDragEmbedStateMachine`) — and every pointer gets that. So after either ending a widget
-  shows what the hand answers as it paints: hovered under a resting mouse over it, at rest otherwise. A list row's look of being its list's SELECTION is no state it keeps, so neither ending
+  shows what the hand answers as it paints: hovered under a resting mouse over it, at rest otherwise.
+  **The page's cursor is one of these looks, and no widget shows it.** A widget whose press or rest
+  the pointer should say DECLARES its cursor (`pointerCursor`, a CSS cursor name: a split's piece its
+  axis, a frame's grip its resize, a link's button a link's hand); the hand derives the page's cursor
+  from the same facts its other answers read (the widget it drags in place first, then the innermost
+  widget it rests on or presses that declares one, else the page's own) and writes it to the world's
+  canvas, once a cycle, before paint (`ActivePointerWdgt.reconcilePageCursor`, called by the world's
+  cycle beside the tooltip's station: the one write there is). So a cursor cannot be left up by a widget that went away under the pointer, nor
+  taken down by one the pointer left for another that declares its own. A list row's look of being its list's SELECTION is no state it keeps, so neither ending
   has a selection to restore: the row reads it from the list's model as it paints
   (`MenuItemWdgt._shownState` → `CommandPanelWdgt.showsAsItsSelection`, the list's `selected`), a
   live press on one of the list's rows taking it off the others while it lasts — so either ending
@@ -594,8 +602,8 @@ ending and clears the stroke's press and drag state FIRST, so the exit it delive
 an ending's look never sees a finger resting: `restsOn` answers no for a touch stroke). A drag's looks outlast an exit
 delivered while the drag still stands: a slider thumb keeps its pressed look while the pointer outruns it and a halo
 handle its pressed plate (each asks `world.hand.pressesOn` as it paints, which answers yes while the hand drags it in
-place), and a split adjuster or an inspector's split button keeps its resize cursor (`LayoutChromeWdgt.hoverExited`
-ignores an exit while it is the dragged widget).
+place), and a split adjuster or an inspector's split button keeps its resize cursor (the hand answers the page's
+cursor from the widget it drags in place before any other: `reconcilePageCursor`, below).
 That matters most for a thumb a finger dragged and let go of ON the thumb: the release is a click
 on it, and `SliderButtonWdgt.activated` lights it up, so the dissolution is the only thing left
 that can put it out.

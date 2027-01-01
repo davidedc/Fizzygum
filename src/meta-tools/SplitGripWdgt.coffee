@@ -79,9 +79,9 @@ class SplitGripWdgt extends LayoutChromeWdgt
 
   #: event handling
 
-  # my hover shows the cursor my divider shows (LayoutChromeWdgt.hoverEntered): across a column
-  # divider's split, down the strip's
-  _resizeCursor: ->
+  # the pointer wears on me the cursor it wears on my divider (LayoutChromeWdgt.pointerCursor): across
+  # a column divider's split, down the strip's
+  pointerCursor: ->
     if @_isTurned() then "row-resize" else "col-resize"
 
   #: joined piece

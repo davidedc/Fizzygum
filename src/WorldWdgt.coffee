@@ -2830,6 +2830,7 @@ class WorldWdgt extends IconGridPanelWdgt
     @addDragAffordanceWidgets()
     @reconcileToolFeedback()
     @reconcileToolTip()
+    @hand.reconcilePageCursor()
 
     # here is where the repainting on screen happens
     @_repaintDamagedRects()

@@ -321,7 +321,12 @@ const METHOD_CEILINGS = {
   // is on), spendToolTipStay (what a press and a release do to it, a program standing in for either included) and
   // _forgetToolTipStay (a forget of the hover it is a fact of). They replace a browser timer, a class-level set of
   // pending timers, a list of open tips and a destroy written at ten sites.
-  ActivePointerWdgt: { file: 'ActivePointerWdgt.coffee', ceiling: 106 },
+  // Raised 106 -> 107 on 2027-01-01 (the unification survey's §14, item 12, under the standing ruling of 2026-11-16,
+  // the right shape over the count): reconcilePageCursor, the one seat and the one write of the page's cursor, derived
+  // from what the hand presses or rests on as its other pointer looks are. It replaces the hand-made cursor handling
+  // of three classes (LayoutChromeWdgt's hover trio, the two writes in FrameGripWdgt's put-up and take-down,
+  // ExternalLinkButtonWdgt's hover pair), each of which now declares its cursor (pointerCursor) and shows nothing.
+  ActivePointerWdgt: { file: 'ActivePointerWdgt.coffee', ceiling: 107 },
   // raised 170 -> 171 on 2026-11-17 under the owner's standing ruling of 2026-11-16 (the right shape over the count): a
   // window is a holder of a paint tool and answers the person's pair (armedDrawingTool / armDrawingTool), offers its
   // docked payloads (dockedPayloads) and the window whose edge slot it occupies (dockHost) as generic queries, so a

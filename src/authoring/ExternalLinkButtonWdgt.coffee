@@ -7,11 +7,10 @@ class ExternalLinkButtonWdgt extends IconWdgt
     # plus reaching into @parent.outputTextArea; type-test-elimination campaign)
     @parent?.openExternalURL?()
 
-  hoverEntered: ->
-    world.worldCanvas.style.cursor = 'pointer'
-
-  hoverExited: ->
-    world.worldCanvas.style.cursor = ''
+  # THE CURSOR THE POINTER WEARS ON ME: the hand a page shows over a link, since my press leaves
+  # the world for my link's page. The hand asks me as it answers the page's cursor
+  # (ActivePointerWdgt.reconcilePageCursor).
+  pointerCursor: -> 'pointer'
 
   # A CONTROL'S BOX IS ITS TARGET (ruling G3): I am an icon by class and a button by role, so no
   # part of my box is loose, whatever my picture leaves empty.
