@@ -67,7 +67,7 @@
 // rule, and only because `@` names its receiver structurally), because the receiver of
 // `menu.addMenuItem "…", someExpression, "verb"` is a runtime value and this tree dispatches through
 // a string. So a method whose NAME matches a menu action is checked even on a class no menu ever
-// wires — `ToggleButtonWdgt.select(whichOne)` is checked because `ListWdgt` wires a `"select"` — and
+// wires — a `select(whichOne)` on any class is checked because `ListWdgt` wires a `"select"` — and
 // wherever the method is defined, in any class body (lib/coffee-method-header.js methodSpans). That
 // direction is deliberate: over-matching costs a spurious rule-3 hit (fix by naming the slot, which
 // is never wrong), while under-matching would let a real one through. If it ever false-positives on

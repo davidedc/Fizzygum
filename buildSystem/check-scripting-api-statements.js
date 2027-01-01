@@ -78,7 +78,9 @@ const GESTURE_HOOKS = ['pressBegan', 'pressMoved', 'pressEnded', 'pressCancelled
 // Lowered 41 -> 40 on 2026-12-28 (the commands-as-rows plan's U1): the property tools are rows of the command tables,
 // shown by one cell class that states the calls of all their acts (CommandButtonWdgt); the snippets tool, a class
 // that owned a press and stated nothing, is one of the rows.
-const UNSTATED_CLASSES_BUDGET = 40;
+// Lowered 40 -> 39 on 2027-01-01 (the unification survey's §14, item 10): ToggleButtonWdgt went, a class no source
+// built whose press only checked two fields nothing set; a two-button SwitchButtonWdgt is the same widget.
+const UNSTATED_CLASSES_BUDGET = 39;
 
 const MARK = '# scripting API';
 const CALLS = /^#\s*scripting API calls:(.*)$/;

@@ -43,7 +43,7 @@ class ButtonWdgt extends Widget
 
   # ALL options, no operand — `target:` and `action:` included. They say WHO to tell and WHAT to
   # say, but not every caller has them when it builds me: a face-only button wired later, the two
-  # faces a ToggleButtonWdgt switches between (the toggle does the telling). As a positional
+  # faces a SwitchButtonWdgt switches between (the switch does the telling). As a positional
   # head they made those callers write `undefined, undefined` to reach the options — and R3 of
   # docs/architecture/constructor-and-parameter-conventions.md is that once there is a tail, every
   # OPTIONAL operand is a hole. So the whole family speaks one vocabulary of keys, and a caller

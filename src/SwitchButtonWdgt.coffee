@@ -26,9 +26,8 @@ class SwitchButtonWdgt extends Widget
 
   # WHICH of my buttons is showing IS my value, and it is an INDEX into @buttons. That is why there is
   # no boolean payload kind here: a switch is n-way, and a boolean is only what the n=2 case looks
-  # like from outside, so the two-button subclass exports 0 or 1 as an ordinary number and the whole
-  # question of a fourth kind for one widget does not arise (connector plan §P10(d), answered by the
-  # GENERAL class rather than by the toggle).
+  # like from outside, so a switch of two buttons exports 0 or 1 as an ordinary number and the whole
+  # question of a fourth kind for one widget does not arise (connector plan §P10(d)).
   #   It ANNOUNCES, and what earns that is the funnel below: every path that moves @buttonShown — a
   # click, a reflect from elsewhere, the reset on being added — goes through _setToggleStateNoSettle,
   # which is the one place that tells the dataflow. A pin that announced from only some of its write
@@ -151,11 +150,6 @@ class SwitchButtonWdgt extends Widget
     # idempotent _collapseNoSettle / _unCollapseNoSettle cores (no public re-entrant settle).
     @_settleLayoutsAfter =>
       @_setToggleStateNoSettle (@buttonShown + 1) % @buttons.length  unless @showsAStateHeldElsewhere
-      # A RADIO group turns its other switches off when one of them is clicked, and the switch
-      # that WAS clicked is the only widget that knows which one that is — the escalation below
-      # carries the pointer position, never the sender. Capability via ?(), inside my own flush,
-      # so the whole group settles once.
-      @parent?.radioButtonWasSwitched? @
     @escalateEvent "activated", pos, arg2, arg3, arg4, arg5, arg6, arg7, arg8, arg9
 
   _resetSwitchButton: ->

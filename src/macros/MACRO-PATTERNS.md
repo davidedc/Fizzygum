@@ -2547,7 +2547,7 @@ Run a new test both ways before calling it done: `node scripts/run-macro-test-he
   `setControllerTargetToWidgetProperty_InputEvents_Macro slider, toggle, "shown button", [0.5,0.85]`. The index is
   why a NUMERICAL wire drives it and there is no boolean payload kind — a two-button toggle is just the n=2 case — and
   the setter CLAMPS, so a slider running 0..100 lands on a real button at both extremes. Build the toggle with two
-  visibly different faces (`new ToggleButtonWdgt (new SimpleButtonWdgt face: "OFF"), (new SimpleButtonWdgt face: "ON")`)
+  visibly different faces (`new SwitchButtonWdgt [(new SimpleButtonWdgt face: "OFF"), (new SimpleButtonWdgt face: "ON")]`)
   or the flip is invisible in the references. GOTCHA: binding PUSHES the controller's current value, so the toggle moves
   ON CONNECT before any drag — that shot is the one that proves the wire is live, so take it.
 - ⚠⚠ **THE `@` RULE, and the suffix tells you which: a `*_Macro` verb is a SUBROUTINE and takes NO `@`; a verb without

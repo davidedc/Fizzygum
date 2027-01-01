@@ -1,8 +1,7 @@
 class BinOpenerWdgt extends DesktopLinkWdgt
 
-  # the bin I open. NOT a tracked reference edge (I am not in
-  # world.widgetsReferencingOtherWidgets) -- I am a fixed opener for the one bin singleton.
-  target: undefined
+  # I hold no bin: the world opens its one at a press on my tile (world.openBin), so I am no
+  # tracked reference edge (I am not in world.widgetsReferencingOtherWidgets).
 
   _acceptsDrops: true
 
@@ -19,7 +18,6 @@ class BinOpenerWdgt extends DesktopLinkWdgt
     # BARE art, no arrow composite (the arrow contract, reference-widgets plan §4.4): I am not a
     # reference to the bin, I AM the desktop's bin — the one representation of the one singleton.
     super "Bin", new BinIconWdgt
-    @target = world.binWdgt
     # my corner KNOB (carrier-owned, like HandleWdgt.cornerSpec): bottom-right of the
     # desktop, in at the theme's bin insets (my cell's right edge on the desktop's, and my
     # one-line plate's bottom the draft's distance above the desktop's bottom: Theme's
