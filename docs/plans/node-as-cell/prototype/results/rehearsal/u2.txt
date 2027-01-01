@@ -1,0 +1,24 @@
+# The rehearsal, unit 2: on the rehearsal's U1 commits, §7's loop. This is its SECOND run: the first ended in a gauntlet that
+# failed on the name the node's private method then had (first-gauntlet.txt); the patches were cut again with the method named
+# _takeTextAsFormula, both clones were put back to their U1 commits, and every step below was run again from those patches.
+step 1   both patches: `git apply --check` silent, then applied.
+         Fizzygum status: 17 " M" (Appendix B.2's files)
+         Fizzygum-tests status: 1 " M" (scripts/serialization-roundtrip-headless.js), 3 "??" (the three new tests' folders)
+step 3   BUILD EXIT=0 OK   (call-separation: 60 sanctioned private->public sites, one more than before the unit; 1 minute)
+step 4   eight lines, each `<name> mouse rc=0 finger rc=0` (6 minutes)
+step 5   OK — unit u2: 76 references of 8 test(s), each with the hash the plan records; no other reference changed
+step 7   AXIS MATRIX OK: 312 plays, 8 test(s) × 13 axes × 3          (8 minutes, beside steps 8 and 9)
+step 8   four sequences (no flag; --pointer=finger; --drive=script; both), each exit 0;
+         grep -c WORLD_INVENTORY_ over the four logs: 0
+step 9   PLANT CHECK OK: 33 rows, 23 plants, each seen failing by its claim
+step 10  PRESUITE EXIT=0 OK — static:PASS(216s) dpr1:PASS(135s) script:PASS(125s) apps:PASS(115s) parts:PASS(93s) menusweep:PASS(59s) pinsweep:PASS(12s) graph:PASS(19s) paint:PASS(132s) refs:PASS(1s) census:PASS(10s) serialization:PASS(173s) fracplane:PASS(15s) total=357s
+         fg-dpr1.log: wall-clock: 2.23 min  |  tests: 701  |  failed: 0  |  gate-violations: 0  |  shards complete: 5/5
+         by finger:   wall-clock: 1.79 min  |  tests: 682  |  failed: 0  |  gate-violations: 0  |  shards complete: 8/8
+after 10 the tier-naming gate's self-test, alone (run here right after the build): exit 0,
+         [tier-naming-gate] SELFTEST PASS — 16 cases          (under 2 minutes)
+step 11  Fizzygum-tests staged: 1 M (scripts/serialization-roundtrip-headless.js), 126 A (the three new tests' six files; 120
+         reference files, a .js and a .png each: the new tests' 16 references and the 44 the moved pictures take), 88 D (the 44
+         references the moved pictures leave). Committed.
+         Fizzygum staged: 17 M. Committed.
+the trees: Fizzygum-tests at the rehearsal's U2 commit is, file for file, the proving clone's (one tree hash); Fizzygum's is
+         too, the plan's own folder apart.

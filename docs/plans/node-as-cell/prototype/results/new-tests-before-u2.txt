@@ -1,0 +1,5 @@
+# The three new tests on the tree BEFORE unit 2's source edits (unit 1's commit, b271b477 / c23b31087d, with the tests copied in):
+# each fails. Failed lines include each test's pictures (no reference matches).
+SystemTest_macroACalculatingNodeComputesAsACellDoes rc=1 failed=11 passed=1
+SystemTest_macroANodesFormulaTakesEffectAsItsEditEnds rc=1 failed=12 passed=0
+SystemTest_macroANodeTicksWhileItsFormulaNamesTime rc=1 failed=12 passed=1

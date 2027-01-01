@@ -1,0 +1,88 @@
+{
+ "build": "<workspace>/Fizzygum-builds/latest",
+ "errors": [
+  "DATAFLOW_ERROR: a dataflowRecompute() threw: ReferenceError: nothingHere is not defined\n    at CalculatingPatchNodeWdgt.eval [as _fn] (eval at proto._commitFormula (:26:26), <anonymous>:2:3)\n    at pr"
+ ],
+ "anExpressionWithAComment": {
+  "output": "122",
+  "outputBox": "122",
+  "text": "122"
+ },
+ "sliderTo30": {
+  "output": "86",
+  "outputBox": "86",
+  "text": "86"
+ },
+ "formulaEdited_noInputNeeded": {
+  "output": "90",
+  "outputBox": "90",
+  "text": "90"
+ },
+ "doesNotCompile": {
+  "output": "90",
+  "outputBox": "#SYNTAX",
+  "text": "90"
+ },
+ "doesNotCompile_sliderTo40": {
+  "output": "90",
+  "outputBox": "#SYNTAX",
+  "text": "90"
+ },
+ "throws": {
+  "output": "90",
+  "outputBox": "#ERR",
+  "text": "90"
+ },
+ "healed": {
+  "output": "41",
+  "outputBox": "41",
+  "text": "41"
+ },
+ "aString": {
+  "output": "t=40",
+  "outputBox": "t=40",
+  "text": "t=40"
+ },
+ "aHelper": {
+  "output": "rgb(128,0,128)",
+  "outputBox": "rgb(128,0,128)",
+  "text": "rgb(128,0,128)"
+ },
+ "twoLines": {
+  "output": "400",
+  "outputBox": "400",
+  "text": "400"
+ },
+ "anInputNeverGiven": {
+  "output": "NaN",
+  "outputBox": "NaN",
+  "text": "NaN"
+ },
+ "frameTicksByItself": {
+  "first": "number",
+  "moved": true,
+  "timeEdgesIntoTheNode": 2
+ },
+ "afterTheTimeFormulaIsGone": {
+  "output": 80,
+  "stillMoving": false,
+  "edgesIntoTheNode": 1
+ },
+ "defaultText": {
+  "output": "undefined",
+  "outputBox": "",
+  "text": "-"
+ },
+ "textInputNoNumber": {
+  "output": "NaN",
+  "outputBox": "NaN",
+  "text": "NaN"
+ },
+ "textInputTwelve": {
+  "output": "24",
+  "outputBox": "24",
+  "text": "24"
+ },
+ "msFor300Recomputes": 10,
+ "compilesInThose300": 0
+}

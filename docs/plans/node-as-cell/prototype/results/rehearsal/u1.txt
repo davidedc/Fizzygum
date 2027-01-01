@@ -1,0 +1,22 @@
+# The rehearsal, unit 1: fresh clones at 32edc833 / 2a9525dc18, the plan's folder committed alone, then §7's loop.
+step 1   both patches: `git apply --check` silent, then applied.
+         Fizzygum status: 23 " M", 3 " D" (src/spreadsheet/FormulaCompiler.coffee, FormulaHelpers.coffee, SheetError.coffee),
+                          3 "??" (src/dataflow/Formula.coffee, FormulaError.coffee, FormulaHelpers.coffee)
+         Fizzygum-tests status: 18 " M"
+step 3   BUILD EXIT=0 OK
+step 4   SystemTest_macroCodeBrowserWalksPackageClassCategoryMethod mouse rc=0 finger rc=0
+         SystemTest_macroFindInCodeFromASelectedName mouse rc=0 finger rc=0
+step 5   OK — unit u1: 28 references of 2 test(s), each with the hash the plan records; no other reference changed
+step 7   first run: AXIS MATRIX FAILED: 3 failing play(s), all three of one row,
+         SystemTest_macroSpreadsheetResizeViewport | speed normal  0/3  "the window repositions to the top-left (room to
+         grow on-canvas) — expected: 20@10 found: 8@8". Played twice on the build of the base: the same first failing
+         line both times. A fault that predates the plan: named in known-before.txt (its second line), filed (§11.7).
+         second run, with it named: AXIS MATRIX OK: 384 plays, 10 test(s) × 13 axes × 3, 2 known before the plan and not played
+step 9   PLANT CHECK OK: 6 rows, 5 plants, each seen failing by its claim
+step 10  PRESUITE EXIT=0 OK — static:PASS(244s) dpr1:PASS(139s) script:PASS(152s) apps:PASS(127s) parts:PASS(114s) menusweep:PASS(72s) pinsweep:PASS(13s) graph:PASS(19s) paint:PASS(135s) refs:PASS(2s) census:PASS(15s) serialization:PASS(185s) fracplane:PASS(6s) total=385s
+         fg-dpr1.log: wall-clock: 2.30 min  |  tests: 698  |  failed: 0  |  gate-violations: 0  |  shards complete: 5/5
+         by finger:   wall-clock: 1.70 min  |  tests: 679  |  failed: 0  |  gate-violations: 0  |  shards complete: 8/8
+step 11  Fizzygum-tests staged: 18 M (the patch's files), and the three moved pictures' references (12 out, 12 in, a .js and
+         a .png each: git shows 20 A, 20 D, 4 R). Committed.
+         Fizzygum staged: 23 M, 2 A (src/dataflow/Formula.coffee, FormulaError.coffee), 2 D (src/spreadsheet/FormulaCompiler.coffee,
+         SheetError.coffee), 1 R (src/spreadsheet/FormulaHelpers.coffee -> src/dataflow/FormulaHelpers.coffee). Committed.

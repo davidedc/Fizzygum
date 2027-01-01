@@ -1,0 +1,3 @@
+SystemTest_macroACalculatingNodeComputesAsACellDoes
+SystemTest_macroANodesFormulaTakesEffectAsItsEditEnds
+SystemTest_macroANodeTicksWhileItsFormulaNamesTime

@@ -1,0 +1,21 @@
+# The rehearsal, unit 3: on the rehearsal's U2 commits, §7.3. Its second run (see u2.txt's first lines).
+step 1   the patch: `git apply --check` silent, then applied. Fizzygum status: 3 " M" (docs/BACKLOG.md,
+         docs/plans/notebook/notebook-design-proposal.md, docs/plans/unification-survey-plan.md)
+step 2   OK — 27 docs in architecture/tooling; 0 narration line(s), baseline 0; BACKLOG.md 426 open item(s), 0 closed; …
+step 3   HOMEPAGE EXIT=0 OK
+step 4   node-as-built.js: exit 0; the diff of its readings against prototype/results/node-as-built.json prints nothing.
+         sheet-orphan-edges.js prints:
+           "a1": "true", "subscribersWithTheSheet": 1, "subscribersAfterACopyNeverAdded": 2, "theCopyIsAnOrphan": true,
+           "subscribersAfterTheCopyIsDestroyed": 1, "subscribersAfterTheSheetIsDestroyed": 0, "sourceStillTicks": false, "errors": []
+the production image (`./build_it_please.sh --profile homepage`, on the rehearsal's clones, read before `fg` put the dev build back):
+           js/pre-compiled.js   1067748 bytes at the base   1071753 bytes after U2   (+4005, 0.4%)
+           the whole tree       6492 KB                      6508 KB
+step 5   the gauntlet, alone on the machine, on the final state (U1 and U2 committed, U3's three doc files applied), 61 minutes:
+         GAUNTLET EXIT=0 OK — static:PASS(101s) dpr1:PASS(507s) script:PASS(405s) apihold:PASS(643s) dpr2:PASS(512s) webkit:PASS(567s) apps:PASS(133s) parts:PASS(121s) menusweep:PASS(87s) pinsweep:PASS(20s) graph:PASS(25s) selftests:PASS(1816s) paint:PASS(507s) tiernaming:PASS(492s) settle:PASS(977s) capstone:PASS(462s) refs:PASS(187s) revisits:PASS(459s) census:PASS(26s) serialization:PASS(179s) storage:PASS(503s) islandtruth:PASS(501s) vmtruth:PASS(497s) finger:PASS(750s) dpr2-script:PASS(363s) webkit-script:PASS(634s) paint-script:PASS(266s) tiernaming-script:PASS(346s) settle-script:PASS(818s) capstone-script:PASS(354s) revisits-script:PASS(332s) storage-script:PASS(354s) islandtruth-script:PASS(340s) vmtruth-script:PASS(335s) total=3642s (2027-01-01 04:22:34)
+         34 legs of 34 PASS. dpr2: 701 tests, failed: 0; webkit: 701, failed: 0; finger: 682, failed: 0.
+         (The rehearsal's first gauntlet, before the rename: first-gauntlet.txt.)
+step 6   the close's mechanical parts, rehearsed (the stamp, the "As built" section, the INDEX line's words and the memory note are
+         the executing session's to write; a stand-in INDEX line stood for the real one):
+         git mv docs/plans/node-as-cell docs/archive/node-as-cell; DATE-OF-CLOSE replaced, once in docs/BACKLOG.md and once in
+         docs/plans/unification-survey-plan.md; git grep -n 'DATE-OF-CLOSE' and git grep -n 'plans/node-as-cell' (both repositories)
+         print nothing outside the plan's own folder; fg doc-narration: OK — 27 docs in architecture/tooling; … 426 open item(s) …

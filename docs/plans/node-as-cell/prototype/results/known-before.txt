@@ -1,0 +1,2 @@
+SystemTest_macroInspectorFindsByName | speed normal   # at normal speed the test plays past the single runner's two-minute bound: completed false on the tree before the plan too (measured on 32edc833 / 2a9525dc18)
+SystemTest_macroSpreadsheetResizeViewport | speed normal   # at normal speed its title-bar drag lands the window at 8@8 where the test expects 20@10, every play: the same first failing line on the tree before the plan too (measured twice on 32edc833 / 2a9525dc18)

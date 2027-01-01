@@ -1,0 +1,8 @@
+Docs: a calculating node is a cell outside a sheet, closed
+
+The unification survey's §12 is done: its backlog line is closed and moved to the plan's
+ledger, the survey says so, and the notebook proposal's D3 (where the shared formula code
+lives) reads as ruled, its formula paragraphs naming the classes that stand. What the plan
+files is in the backlog under its own heading; the plan is archived with what its run found.
+
+Plan: docs/archive/node-as-cell/node-as-cell-plan.md (U3).

@@ -1,0 +1,11 @@
+{
+ "build": "<the named build>",
+ "read": {
+  "box": "function(in1) { return in1 * 2; }",
+  "outputIs": "function",
+  "sink": "function(in1) { return in1 * 2; }",
+  "slider": "NaN",
+  "formulaError": "undefined"
+ },
+ "errors": []
+}

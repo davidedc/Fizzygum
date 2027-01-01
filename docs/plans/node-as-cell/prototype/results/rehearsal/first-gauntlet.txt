@@ -1,0 +1,12 @@
+The rehearsal's FIRST gauntlet, on the final state with the node's private method named _commitFormula (2027-01-01, 01:40 to 02:49).
+
+GAUNTLET EXIT=1 FAILED — static:PASS(216s) dpr1:PASS(455s) script:PASS(325s) apihold:PASS(483s) dpr2:PASS(495s) webkit:PASS(580s) apps:PASS(122s) parts:PASS(95s) menusweep:PASS(72s) pinsweep:PASS(9s) graph:PASS(16s) selftests:FAIL paint:PASS(483s) tiernaming:FAIL settle:PASS(1032s) capstone:PASS(507s) refs:PASS(167s) revisits:PASS(512s) census:PASS(13s) serialization:PASS(158s) storage:PASS(481s) islandtruth:PASS(485s) vmtruth:PASS(489s) finger:PASS(737s) dpr2-script:PASS(316s) webkit-script:PASS(346s) paint-script:PASS(262s) tiernaming-script:FAIL settle-script:PASS(922s) capstone-script:PASS(333s) revisits-script:PASS(375s) storage-script:PASS(393s) islandtruth-script:PASS(367s) vmtruth-script:PASS(290s) total=4008s (2027-01-01 02:47:09)
+
+The three failing legs, one cause:
+✗ TIER-NAMING GATE FAILED — 1 apply-2x2 family name(s) out of step with the source:
+    TIERNAMING-UNCLASSIFIED {"ctor":"CalculatingPatchNodeWdgt","method":"_commitFormula"}
+  SELFTEST_FAILED  Fizzygum-tests/scripts/tier-naming-audit/tier-naming-gate-selftest-headless.js  (exit 1, 26.73s)
+        FAIL the control — the leg unplanted — passes — exit 1, ✗ TIER-NAMING GATE FAILED — 1 apply-2x2 family name(s) out of step with the source: | 25 lines, tail:     TIERNAMING-UNCLASSIFIED {"ctor":"CalculatingPatchNodeWdgt","method":"_commitFormula"} | Fix: put an UNCLASSIFIED corner in its family (leaf / arrange / notify —
+--- selftests failed alone too ---
+--- tiernaming failed alone too ---
+--- tiernaming-script failed alone too ---

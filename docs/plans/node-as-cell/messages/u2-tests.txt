@@ -1,0 +1,31 @@
+Tests of a calculating node that computes with a formula
+
+Three new tests, each seen failing on the build before the node's change:
+
+- SystemTest_macroACalculatingNodeComputesAsACellDoes: an expression over in1 computes as
+  its edit ends and drives a text; the node keeps one Formula across recomputes; a text
+  that does not compile shows #SYNTAX and one that throws shows #ERR, the driven text
+  keeping the last value; a helper (mix), @ as the node, and a text of comments alone.
+- SystemTest_macroANodesFormulaTakesEffectAsItsEditEnds: while a person types the node
+  computes with the formula it had; a click elsewhere, Escape and a drag of the window
+  each end the edit and commit; an edit ended on the same text compiles nothing; a text
+  set by a program, and one driven by a wire, commit at once.
+- SystemTest_macroANodeTicksWhileItsFormulaNamesTime: frame and seconds in a node's
+  formula are edges from the time sources, swapped as the formula changes; a copy declares
+  none until it is added, a loaded node declares its own; the sources stop when no formula
+  names them.
+
+Recaptured, each looked at:
+- SystemTest_macroDegreesConverterFourWayDrive (image_0 to image_3) and the copied and
+  loaded circuit tests (SystemTest_macroACopiedCircuitWorksPastItsFirstWidget,
+  SystemTest_macroALoadedCircuitWorksPastItsFirstWidget, image_1 and image_2 each): the
+  converter's two formula boxes hold expressions, so the second no longer needs its
+  horizontal scroll bar; every value is as it was.
+- SystemTest_macroEveryCreatorMakesItsProduct (image_3): a new node's hint.
+- SystemTest_macroDuplicatedInspectorDrivesCopiedTargetOnly (image_2, image_3): Widget
+  has one more method, so the inspector's list scroll thumb is a few pixels shorter.
+
+The serialization rig builds its node from an expression and checks that a saved node
+carries no formula.
+
+Plan: Fizzygum's docs/plans/node-as-cell/node-as-cell-plan.md (U2).

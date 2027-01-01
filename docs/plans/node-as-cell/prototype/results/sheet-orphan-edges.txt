@@ -1,0 +1,10 @@
+# probes/sheet-orphan-edges.js, on the build of the base (32edc833 / 2a9525dc18) and on the build of the plan's last
+# unit: the same on both. A sheet with A1 = seconds > 0; its window copied (fullCopy) and never added.
+a1                                    true
+subscribersWithTheSheet               1
+subscribersAfterACopyNeverAdded       2      <- the copy's cell holds an edge from the seconds source while an orphan
+theCopyIsAnOrphan                     true
+subscribersAfterTheCopyIsDestroyed    1
+subscribersAfterTheSheetIsDestroyed   0
+sourceStillTicks                      false
+errors                                none

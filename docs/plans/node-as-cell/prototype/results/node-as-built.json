@@ -1,0 +1,150 @@
+[
+ [
+  "A a new node, nothing set [box | output | sink]",
+  " | undefined | ?"
+ ],
+ [
+  "A a new node, input 3: empty box, no value",
+  " | undefined | ?"
+ ],
+ [
+  "A errors so far",
+  []
+ ],
+ [
+  "B a program sets the text (no caret): in force at once",
+  "6 | 6 | 6"
+ ],
+ [
+  "C typed in1 + 100, caret still in: the old formula stands",
+  "in1 + 100 || 6 | 6 | 6"
+ ],
+ [
+  "C input 5 while typing: computed by the OLD formula",
+  "10 | 10 | 10"
+ ],
+ [
+  "C a click elsewhere ends the edit: the new formula in force, no input moved",
+  "105 | 105 | 105"
+ ],
+ [
+  "O world.caret after the edit ended",
+  "undefined"
+ ],
+ [
+  "D typed in1 + 1, before Escape",
+  "105 | 105 | 105"
+ ],
+ [
+  "D after Escape [text || read || caret]",
+  "in1 + 1 || 6 | 6 | 6 || undefined"
+ ],
+ [
+  "K undo from outside the box (no caret) [text || read]",
+  "in1 + 100 || 105 | 105 | 105"
+ ],
+ [
+  "E a text that does not compile: badge, output and sink keep",
+  "#SYNTAX | 105 | 105"
+ ],
+ [
+  "E input 9 under a broken formula",
+  "#SYNTAX | 105 | 105"
+ ],
+ [
+  "F a formula that throws: #ERR, output and sink keep",
+  "#ERR | 105 | 105"
+ ],
+ [
+  "F what the console said",
+  [
+   "DATAFLOW_ERROR: a dataflowRecompute() threw: ReferenceError: nope is not defined\n    at Ca"
+  ]
+ ],
+ [
+  "G @ is the node: @input1 + 1 with input 9",
+  "10 | 10 | 10"
+ ],
+ [
+  "G a helper name (mix)",
+  "rgb(100,50,25) | rgb(100,50,25) | rgb(100,50,25)"
+ ],
+ [
+  "G a blank text: empty box, output and sink keep",
+  " | rgb(100,50,25) | rgb(100,50,25)"
+ ],
+ [
+  "H frame: [edges frame,seconds | stepping frame,seconds | ticks]",
+  "true,false | true,false | true"
+ ],
+ [
+  "I a copy not yet added: [edges | holds a formula of its own]",
+  "false,false | false"
+ ],
+ [
+  "I the copy added: [edges | ticks | box is its number]",
+  "true,false | true | true"
+ ],
+ [
+  "J why a window wired to a widget outside it is not saved",
+  "TextWdgt#13 is outside the serialized structure and is not a well-known object"
+ ],
+ [
+  "J a loaded window not yet added: [edges | own formula]",
+  "false,false | false"
+ ],
+ [
+  "J the loaded one added: [edges | ticks]",
+  "true,false | true"
+ ],
+ [
+  "P copy and loaded destroyed: [their edges | stepping]",
+  "false,false | false,false | true,false"
+ ],
+ [
+  "H frame replaced by seconds: [edges | stepping | read]",
+  "false,true | false,true | 9 | 9 | 9"
+ ],
+ [
+  "H no time name: [edges | stepping | read]",
+  "false,false | false,false | 9 | 9 | 9"
+ ],
+ [
+  "L a text wired into the formula box (the offer of a new wire): [formula text || read]",
+  "in1 * 3 || 27 | 27 | 27"
+ ],
+ [
+  "L the driving text changes: committed inside the pass",
+  "in1 * 4 || 36 | 36 | 36"
+ ],
+ [
+  "L driven to a time formula inside a pass: [edges | stepping | read]",
+  "true,false | true,false | 9 | 9 | 9"
+ ],
+ [
+  "L driven back: [edges | stepping | read]",
+  "false,false | false,false | 9 | 9 | 9"
+ ],
+ [
+  "M a bare stopEditing (a grab, a put-away): committed",
+  "8 | 8 | 8"
+ ],
+ [
+  "N the converter as built [C slider | C text | F text | F slider]",
+  "50 | 50 | 122 | 122"
+ ],
+ [
+  "N C slider set to 30",
+  "30 | 30 | 86 | 86"
+ ],
+ [
+  "P everything destroyed: stepping",
+  "false,false"
+ ],
+ [
+  "errors in the whole run",
+  [
+   "DATAFLOW_ERROR: a dataflowRecompute() threw: ReferenceError: nope is not defined\n    at CalculatingPatchNodeWd"
+  ]
+ ]
+]

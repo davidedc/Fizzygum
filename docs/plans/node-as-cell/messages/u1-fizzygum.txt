@@ -1,0 +1,24 @@
+A formula is a core class a dataflow node holds
+
+What a sheet's cell computes with was a set of fields on its record, filled by a class of
+static functions in the spreadsheet part (FormulaCompiler). It is now an object, Formula,
+in core beside the dataflow engine: a text compiled once, the names it reads, and its value
+given what its holder's own names are worth. It is immutable and never saved; a holder whose
+text changes makes a new one. It names no client: the holder states its names as a pattern
+and says what each is worth as the formula computes.
+
+- Formula takes FormulaCompiler's compile, its helper and time names and its time edges.
+  The steps that were a cell's own (drop the old formula's edges, find or make the cells
+  named, refuse a loop, declare the edges) are SheetCellRecord.commitSource. FormulaCompiler
+  is deleted.
+- SheetError is FormulaError, and with FormulaHelpers it moves to src/dataflow: an error
+  that is a value and the helper names belong to every formula.
+- The engine gains removeReferenceEdgesInto, which drops the edges a formula declared into
+  its holder and spares a wire into it and a re-reading subscription. removeEdgesInto, now
+  called by node death alone, is private.
+- A formula's text is evaluated by a function of its own (Formula._functionOf), so it sees
+  no local of the code that compiles it.
+
+Nothing a person can see changes. The calculating node is the next commit's.
+
+Plan: docs/plans/node-as-cell/node-as-cell-plan.md (U1).

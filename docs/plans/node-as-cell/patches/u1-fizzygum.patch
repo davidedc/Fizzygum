@@ -1,0 +1,1306 @@
+diff --git a/NOMENCLATURE.md b/NOMENCLATURE.md
+index 7958f82f..d4c0cc4d 100644
+--- a/NOMENCLATURE.md
++++ b/NOMENCLATURE.md
+@@ -93,7 +93,7 @@ equal-value cutoff terminate a cascade instead. Do not reintroduce the retired t
+ | **viewport / view origin** | the window of materialised cells over the `sheetCols`×`sheetRows` LOGICAL sheet — DERIVED from the sheet's applied extent since F6 (the `_viewportCols/Rows*` ceil/floor derivation pairs; `defaultViewportCols/Rows` = the 5×10 default open size); the origin (`viewOriginCol/Row`, sheet-space, cell-quantized) is the viewport's top-left address — DOCUMENT state, prototype-default 0 (F1) |
+ | **partial edge cell** | the last visible column/row when the granted extent is not cell-quantized (F6): counts as on-screen (the PARTIAL/ceil derivations), is clipped by the panel/sheet clips, selectable by click — but scroll clamps and scroll-follow use FULL (floor) counts, so the selection and the overlay editor always land on fully-visible cells, and at the max origin the partial slot shows BACKDROP |
+ | **materialise / recycle** | the viewport reconcile's two moves (F1): create + route a `CellWdgt` for an address entering the viewport / destroy one leaving it — EXCEPT a widget-VALUED cell, which `__hide`s in place so its hosted widget's runtime state keeps riding the tree (the hidden-rich-cell exemption, spec §13 extended to scroll) |
+-| **widget entry (`widgetEntry`)** | the F4 entry kind: a desktop widget DROPPED into a cell IS the cell's value (persistent `$r` field on `SheetCellRecord`, prototype-default nil; blank source; recompute checks it FIRST). Lifecycle owned by the GESTURES (drop sets; edit-commit and drag-out clear), never by `FormulaCompiler.commit` |
++| **widget entry (`widgetEntry`)** | the F4 entry kind: a desktop widget DROPPED into a cell IS the cell's value (persistent `$r` field on `SheetCellRecord`, prototype-default nil; blank source; recompute checks it FIRST). Lifecycle owned by the GESTURES (drop sets; edit-commit and drag-out clear), never by `SheetCellRecord.commitSource` |
+ 
+ ## Contested words — explicit rulings
+ 
+diff --git a/buildSystem/parts.json b/buildSystem/parts.json
+index 51cfdfab..d26958fa 100644
+--- a/buildSystem/parts.json
++++ b/buildSystem/parts.json
+@@ -286,7 +286,7 @@
+     },
+ 
+     "spreadsheet": {
+-      "//": "The spreadsheet ENGINE and its desktop door: the grid (SimpleSpreadsheetWdgt) with its formula bar, its frame, the widgetised cells and headers with their appearances, the sparse SheetModel + SheetCellRecord with each cell's format and the style the editing tools act on (SheetCellStyle), FormulaCompiler/FormulaHelpers and SheetError, and SpreadsheetApp, the Sheets Maker desktop launcher. A desktop icon is built at boot from a class NAME and core art, so the door costs nothing until it is clicked, and the click fetches door and grid as ONE part (the way the Makers live inside 'authoring'). The Examples folder's 'Spreadsheet' (SampleSheetApp) is a different door, alone in the LAZY 'example-sheet' part.",
++      "//": "The spreadsheet ENGINE and its desktop door: the grid (SimpleSpreadsheetWdgt) with its formula bar, its frame, the widgetised cells and headers with their appearances, the sparse SheetModel + SheetCellRecord with each cell's format and the style the editing tools act on (SheetCellStyle), and SpreadsheetApp, the Sheets Maker desktop launcher. A desktop icon is built at boot from a class NAME and core art, so the door costs nothing until it is clicked, and the click fetches door and grid as ONE part (the way the Makers live inside 'authoring'). The Examples folder's 'Spreadsheet' (SampleSheetApp) is a different door, alone in the LAZY 'example-sheet' part.",
+       "//eager": "LAZY, and production ships it that way (profiles/homepage.json names it): a lazy part's classes are absent from js/pre-compiled.js, so a visitor who never opens a sheet never pays for one. The one door is SpreadsheetApp.launch, which awaits.",
+       "//dataflow": "⚠ THE ENGINE IT DEPENDS ON IS NOT HERE, ON PURPOSE. Cells are dataflow nodes, but src/dataflow stays in CORE -- it is the wiring substrate the whole system uses (Wiring's wire verbs, mirrored into the engine by DataflowEngine.ensureWireEdges -- sliders, patch nodes, and WorldWdgt.doOneCycle's every-cycle drain), not an app slice, and its absence would be a semantic break rather than a no-op: silent at the handful of optional-chained reaches, a first-cycle throw at the bare ones (see the 'core' part's //dataflow note above). So the dependency is stated the other way round: each of its two doors -- SpreadsheetApp here and SampleSheetApp alone in 'example-sheet' -- names this ONE part in its own `requiredParts`, which its inherited `launch` awaits. A parts.json `requires` would be the opposite construct: what a part is MADE OF, ingested before its classes exist. See docs/archive/core-app-slices-partition-plan.md §4 Phase 3 (amended) for the enumeration that settled it.",
+       "//requires": "MANDATORY: SpreadsheetApp extends WindowedApp ('app-kit'), and the sheet's window docks a SheetToolbarWdgt, in 'authoring' with the text tools it extends (the Super toolbar offers it too, which is why it lives there and not here).",
+diff --git a/docs/architecture/build-and-packaging.md b/docs/architecture/build-and-packaging.md
+index c9aecb6d..ef794fc9 100644
+--- a/docs/architecture/build-and-packaging.md
++++ b/docs/architecture/build-and-packaging.md
+@@ -534,7 +534,7 @@ Facts worth knowing before touching any of this:
+   Add… in the code browser, and a world load's making of the classes its file defines.
+ - **`compileFGCode` is NOT part of it.** It is defined in the same file the layer fetches
+   (`js/src/loading-and-compiling-coffeescript-sources-min.js`) but `ScriptWdgt`, `Widget.evaluateString` and
+-  the spreadsheet's `FormulaCompiler` all call it at runtime, in core, in every profile — runtime compilation is
++  a spreadsheet cell's `Formula` all call it at runtime, in core, in every profile — runtime compilation is
+   product behaviour, not a dev affordance. That file and `logging-div` always load.
+ - **The compiler ships in EVERY profile** for the same reason: FizzyPaint tools, spreadsheet formulas (including
+   reloading a saved sheet), `$src` snapshot records and Fizzytiles' LiveCodeLang are all compiled from source strings
+diff --git a/docs/architecture/constructor-and-parameter-conventions.md b/docs/architecture/constructor-and-parameter-conventions.md
+index 8c32e791..3748d794 100644
+--- a/docs/architecture/constructor-and-parameter-conventions.md
++++ b/docs/architecture/constructor-and-parameter-conventions.md
+@@ -37,7 +37,7 @@ tempting. It is rejected as the universal rule for three reasons, in descending
+    better. Where the operands have a canonical, memorable order, naming them is noise that
+    makes the common case longer without making it clearer.
+ 2. **It would break user-facing spellings.** A spreadsheet cell accepts typed CoffeeScript
+-   (`FormulaCompiler`), so `new SliderWdgt 0, 100, 30, 10` is a *formula a user types*, and the
++   (`Formula`), so `new SliderWdgt 0, 100, 30, 10` is a *formula a user types*, and the
+    documented idiom in `src/macros/MACRO-PATTERNS.md`. These spellings are a published surface.
+ 3. **It allocates.** Every call mints a second short-lived object. Irrelevant next to what a
+    widget constructor already does (it allocates the widget, its appearance, usually children);
+@@ -272,7 +272,7 @@ hole test (R3) is answered by reordering, not by an options bag.
+ | E1 | **Value / geometry tuples** — `Point`, `Rectangle`, `Color` | canonical order; an options object would double the allocation on the hottest construction path in the system | ~960 `new Point`, 95 `new Rectangle` in `src/` |
+ | E2 | **Per-frame construction** generally | same allocation argument, wherever it actually applies | — |
+ | E3 | **Records mirroring a foreign API** — the `events-input/` family | fields and their order come from the DOM event, not from us; the *named* entry point is the `fromBrowserEvent` static factory, and every runtime site uses it | 5 classes, 7–11 params (two more in the family are already ≤4 on their own); every record the browser-input bridge's DOM listeners build (`world.browserInput`) goes through the factory |
+-| E4 | **Published user-facing spellings** | a spreadsheet formula is typed by a user; changing the spelling breaks saved documents | `new SliderWdgt 0, 100, 30, 10` via `FormulaCompiler` |
++| E4 | **Published user-facing spellings** | a spreadsheet formula is typed by a user; changing the spelling breaks saved documents | `new SliderWdgt 0, 100, 30, 10` via `Formula` |
+ | E5 | **Arity ≤ 3, all required** | nothing to separate | 129 of 144 constructors |
+ 
+ **E3 is the pattern worth generalising**: when a long positional list is unavoidable, give it a
+diff --git a/docs/architecture/immutable-value-classes.md b/docs/architecture/immutable-value-classes.md
+index dc1bb028..2d18451f 100644
+--- a/docs/architecture/immutable-value-classes.md
++++ b/docs/architecture/immutable-value-classes.md
+@@ -114,7 +114,7 @@ of one colour is one colour, held one way.
+ ## 4. The engine contracts (serialization / duplication)
+ 
+ - **Duplication**: immutable values declare `keptByReferenceOnDeepCopy: true`
+-  (`Point`, `Rectangle`, `ShadowInfo`, `TransformSpec`, `SheetError`, `Paper`) — the Duplicator keeps
++  (`Point`, `Rectangle`, `ShadowInfo`, `TransformSpec`, `FormulaError`, `Formula`, `Paper`) — the Duplicator keeps
+   the reference, no content walk (`Duplicator._cloneContentInto`). The check is FIELD-level:
+   a value sitting inside a plain Array still deep-copies (harmless — just not shared).
+   `Color` predates the flag
+@@ -154,7 +154,7 @@ because the equality a value class usually needs is the dataflow cutoff's and th
+ an edge as a value), `MemberRef` and its subclass `ClassMemberRef` (SHALLOWLY immutable — `holder`
+ is a live object, `name` a member's name; a member editor holds one, and an inspector on one member has it as its
+ subject, so a copy and a save carry it as an ordinary object of its class: it declares no
+-`keptByReferenceOnDeepCopy`, since a copy taken together with its holder must point at the COPIED holder), `SheetError`
++`keptByReferenceOnDeepCopy`, since a copy taken together with its holder must point at the COPIED holder), `FormulaError`
+ (spec §9.5 purity law), `Macro` (with one sanctioned lazy memo, `_linkedCode`, filled by
+ `linkTo`), `Grid3D`/`PlaneGrid3D` (index arrays are built before
+ construction), the `InputEvent` family (events are values; `WheelInputEvent.fromBrowserEvent`
+diff --git a/docs/architecture/serialization-duplication-reference.md b/docs/architecture/serialization-duplication-reference.md
+index c9b96ef0..4330dece 100644
+--- a/docs/architecture/serialization-duplication-reference.md
++++ b/docs/architecture/serialization-duplication-reference.md
+@@ -94,7 +94,7 @@ Keeping this in one doc is what stops the two walkers from drifting silently.
+   `PreferencesAndSettings`) —
+   which the serializer *independently* encodes as well-known `{"$wk"}` refs (§4, matched
+   by identity, not by this flag) — and immutable value classes (`Point`, `Rectangle`,
+-  `ShadowInfo`, `TransformSpec`, `SheetError`), which serialize as ordinary values
++  `ShadowInfo`, `TransformSpec`, `FormulaError`), which serialize as ordinary values
+   (sharing round-trips via the identity-keyed object table). See
+   `docs/architecture/immutable-value-classes.md` §4.
+ - A class's own **prototype** belongs to the PAGE, not to the copy or the file: both walkers
+diff --git a/docs/architecture/words.md b/docs/architecture/words.md
+index 6d602e31..db6c8463 100644
+--- a/docs/architecture/words.md
++++ b/docs/architecture/words.md
+@@ -72,7 +72,7 @@ role") applied to prose, and the same shape as the damage/dirty law in
+   (`_layPendingStamp`), a wire value delivered (`_deliverWireValue`), a row's reflection re-read
+   (`_rereadReflectionNoSettle`), a saved class record replayed (`SourceEditsRegistry._replayClassRecord`).
+ - In prose, commit is a person's act, in two subsystems of their own, nowhere near a corner: a source entered into a
+-  spreadsheet cell (its public `FormulaCompiler.commit`, called by scripts and tests:
++  spreadsheet cell (its public `SheetCellRecord.commitSource`, called by scripts and tests:
+   [`../../src/spreadsheet/CLAUDE.md`](../../src/spreadsheet/CLAUDE.md)) and a pending text laid into a drawing
+   ([`paint.md`](paint.md)). `Class.applyMemberEdit` is the meta-object's one way to change a member; a rule or a verb
+   applies; a commit point is git's.
+diff --git a/docs/specs/dataflow-engine-spec.md b/docs/specs/dataflow-engine-spec.md
+index a1a099b8..c4d3effb 100644
+--- a/docs/specs/dataflow-engine-spec.md
++++ b/docs/specs/dataflow-engine-spec.md
+@@ -340,7 +340,7 @@ client's:
+   `FrameWdgt` (the `DegreesConverterApp` shape).
+ - Columns lettered, rows numbered. **Sparse model**: a dictionary keyed `"A1"`; a cell
+   record holds `{source, kind-of-entry metadata}` plus derived state
+-  `{compiledFn, value, presenter}` (derived state is rebuildable, never serialized —
++  `{formula, value, presenter}` (derived state is rebuildable, never serialized —
+   same philosophy as the engine index). *(The kind-of-entry metadata LANDED as F4's
+   persistent `widgetEntry`, 2026-07-17: a dropped desktop widget IS the cell's value — blank
+   source, recompute entry-first, lifecycle owned by the drop / edit-commit / drag-out
+diff --git a/src/Refusal.coffee b/src/Refusal.coffee
+index 8490165c..ee0bf994 100644
+--- a/src/Refusal.coffee
++++ b/src/Refusal.coffee
+@@ -14,7 +14,7 @@
+ #   A SerializationError is a Refusal too (it extends me): the walkers refusing a save, a load or a copy
+ # (a file this build cannot restore, a value a copy cannot carry), said by the same seat.
+ #
+-# DELIBERATELY a plain class (NOT `extends Error`), as SheetError is: the boot-time dependency finder
++# DELIBERATELY a plain class (NOT `extends Error`), as FormulaError is: the boot-time dependency finder
+ # (src/boot/dependencies-finding.coffee) reads an `extends X` as a load-order edge, and Error is no class
+ # of the page's. I carry what a catch reads -- a `.name`, the `.message`, a best-effort `.stack` taken
+ # from an inner Error -- and print as my message.
+diff --git a/src/basic-widgets/SliderWdgt.coffee b/src/basic-widgets/SliderWdgt.coffee
+index c45aefb5..0b9f9de3 100644
+--- a/src/basic-widgets/SliderWdgt.coffee
++++ b/src/basic-widgets/SliderWdgt.coffee
+@@ -82,7 +82,7 @@ class SliderWdgt extends Widget
+   #
+   # The numbers are a natural ordered tuple (range, then value, then size) and they are the
+   # USER-FACING spelling: a spreadsheet cell accepts typed CoffeeScript, so `new SliderWdgt 0, 100,
+-  # 30, 10` is a formula a user enters (FormulaCompiler), and it is the documented idiom in
++  # 30, 10` is a formula a user enters (Formula), and it is the documented idiom in
+   # src/macros/MACRO-PATTERNS.md. Keeping them positional keeps that terse.
+   #
+   # The two trailing knobs are FLAGS, and they are why the options object exists: they used to be
+diff --git a/src/boot/globalFunctions.coffee b/src/boot/globalFunctions.coffee
+index c4872488..51e3d13d 100644
+--- a/src/boot/globalFunctions.coffee
++++ b/src/boot/globalFunctions.coffee
+@@ -555,8 +555,8 @@ boot = ->
+   .then ->
+     # ⚠ These two are NOT part of the reflective layer and load in EVERY artifact.
+     # loading-and-compiling-coffeescript-sources defines compileFGCode, which is PRODUCT machinery,
+-    # not a dev affordance: ScriptWdgt, Widget.evaluateString and the spreadsheet's
+-    # FormulaCompiler all compile user-written CoffeeScript at runtime (arc 5 PR-D3 -- the compiler
++    # not a dev affordance: ScriptWdgt, Widget.evaluateString and a spreadsheet
++    # cell's Formula all compile user-written CoffeeScript at runtime (arc 5 PR-D3 -- the compiler
+     # ships everywhere for the same reason). A build that dropped this would look fine until someone
+     # typed a formula.
+     Promise.all [
+diff --git a/src/dataflow/CLAUDE.md b/src/dataflow/CLAUDE.md
+index 9257347d..710816e4 100644
+--- a/src/dataflow/CLAUDE.md
++++ b/src/dataflow/CLAUDE.md
+@@ -46,19 +46,47 @@ is core.
+   them** (see below). Cadence: `fps:1` synchronised / `fps:0`. The pulled value is a NUMBER:
+   `seconds` = epoch seconds from `WorldWdgt.dateOfCurrentCycleStart`; `frame` =
+   `WorldWdgt.frameCount`.
++- `Formula.coffee`, `FormulaError.coffee`, `FormulaHelpers.coffee` — a text of CoffeeScript compiled
++  once into what a node computes with, the error that is a value, and the helper names every
++  formula can call ("Formulas" below).
+ 
+ (The spreadsheet client lives in `../spreadsheet/`.)
+ 
++## Formulas
++
++A `Formula` is a typed text compiled ONCE (`new Formula source, clientNameScan`): the function it
++means and the names it reads, bound as the function's parameters by one scan of the source
++(comments and strings stripped). It is core because it names no client: its HOLDER, the dataflow
++node that computes with it (a sheet's cell, `SheetCellRecord`), states its own names as a pattern (a
++cell: cell addresses) and says what each is worth as the formula computes
++(`valueFor scope, clientValueOf`, `scope` being `@` inside the formula). The other names are the
++formula's own, the same for every holder: each `FormulaHelpers` static (`mix`), and the time names
++`seconds` / `frame` (`Formula.TIME_SOURCES`, one table for the scan, the value and the edge).
++
++- **Immutable and never saved.** A holder whose text changes makes a new one; it names its formula
++  among its `@serializationTransients` and `@copyTransients` (a formula holds a function, which no
++  save carries) and compiles again from its text.
++- **Errors are values** (`FormulaError`, spec §9.6): a text that does not compile makes a formula
++  whose value is a `#SYNTAX` error; a name whose value is an error makes the formula that same
++  error, before it runs; a formula that throws is caught by the engine around the holder's
++  recompute, and the holder's `dataflowNoteError` answers a `#ERR`.
++- **A formula's edges are its holder's to declare, at its commit.** The holder first drops the
++  edges of the formula it held, `removeReferenceEdgesInto` (the plain records into the node, with no
++  action and not `firesOnAnyChange`: wires into the node and re-reading subscriptions are spared),
++  then declares the new ones: its own (a cell: one from each cell it names, cycle-checked) and the
++  time names' (`Formula.declareTimeEdgesInto`).
++
+ ## Time sources & the subscriber count (spec §6)
+ 
+ A "ticking" cell is an ORDINARY node with an edge FROM a time source — there is no volatile-cell
+ concept (NOMENCLATURE). The engine keeps each source ticking **only while something needs it**:
+-`addEdge` / `removeEdgesInto` call `_notifySubscriberCount(producer)`, which — for a producer that
++`addEdge` and the verbs that remove an edge call `_notifySubscriberCount(producer)`, which — for a producer that
+ implements `subscriberCountChanged` (a time source does; a cell does not) — reports its current
+ out-edge count. The source registers in the stepping loop on the `0 → positive` crossing and
+ deregisters on `positive → 0`. So entering the first `seconds` cell makes the per-second ticker
+-exist; clearing the last one makes it cease. `removeAllEdgesOf` routes a dying node's incoming
+-edges through `removeEdgesInto`, so deleting a `seconds` cell decrements its source too.
++exist; clearing the last one makes it cease (a cell's commit drops its old formula's edges,
++`removeReferenceEdgesInto`). `removeAllEdgesOf` drops a dying node's incoming edges too, so the
++death of a `seconds` cell decrements its source.
+ 
+ ## Connections client (spec §8)
+ 
+@@ -147,7 +175,7 @@ A node is any object held by identity. It MAY implement:
+ | `dataflowRecompute() -> value` | a COMPUTING node's thunk (a cell's formula, a calc patch node). Absence = a pure source/sink. |
+ | `dataflowValue() -> value` | current value, pulled by consumers and by the cutoff for non-computing nodes (a widget's `exportedValue()`). |
+ | `dataflowApply(value)` | a RESERVED sink hook — no node implements it today; wire delivery goes through the engine's own `_deliverWireValue` instead. If ever implemented it must route via the target's `_<action>Connector` lane or a bare mutator, NEVER a public self-settling setter. |
+-| `dataflowNoteError(error) -> value` | optional: turn a mid-recompute throw into the node's own error VALUE (a cell → a `SheetError`). |
++| `dataflowNoteError(error) -> value` | optional: turn a mid-recompute throw into the node's own error VALUE (a cell → a `FormulaError`). |
+ 
+ A node with neither `dataflowRecompute` nor `dataflowValue` is treated as **always-changed**
+ (the safe default for a source), unless it was seeded only by `markNonValueChange`. Equality for the equal-value cutoff is `_valuesEqual`
+diff --git a/src/dataflow/DataflowEngine.coffee b/src/dataflow/DataflowEngine.coffee
+index 8acfa3aa..e807a9b8 100644
+--- a/src/dataflow/DataflowEngine.coffee
++++ b/src/dataflow/DataflowEngine.coffee
+@@ -27,7 +27,7 @@
+ #                                       route via the target's `_<action>Connector` lane or a
+ #                                       bare mutator, never a public self-settling setter.
+ #   • dataflowNoteError(error) -> value optional: turn a mid-recompute throw into the node's
+-#                                       own error VALUE (a sheet cell -> a SheetError), so the
++#                                       own error VALUE (a sheet cell -> a FormulaError), so the
+ #                                       drain cannot spin on it (spec §5/§9.6).
+ # A node with neither dataflowRecompute nor dataflowValue is treated as ALWAYS-CHANGED — the
+ # conservative default for a source — unless it was seeded only by markNonValueChange. Equality
+@@ -191,9 +191,10 @@ class DataflowEngine
+     @_notifySubscriberCount producer
+     return
+ 
+-  # Remove every edge whose CONSUMER is this node (a cell re-commit drops its old references
+-  # before declaring new ones).
+-  removeEdgesInto: (consumer) ->
++  # Remove every edge whose CONSUMER is this node: the incoming half of a node's death
++  # (removeAllEdgesOf), wires and subscriptions included. A holder that only changes its formula drops
++  # the formula's own edges (removeReferenceEdgesInto).
++  _removeEdgesInto: (consumer) ->
+     producers = @edgesTo.get consumer
+     return unless producers?
+     producers.forEach (producer) =>
+@@ -202,13 +203,38 @@ class DataflowEngine
+         outSet.forEach (rec) -> outSet.delete rec if rec.consumer is consumer
+         @edgesFrom.delete producer if outSet.size is 0
+       # a time SOURCE losing its last subscriber deregisters from the stepping loop (spec §6). Runs
+-      # per affected producer, after the removal, so the reported count is current. removeAllEdgesOf
+-      # routes a dying node's incoming edges through here too, so a deleted `seconds`/`frame` cell
+-      # correctly decrements its source.
++      # per affected producer, after the removal, so the reported count is current: a dying holder
++      # of a `seconds`/`frame` formula decrements its source.
+       @_notifySubscriberCount producer
+     @edgesTo.delete consumer
+     return
+ 
++  # Remove the REFERENCE edges into this node: the plain ones, with no action and not `firesOnAnyChange`,
++  # which a formula declares for the names it reads (a cell it references, a time source). Its holder
++  # drops them as it commits a new text, before declaring the new formula's (SheetCellRecord.commitSource).
++  # It spares the WIRES into the node (records with an action: they are their producers' to cut) and
++  # any re-reading subscription (the subscriber's own to revoke, removeAnyChangeEdge). A time source
++  # losing its last subscriber deregisters from the stepping loop, as at a node's death
++  # (_removeEdgesInto).
++  removeReferenceEdgesInto: (consumer) ->
++    producers = @edgesTo.get consumer
++    return unless producers?
++    Array.from(producers).forEach (producer) =>
++      outSet = @edgesFrom.get producer
++      return unless outSet?
++      droppedOne = false
++      outSet.forEach (rec) ->
++        return unless rec.consumer is consumer and not rec.action? and not rec.firesOnAnyChange
++        outSet.delete rec
++        droppedOne = true
++      return unless droppedOne
++      @edgesFrom.delete producer if outSet.size is 0
++      # drop the reverse entry only once NO record at all is left from producer to this consumer
++      producers.delete producer if @_edgeRecords(producer, consumer).length is 0
++      @_notifySubscriberCount producer
++    @edgesTo.delete consumer if producers.size is 0
++    return
++
+   # Remove this node's outgoing WIRE edges — called by ensureWireEdges to clear the ground before re-declaring
+   # from the live wire list, so no stale edge is left behind as a ghost (6b/6c).
+   # ⚠ It spares `firesOnAnyChange` edges, and that exception is load-bearing: a producer's out-edges are not
+@@ -324,7 +350,7 @@ class DataflowEngine
+           inSet.delete node
+           @edgesTo.delete rec.consumer if inSet.size is 0
+       @edgesFrom.delete node
+-    @removeEdgesInto node
++    @_removeEdgesInto node
+     @stalePool.delete node
+     @forcedPool.delete node
+     @valuelessPool.delete node
+@@ -388,7 +414,7 @@ class DataflowEngine
+   # A time source is a pure dataflow SOURCE (dataflowValue, no dataflowRecompute) that ticks itself
+   # stale via the stepping loop while — and only while — a cell depends on it. Built on first
+   # subscription and kept for the world's life; the sheet's `seconds`/`frame` bindings are edges
+-  # into these (FormulaCompiler.commit). Never serialized (this engine is a $wk singleton; its
++  # into these (Formula.declareTimeEdgesInto). Never serialized (this engine is a $wk singleton; its
+   # own-props are never walked — see the class header).
+ 
+   secondsSource: -> @_secondsSource ?= new SecondsSource
+@@ -397,8 +423,9 @@ class DataflowEngine
+ 
+   # Tell a producer its current subscriber count IF it cares (a time source registers/deregisters
+   # in the stepping loop on the 0↔positive crossing). Count = its out-edge records = its subscriber
+-  # cells (each subscribes at most once — boundNames dedup + removeEdgesInto-before-re-add on
+-  # recommit). A plain producer has no subscriberCountChanged, so this returns immediately for it.
++  # holders (each subscribes at most once: a formula binds a name once, and its holder drops the old
++  # formula's edges before declaring the new one's, removeReferenceEdgesInto). A plain producer has no
++  # subscriberCountChanged, so this returns immediately for it.
+   _notifySubscriberCount: (producer) ->
+     return unless producer?.subscriberCountChanged?
+     producer.subscriberCountChanged (@edgesFrom.get(producer)?.size ? 0)
+diff --git a/src/dataflow/DataflowSource.coffee b/src/dataflow/DataflowSource.coffee
+index bc2e12ce..74967d8f 100644
+--- a/src/dataflow/DataflowSource.coffee
++++ b/src/dataflow/DataflowSource.coffee
+@@ -14,8 +14,8 @@ class DataflowSource
+   constructor: ->
+     @subscriberCount = 0
+ 
+-  # The engine calls this from addEdge / removeEdgesInto as this source gains or loses subscriber
+-  # cells. Register in the stepping loop while depended-upon, deregister at zero — the source ticks
++  # The engine calls this as this source gains or loses a subscriber, the holder of a formula that
++  # names it (DataflowEngine._notifySubscriberCount, from addEdge and the verbs that remove an edge). Register in the stepping loop while depended-upon, deregister at zero — the source ticks
+   # ONLY while something needs it (spec §6). Idempotent Set add/delete, so repeated same-count calls
+   # are harmless.
+   subscriberCountChanged: (n) ->
+diff --git a/src/dataflow/Formula.coffee b/src/dataflow/Formula.coffee
+new file mode 100644
+index 00000000..c3542cf0
+--- /dev/null
++++ b/src/dataflow/Formula.coffee
+@@ -0,0 +1,149 @@
++# Formula — a text of CoffeeScript COMPILED ONCE into the function it means, together with the names it
++# reads from outside itself (spec docs/specs/dataflow-engine-spec.md §9.2: "everything is CoffeeScript";
++# a recompute never compiles).
++#
++# WHO HOLDS ONE: whatever computes a value from a text a person types. A sheet's cell (SheetCellRecord)
++# holds the formula of its source, and is the dataflow NODE the engine recomputes; I am what the holder
++# computes WITH. I name no sheet: a holder states its own names by a pattern and says what each is worth.
++#
++# THE NAMES A FORMULA READS become the PARAMETERS of its function, found by ONE scan of the source
++# (comments and string literals stripped from a scan copy), in this order:
++#   - its holder's own names, the CLIENT names, which the holder states as a pattern (a cell: the
++#     addresses of cells, `A1`) and resolves as I compute (valueFor's `clientValueOf`). What edge a
++#     client name needs is the holder's business: a cell declares one from the cell it names;
++#   - the FormulaHelpers names (`mix`), each bound to the helper itself;
++#   - the time names `seconds` and `frame` (TIME_SOURCES), each bound to its source's value as I
++#     compute, and each an edge from that source into the holder's node (declareTimeEdgesInto), so the
++#     holder is recomputed at each tick.
++# The wrapper is `"(boundNames) ->\n  <indented source>"`, compiled by compileFGCode (bare) and
++# evaluated to the function. It is a THIN arrow: `@` inside a formula is whatever the holder computes
++# me against (valueFor's `scope`: a cell's sheet), with full access to the world and no sandbox
++# (spec §9.2).
++#
++# AN ERROR IS A VALUE (spec §9.6, FormulaError). A text that does not compile makes a formula that
++# holds the reason (`error`, a "SYNTAX" FormulaError) and no function; computing it answers that error.
++# A name whose value is an error makes the formula answer that SAME error without running. A formula
++# that THROWS as it runs is the engine's to catch (DataflowEngine._processNode), and its holder's to
++# turn into an "ERR" value (dataflowNoteError).
++#
++# IMMUTABLE: made by `new Formula source, clientNameScan` and never changed; a holder whose text changes
++# makes a new one. A holder leaves me out of what it saves and copies (I hold a function, which no save
++# carries) and compiles me again from its text.
++
++class Formula
++
++  # immutable, so a deep copy that does meet me keeps the reference (as it does for a FormulaError)
++  keptByReferenceOnDeepCopy: true
++
++  # The reserved time names (spec §6) -> the world time source each binds, asked of the engine. ONE
++  # table for its three readers (the scan, the value, the edge), so a name cannot be scanned and then
++  # resolve to nothing.
++  @TIME_SOURCES: {seconds: ((engine) -> engine.secondsSource()), frame: ((engine) -> engine.frameSource())}
++
++  # the time source `name` binds (an own key of @TIME_SOURCES), from `engine`, or undefined
++  @timeSourceFor: (name, engine) ->
++    return undefined unless engine? and Object::hasOwnProperty.call Formula.TIME_SOURCES, name
++    Formula.TIME_SOURCES[name] engine
++
++  # Strip CoffeeScript comments and string literals to a SCAN COPY (whitespace-preserving-ish),
++  # so a name-shaped substring inside a comment or string is NOT mistaken for a name
++  # (e.g. `"see A1"` must not bind A1). Heuristic but sound for the short formulas a holder has:
++  # block comments and triple-quoted strings first, then single/double strings, then line
++  # comments (by which point any `#` that lived inside a string is already gone).
++  @stripCommentsAndStrings: (src) ->
++    s = src
++    s = s.replace /###[\s\S]*?###/g, " "        # block comments
++    s = s.replace /"""[\s\S]*?"""/g, ' "" '     # triple-double strings
++    s = s.replace /'''[\s\S]*?'''/g, " '' "     # triple-single strings
++    s = s.replace /"(?:[^"\\]|\\.)*"/g, ' "" '  # double-quoted strings
++    s = s.replace /'(?:[^'\\]|\\.)*'/g, " '' "  # single-quoted strings
++    s = s.replace /#.*$/gm, " "                 # line comments
++    s
++
++  # Does `name` stand in `scanCopy` as a bare identifier? Boundary-guarded: `(?<![\w$.])` excludes a
++  # property access and `(?![\w$])` a longer identifier, so `secondsElapsed`, `frameRate` and
++  # `foo.frame` do not name `seconds` or `frame`.
++  @_standsIn: (name, scanCopy) ->
++    (new RegExp "(?<![\\w$.])" + name + "(?![\\w$])").test scanCopy
++
++  # The function `wrapperSource` means. The evaluation stands in a method of its own so that a formula
++  # sees no local of whoever compiles it: the names it can read are its parameters and the globals.
++  @_functionOf: (wrapperSource) ->
++    eval compileFGCode wrapperSource, true
++
++  # `clientNameScan` is a GLOBAL regex matching each of the holder's own names where it stands as a
++  # bare identifier (SheetModel.cellRefScan).
++  constructor: (@source, clientNameScan) ->
++    # the holder's own names I read, in order of first appearance, each once
++    @clientNames = []
++    # every name bound as a parameter of my function, in the order of the parameters: the client names,
++    # then the helpers, then the time names
++    @boundNames = []
++    # my function, or undefined when my text is blank or does not compile
++    @compiledFn = undefined
++    # why my text does not compile (a "SYNTAX" FormulaError), or undefined
++    @error = undefined
++    @_compile clientNameScan  unless @isBlank()
++
++  # a formula of no text holds nothing: it computes to undefined and reads no name
++  isBlank: ->
++    not @source? or @source.trim() is ""
++
++  _compile: (clientNameScan) ->
++    scanCopy = Formula.stripCommentsAndStrings @source
++    clientNames = Array.from new Set (scanCopy.match(clientNameScan) ? [])
++    boundNames = clientNames.slice()
++    # each own enumerable property of FormulaHelpers is a helper's name
++    for own helperName of FormulaHelpers
++      boundNames.push helperName  if Formula._standsIn helperName, scanCopy
++    for own timeName of Formula.TIME_SOURCES
++      boundNames.push timeName  if Formula._standsIn timeName, scanCopy
++    indented = (("  " + line) for line in @source.split("\n")).join "\n"
++    try
++      @compiledFn = Formula._functionOf "(" + boundNames.join(", ") + ") ->\n" + indented
++    catch error
++      # compileFGCode marks every failure (isCompileError) and carries the compiler's own -- or the
++      # engine's, when the JavaScript does not parse -- as its cause: that IS the SYNTAX path, and the
++      # cause's message is what the holder says (a sheet's formula bar shows it on one line; the
++      # wrapper is no text the person wrote)
++      @error = new FormulaError "SYNTAX", (error?.cause?.message ? error?.message ? textOfThrownValue error)
++      return
++    @clientNames = clientNames
++    @boundNames = boundNames
++    return
++
++  # WHAT I COMPUTE, with `@` inside me bound to `scope` and each client name resolved by
++  # `clientValueOf name`. Without a function I answer my error (undefined for a blank text). ERROR-AS-VALUE
++  # PROPAGATION (spec §9.6): if any name's value is a FormulaError I answer that SAME error, before
++  # running (never compute on a poisoned input). A throw of my function is not caught here: the engine
++  # catches it around the holder's recompute.
++  valueFor: (scope, clientValueOf) ->
++    return @error  unless @compiledFn?
++    boundValues = @boundNames.map (name) => @_valueOfBoundName name, clientValueOf
++    for v in boundValues
++      return v  if v instanceof FormulaError
++    @compiledFn.apply scope, boundValues
++
++  # The value passed into my function for one of its parameters.
++  _valueOfBoundName: (name, clientValueOf) ->
++    # one of the holder's own names -> what the holder says it is worth now
++    return clientValueOf name  if name in @clientNames
++    # a FormulaHelpers name -> the helper function itself (spec §9.5)
++    return FormulaHelpers[name]  if Object::hasOwnProperty.call FormulaHelpers, name
++    # a time name (spec §6) -> the source's current pulled value (a NUMBER: epoch seconds / the frame
++    # counter). A formula NEVER reads the wall clock: all time enters through the source, pulled here
++    # from the one timestamp of the cycle.
++    Formula.timeSourceFor(name, world?.dataflow)?.dataflowValue()
++
++  # DECLARE MY TIME EDGES INTO `node`, my holder's dataflow node (spec §6): each time name I read is an
++  # edge from its world time source into the node, so the source's tick, per second or per frame, marks
++  # the node to recompute. No cycle check: a source has no inputs, so it can never close a loop. The
++  # engine's addEdge counts the source's subscribers, which is what registers it in the stepping loop at
++  # its first one. A source already subscribed to by `node` is left alone, so the declaration can be
++  # made again. Dropping the edges of the formula `node` held before is the holder's, at its commit
++  # (DataflowEngine.removeReferenceEdgesInto).
++  declareTimeEdgesInto: (node, engine) ->
++    for own timeName of Formula.TIME_SOURCES when timeName in @boundNames
++      source = Formula.timeSourceFor timeName, engine
++      engine.addEdge source, node  unless engine.hasEdge source, node
++    return
+diff --git a/src/dataflow/FormulaError.coffee b/src/dataflow/FormulaError.coffee
+new file mode 100644
+index 00000000..24b1edb2
+--- /dev/null
++++ b/src/dataflow/FormulaError.coffee
+@@ -0,0 +1,28 @@
++# FormulaError — a failed computation IS its holder's value (spec docs/specs/dataflow-engine-spec.md
++# §9.6: "errors are values"). A formula's holder is a sheet's cell (Formula). A holder whose value is
++# a FormulaError is SETTLED: the dataflow drain moves on (it never spins on a throwing node), the
++# holder shows the error's badge where it shows its value, and a cell's references receive and
++# PROPAGATE the error value (a formula reading an errored cell yields that same error, short-circuit:
++# Formula.valueFor).
++#
++# Kinds:
++#   "SYNTAX"  the source did not compile (Formula)
++#   "ERR"     the formula threw at recompute (the holder's dataflowNoteError)
++#   "LOOP"    the commit would close a reference cycle (spec §7; a cell's: SheetCellRecord.commitSource)
++#
++# A plain class (NOT extends Error — same reasoning as SerializationError: avoid a phantom boot
++# dependency and keep it a trivial value). Immutable in spirit (see the purity law, spec §9.5):
++# operations never mutate it; propagation passes the SAME instance along.
++
++class FormulaError
++
++  # immutable (spec §9.5 purity law) — like Color, a deep copy can KEEP THE REFERENCE rather than
++  # clone it (and a holder's error value is rebuilt on recommit anyway). This also spares the copier
++  # a deepCopy it would otherwise demand of every error-valued cell.
++  keptByReferenceOnDeepCopy: true
++
++  constructor: (@kind, @message = "") ->
++
++  # what the holder paints and what toString-based presenters show: a terse badge like "#SYNTAX".
++  # The full message rides in @message (a sheet's formula bar shows it for the selected cell).
++  toString: -> "#" + @kind
+diff --git a/src/dataflow/FormulaHelpers.coffee b/src/dataflow/FormulaHelpers.coffee
+new file mode 100644
+index 00000000..194aa62d
+--- /dev/null
++++ b/src/dataflow/FormulaHelpers.coffee
+@@ -0,0 +1,20 @@
++# FormulaHelpers — the optional free-function veneer over the value-class method algebra (dataflow
++# spec §9.5). A formula can write `mix A1, B1` instead of `A1.mixed 0.5, B1`; the helper just
++# delegates to the value class's own method, so the algebra has ONE home (the value classes) and the
++# veneer is pure sugar. Stateless — exposed as class ("static") methods; nothing to instantiate or
++# serialize.
++#
++# HOW A HELPER BECOMES AVAILABLE TO FORMULAS: Formula iterates `for own name of FormulaHelpers` as it
++# compiles and binds every helper whose name appears as a bare identifier in the source; as the
++# formula computes, that name resolves to `FormulaHelpers[name]` (the function itself), passed as a
++# bound parameter. So adding a static method here — and nothing else — makes it callable from every
++# formula. Keep this class to helper methods ONLY (each own enumerable property is treated as a
++# bindable helper name).
++
++class FormulaHelpers
++
++  # mix A, B[, proportion] — blend two colours (or any value class answering `mixed`). `proportion`
++  # is A's weight (defaults to an even 0.5 blend); delegates to A.mixed so the actual algebra stays
++  # on the value class (spec §9.5).
++  @mix: (a, b, proportion = 0.5) ->
++    a.mixed proportion, b
+diff --git a/src/dataflow/FrameSource.coffee b/src/dataflow/FrameSource.coffee
+index a45e71fc..f01300af 100644
+--- a/src/dataflow/FrameSource.coffee
++++ b/src/dataflow/FrameSource.coffee
+@@ -34,7 +34,7 @@ class FrameSource extends DataflowSource
+   # subscriberCountChanged / step / constructor are shared verbatim with SecondsSource — see the
+   # DataflowSource base.
+ 
+-  # Pulled by the drain (pure source) and by a `frame` cell's SheetCellRecord._resolveBoundName:
++  # Pulled by the drain (pure source) and by a formula naming `frame` as it computes (Formula.valueFor):
+   # the running frame counter (see the header for which frame a formula therefore sees).
+   dataflowValue: ->
+     WorldWdgt.frameCount
+diff --git a/src/dataflow/SecondsSource.coffee b/src/dataflow/SecondsSource.coffee
+index c239f03f..78360dac 100644
+--- a/src/dataflow/SecondsSource.coffee
++++ b/src/dataflow/SecondsSource.coffee
+@@ -16,8 +16,8 @@
+ # While it has subscriber edges (a `seconds` cell) it registers in world.steppingWdgts at fps:1,
+ # and its step() does exactly ONE thing: markStale itself. So about once per second the drain
+ # re-runs every dependent cell, each PULLING the current value. NOTIFICATIONS CARRY NO VALUE. The
+-# engine's addEdge/removeEdgesInto keep @subscriberCount and call subscriberCountChanged as cells
+-# subscribe/unsubscribe, so the per-second tick EXISTS ONLY WHILE something needs it: entering the
++# engine's edge verbs keep @subscriberCount and call subscriberCountChanged as cells
++# subscribe/unsubscribe (DataflowEngine._notifySubscriberCount), so the per-second tick EXISTS ONLY WHILE something needs it: entering the
+ # first `seconds` cell makes the ticker exist; deleting the last one makes it cease (spec §6).
+ #
+ # synchronisedStepping (fps:1, like AnalogClockWdgt): the stepping loop's synchronised branch fires
+@@ -42,7 +42,7 @@ class SecondsSource extends DataflowSource
+   # DataflowSource base.
+ 
+   # Pulled by the drain (this is a pure source: no dataflowRecompute, so _processNode reads this) and
+-  # by a `seconds` cell's SheetCellRecord._resolveBoundName. dateOfCurrentCycleStart is the one
++  # by a formula naming `seconds` as it computes (Formula.valueFor). dateOfCurrentCycleStart is the one
+   # timestamp per cycle (cleared only at cycle END, so it is always set during the drain); the
+   # dateOfPreviousCycleStart fallback keeps a value should this ever be pulled off-cycle — NEVER a
+   # fresh `new Date`, which would break the one-instant-per-batch / determinism contract.
+diff --git a/src/duplication/Duplicator.coffee b/src/duplication/Duplicator.coffee
+index 65c53e6d..ab1312cf 100644
+--- a/src/duplication/Duplicator.coffee
++++ b/src/duplication/Duplicator.coffee
+@@ -312,7 +312,7 @@ class Duplicator
+         # world.wallpaper, world.widgetFactory) is NOT part of the sub-structure
+         # being copied — exactly as the dispatch core returns a Widget outside the
+         # structure as-is; and an immutable value (Point, Rectangle, ShadowInfo,
+-        # TransformSpec, SheetError) never changes, so sharing it is invisible.
++        # TransformSpec, FormulaError) never changes, so sharing it is invisible.
+         # See docs/architecture/immutable-value-classes.md.
+         cloneOfMe[property] = value
+       else
+diff --git a/src/examples/sheet/SampleSheetApp.coffee b/src/examples/sheet/SampleSheetApp.coffee
+index 8af598a7..0dc35515 100644
+--- a/src/examples/sheet/SampleSheetApp.coffee
++++ b/src/examples/sheet/SampleSheetApp.coffee
+@@ -44,7 +44,7 @@ class SampleSheetApp extends WindowedApp
+     sheet = sheetWindow.contents
+     for [address, source] in @_entries()
+       cell = sheet.model.getOrCreateCellAt address
+-      FormulaCompiler.commit cell, source
++      cell.commitSource source
+       world.dataflow.markStale cell
+     sheet.model.getOrCreateCellAt(@BOLD).format = {bold: true}
+     world.openFrameWith sheetWindow, (sheetWindow.extentWrappingPayloadAt sheet.defaultExtent()), (new Point 150, 110)
+diff --git a/src/spreadsheet/CLAUDE.md b/src/spreadsheet/CLAUDE.md
+index 8c32103b..7216f840 100644
+--- a/src/spreadsheet/CLAUDE.md
++++ b/src/spreadsheet/CLAUDE.md
+@@ -109,22 +109,19 @@ part: `src/dataflow/` is core. Reference: `docs/architecture/build-and-packaging
+   the address algebra (`colToLetters`/`lettersToCol`, `addressFor`/`colRowFor`, `cellAt`/
+   `getOrCreateCellAt`/`valueAt`). A plain class (not a Widget); back-ref `@sheetWidget`.
+ - `SheetCellRecord.coffee` (2b) — one cell AND the dataflow node the engine holds by identity.
+-  Persistent `{@sheet, @address, @source, @widgetEntry}`; derived `{@compiledFn, @boundNames,
+-  @value, @errorFlag}` in `@serializationTransients` and `@copyTransients` (left out of a save
+-  and of a copy, rebuilt on load/duplicate by recommitting). Node protocol: `dataflowRecompute` (entry-first — F4 below — else run the
+-  formula, cache `@value`) / `dataflowValue` (what refs pull).
+-- `FormulaCompiler.coffee` (2b) — stateless (class methods): `commit(cell, source)` scans the
+-  source (comments/strings stripped) for the identifiers to bind — cell refs (`A1`), helper
+-  names, and the time bindings `seconds`/`frame` (5, `@TIME_SOURCES` — binding → its source, the one table the scan, the edges and `SheetCellRecord`'s resolver read) — builds the
+-  `"(names) ->\n  <source>"` wrapper and compiles it ONCE via `compileFGCode` (bare) to
+-  `@compiledFn`; a compile failure yields a `#SYNTAX` `SheetError`. `commit` also declares the
+-  reactive edges: cell refs (with a cycle check) and time-source edges (`seconds`/`frame` → the
+-  world time singletons, no cycle check).
+-- `SheetError.coffee` (2b) — a failed computation IS the cell's value (`#SYNTAX`, `#ERR`,
+-  `#LOOP`). `{@kind, @message}`, `toString -> "#" + @kind`.
+-- `FormulaHelpers.coffee` (3) — the optional free-function veneer (`mix A1, B1`) over the value
+-  classes' method algebra (spec §9.5). Static methods only; each own-property name is a bindable
+-  helper (the compiler's scan + `SheetCellRecord._resolveBoundName` already resolve it).
++  Persistent `{@sheet, @address, @source, @widgetEntry}`; derived `{@formula, @value,
++  @errorFlag}` in `@serializationTransients` and `@copyTransients` (left out of a save
++  and of a copy, rebuilt on load/duplicate by recommitting). `commitSource(source)` is the one entry
++  every entry of a cell takes: it compiles the source ONCE into the cell's `Formula` and declares
++  the reactive edges, cell refs (with a cycle check) and time-source edges. Node protocol:
++  `dataflowRecompute` (entry-first — F4 below — else compute the formula, cache `@value`) /
++  `dataflowValue` (what refs pull).
++- **The formula itself is CORE, not here**: `Formula`, `FormulaError` and `FormulaHelpers` live in
++  [`../dataflow/`](../dataflow/CLAUDE.md) ("Formulas"), shared with the calculating node. A cell
++  hands its `Formula` the pattern of its own names (`SheetModel.cellRefScan`: cell refs, `A1`) and
++  resolves each as the formula computes (`SheetModel.exportedValueAt`); helper names and the time
++  names `seconds`/`frame` are the formula's own. A failed computation IS the cell's value: a
++  `FormulaError` (`#SYNTAX`, `#ERR`, `#LOOP`).
+ - `CellWdgt.coffee` (4/8/F5) — one VISIBLE cell, as a real widget, rendering ALL of its cell's
+   view state: its own top+left GRID EDGES (always — the F5 edge-ownership convention, via the
+   sheet's `paintGridEdges`; the cell's own pixels — edges + ring — are painted by its
+@@ -150,28 +147,28 @@ part: `src/dataflow/` is core. Reference: `docs/architecture/build-and-packaging
+ 
+ ## The evaluation flow (2b)
+ 
+-Committing an edit is the engine's FIRST live client: `FormulaCompiler.commit cell, source`
++Committing an edit is the engine's FIRST live client: `cell.commitSource source`
+ compiles once, then `world.dataflow.markStale cell`; the once-per-cycle dataflow drain (between
+-stepping and layout in `doOneCycle`) calls `cell.dataflowRecompute()`, which runs
+-`@compiledFn.apply sheetWidget, boundValues` and caches `@value`; the grid repaints it — all in
++stepping and layout in `doOneCycle`) calls `cell.dataflowRecompute()`, which computes the cell's
++formula against the sheet (`@formula.valueFor sheetWidget, …`) and caches `@value`; the grid repaints it — all in
+ the SAME cycle as the Enter event (deterministic, spec §10). `@` inside a formula is the
+ `SimpleSpreadsheetWdgt` (full world access, no sandbox — spec §9.2).
+ 
+ ## References, errors & duplication (2c)
+ 
+-- **Reactive references.** `FormulaCompiler.commit` DECLARES the dataflow edges: it drops the
+-  cell's old incoming edges (`engine.removeEdgesInto`), then for each cell-shaped reference adds
++- **Reactive references.** `SheetCellRecord.commitSource` DECLARES the dataflow edges: it drops the
++  edges of the formula the cell held (`engine.removeReferenceEdgesInto`), then for each cell-shaped reference adds
+   `engine.addEdge refCell, cell` — so editing an upstream cell marks it stale and the drain
+   recomputes the downstream closure in dependency order (a diamond's bottom exactly once).
+ - **Cycle rejection (spec §7).** BEFORE wiring, each new edge is checked with
+   `engine.wouldCloseCycle refCell, cell` (against the pre-commit graph); a cycle ⇒ the value
+-  becomes a `#LOOP` `SheetError`, `@compiledFn` is cleared, NO edges are declared (the drain cannot
++  becomes a `#LOOP` `FormulaError`, the cell holds no formula, NO edges are declared (the drain cannot
+   spin). Catches the trivial self-reference too.
+ - **Errors are values (spec §9.6).** A formula that THROWS is caught by the engine →
+-  `SheetCellRecord.dataflowNoteError` returns a `#ERR`. A cell whose INPUT is a `SheetError` yields
+-  that same error, short-circuiting before running its formula — so errors PROPAGATE along
++  `SheetCellRecord.dataflowNoteError` returns a `#ERR`. A cell whose INPUT is a `FormulaError` yields
++  that same error, short-circuiting before running its formula (`Formula.valueFor`) — so errors PROPAGATE along
+   references. Error values paint in the error colour.
+-- **Deleting a cell (blank commit).** The value is cleared to `undefined` and the cell's incoming edges
++- **Deleting a cell (blank commit).** The value is cleared to `undefined` and the cell's reference edges
+   dropped, but the NODE is KEPT — so downstream references reactively see `undefined`. Full
+   `removeAllEdgesOf` (node death) is reserved for the sheet's `_destroyNoSettle` (drops every cell's
+   edges — the CORE, so bulk teardown reaches it too) and Phase 6 un-wiring; a plain deletion is not
+@@ -182,7 +179,7 @@ the SAME cycle as the Enter event (deterministic, spec §10). `@` inside a formu
+ - **Exported value (spec §9.3).** `Widget.exportedValue()` is the unified reader a reference uses
+   when a cell's value is a Widget: the widget names its PRINCIPAL PIN (`principalPinLabel`) and the
+   pin says how to read it (`PinSpec`'s `get`). Its first live CONSUMER is the Phase-4 reference-read
+-  site (`SheetCellRecord._resolveBoundName` → `SheetModel.exportedValueAt` →
++  site (`SheetCellRecord.dataflowRecompute`, as its formula computes → `SheetModel.exportedValueAt` →
+   `SheetCellRecord.exportedCellValue`): a ref to a widget-valued cell yields the widget's exported
+   value (a slider's number), or the widget itself if it exports nothing. ⚠ A widget that declares no
+   principal pin exports NOTHING, which is a different answer from "happens to carry a field of that
+@@ -258,7 +255,7 @@ the SAME cycle as the Enter event (deterministic, spec §10). `@` inside a formu
+   (`@widgetEntry`, F4): a desktop widget DROPPED into the cell IS the cell's value — no
+   formula, blank source. `dataflowRecompute` checks the entry FIRST, so the entry kind wins;
+   refs flow through `exportedCellValue` unchanged (a dropped slider exports its number).
+-- **The GESTURES own the entry lifecycle; `FormulaCompiler.commit` never reads or writes
++- **The GESTURES own the entry lifecycle; `SheetCellRecord.commitSource` never reads or writes
+   `widgetEntry`** (pure source machinery). SET by the drop (`CellWdgt._reactToChildDropped`:
+   re-host through `hostNoSettle` — which tolerates the already-a-child dropped widget — wire,
+   blank-commit the source, set the entry, mark stale). CLEARED by (a) a USER edit-commit on
+@@ -294,10 +291,10 @@ the SAME cycle as the Enter event (deterministic, spec §10). `@` inside a formu
+ ## Time sources — `seconds` / `frame` (5)
+ 
+ - **A ticking cell is an ordinary node with an edge from a time source** (spec §6) — no volatile
+-  concept. `FormulaCompiler.scanBoundNames` reserves `seconds` / `frame` (boundary-guarded, so
+-  `secondsElapsed` / `foo.frame` don't match); `commit` declares an edge `world.dataflow.secondsSource()`
+-  / `frameSource()` → cell (no cycle check — a source has no inputs). `SheetCellRecord._resolveBoundName`
+-  resolves the binding to the source's current `dataflowValue()`. The two sources live in
++  concept. A `Formula` reserves `seconds` / `frame` as it compiles (boundary-guarded, so
++  `secondsElapsed` / `foo.frame` don't match); the cell's commit declares an edge `world.dataflow.secondsSource()`
++  / `frameSource()` → cell (`Formula.declareTimeEdgesInto`; no cycle check — a source has no inputs). As it computes,
++  the formula resolves the name to the source's current `dataflowValue()`. The two sources live in
+   `../dataflow/` (`SecondsSource`, `FrameSource`); the subscriber-count lifecycle that makes them tick
+   only while a cell depends on them is engine machinery (see `../dataflow/CLAUDE.md`).
+ - **Pulled shape is a NUMBER** (decided Phase 5): `seconds` = epoch seconds
+@@ -333,7 +330,7 @@ view funnel (`_reDeriveViewNoSettle`): rebuild the chrome + re-home the cells in
+ `_reconcileViewportNoSettle` re-establishes the viewport invariant for the RESTORED view
+ origin — visible cells re-placed at their slots, an off-viewport HIDDEN rich cell keeping its
+ exemption, gaps filled; ONE path serves pre-F5 snapshots, whose cells are
+-direct children, and post-F5 ones), then recommit every cell (rebuild `compiledFn`/`value`
++direct children, and post-F5 ones), then recommit every cell (rebuild `formula`/`value`
+ AND re-declare edges), mark all stale, one drain — so a restored/duplicated sheet re-declares
+ its OWN edges, RETAINS its widget-valued cells' live widgets (class match) and REBUILDS its
+ presenters from values (a Color's swatch is DERIVED, spec §9.4; its churn-skip
+@@ -343,7 +340,7 @@ grid, but the deserialize/duplicate path SKIPS the constructor (`Object.create`)
+ cells ride the snapshot and are adopted by the re-index — never a double grid.** (This replaced Phase 3's
+ "sweep every derived child then rebuild" — the cell widget makes widget state survive, which the sweep
+ destroyed.) This requires the plain data classes to be
+-deep-copyable: `SheetModel`/`SheetCellRecord` ride the `Duplicator`'s generic walk, `SheetError`
++deep-copyable: `SheetModel`/`SheetCellRecord` ride the `Duplicator`'s generic walk, `FormulaError`
+ declares `keptByReferenceOnDeepCopy` (immutable), and the `@cells` Map clones through the
+ engine's own `Map`/`Set` handlers. A cell record's derived fields are dropped on serialize
+ (`@serializationTransients`) and left out of a copy (`@copyTransients`, the Duplicator's Note 5): the
+diff --git a/src/spreadsheet/CellWdgt.coffee b/src/spreadsheet/CellWdgt.coffee
+index 800549b3..5dcfae35 100644
+--- a/src/spreadsheet/CellWdgt.coffee
++++ b/src/spreadsheet/CellWdgt.coffee
+@@ -252,15 +252,15 @@ class CellWdgt extends Widget
+   # is ALREADY my child (target.add ran); hostNoSettle tolerates that — its _addNoSettle
+   # re-add is a safe remove-then-append self-re-add (__add) — and re-places it at the cell rect
+   # with the standard host inset. Then the MODEL: the ENTRY kind is set by this gesture
+-  # (FormulaCompiler.commit stays pure source machinery): blank-commit first — clears any old
+-  # formula's compiledFn AND its edges through the normal path — then record the entry and mark
++  # (SheetCellRecord.commitSource stays pure source machinery): blank-commit first — clears any old
++  # formula AND its edges through the normal path — then record the entry and mark
+   # stale; the drain's recompute takes the entry-first branch and RETAINS the mounted instance.
+   _reactToChildDropped: (droppedWdgt) ->
+     return unless @_sheetWidget?
+     @hostNoSettle droppedWdgt
+     @wireValueWidget droppedWdgt
+     record = @_sheetWidget.model.getOrCreateCellAt @address
+-    FormulaCompiler.commit record, ""
++    record.commitSource ""
+     record.widgetEntry = droppedWdgt
+     world.dataflow?.markStale record
+     return
+@@ -283,7 +283,7 @@ class CellWdgt extends Widget
+     # exactly the wire I made in wireValueWidget and leave any other connection this widget carries
+     # alone -- which a blanket removeAllEdgesOf could not do.
+     grabbedWdgt.wiring()?.unwireFrom this, "cellInput"
+-    FormulaCompiler.commit record, ""
++    record.commitSource ""
+     world.dataflow?.markStale record
+     @_changed()
+     return
+diff --git a/src/spreadsheet/FormulaCompiler.coffee b/src/spreadsheet/FormulaCompiler.coffee
+deleted file mode 100644
+index b5aee16b..00000000
+--- a/src/spreadsheet/FormulaCompiler.coffee
++++ /dev/null
+@@ -1,137 +0,0 @@
+-# FormulaCompiler — turns a cell's CoffeeScript SOURCE into its compiled formula function, ONCE
+-# per commit (spec docs/specs/dataflow-engine-spec.md §9.2: "everything is CoffeeScript";
+-# recomputes never re-compile). Stateless — exposed as class ("static") methods; there is nothing
+-# to instantiate or serialize.
+-#
+-# commit(cell, newSource) is the single entry (called from the SimpleSpreadsheetWdgt commit path):
+-#   1. record @source;
+-#   2. scan the source (comments + string literals stripped from a scan COPY) for the identifiers
+-#      to bind as the formula's parameters — cell references (`A1`, which ALSO become the cell's
+-#      dataflow edges in Phase 2c), FormulaHelpers names (the veneer arrives in Phase 3), and
+-#      later the time bindings `seconds`/`frame` (Phase 5). One scan discovers dependencies,
+-#      helper bindings, and (future) tick subscriptions;
+-#   3. build the wrapper `"(boundNames) ->\n  <indented source>"` and compile it ONCE via
+-#      compileFGCode (bare); eval to the function, cached on @compiledFn;
+-#   4. on a compile failure the cell's value becomes a "SYNTAX" SheetError (spec §9.6) and it
+-#      binds nothing.
+-# Evaluation happens later in SheetCellRecord.dataflowRecompute via @compiledFn.apply(sheetScope,
+-# boundValues); sheetScope (the formula's `@`) is the SimpleSpreadsheetWdgt — full world access, no
+-# sandbox (spec §9.2).
+-
+-class FormulaCompiler
+-
+-  # Reserved time-binding identifiers (spec §6) -> the world time source each binds. Each, when it
+-  # appears as a bare identifier, binds as a formula parameter carrying that source's pulled value
+-  # (SheetCellRecord's resolver) AND becomes an edge from that source (commit, below) -- ONE table
+-  # for the three readers, so a binding cannot be scanned and then resolve to nothing. Not
+-  # cell-ref-shaped, so they never collide with an address.
+-  @TIME_SOURCES: {seconds: ((engine) -> engine.secondsSource()), frame: ((engine) -> engine.frameSource())}
+-
+-  # the time source `name` binds (an own key of @TIME_SOURCES), from `engine`, or undefined
+-  @timeSourceFor: (name, engine) ->
+-    return undefined unless engine? and Object::hasOwnProperty.call FormulaCompiler.TIME_SOURCES, name
+-    FormulaCompiler.TIME_SOURCES[name] engine
+-
+-  # Strip CoffeeScript comments and string literals to a SCAN COPY (whitespace-preserving-ish),
+-  # so an address-shaped substring inside a comment or string is NOT mistaken for a reference
+-  # (e.g. `"see A1"` must not bind A1). Heuristic but sound for the short formulas cells hold:
+-  # block comments and triple-quoted strings first, then single/double strings, then line
+-  # comments (by which point any `#` that lived inside a string is already gone).
+-  @stripCommentsAndStrings: (src) ->
+-    s = src
+-    s = s.replace /###[\s\S]*?###/g, " "        # block comments
+-    s = s.replace /"""[\s\S]*?"""/g, ' "" '     # triple-double strings
+-    s = s.replace /'''[\s\S]*?'''/g, " '' "     # triple-single strings
+-    s = s.replace /"(?:[^"\\]|\\.)*"/g, ' "" '  # double-quoted strings
+-    s = s.replace /'(?:[^'\\]|\\.)*'/g, " '' "  # single-quoted strings
+-    s = s.replace /#.*$/gm, " "                 # line comments
+-    s
+-
+-  # The ORDERED, de-duplicated list of parameter names to bind. Order is stable (first
+-  # appearance) so the wrapper's parameter list and dataflowRecompute's boundValues line up.
+-  @scanBoundNames: (source) ->
+-    scanCopy = FormulaCompiler.stripCommentsAndStrings source
+-    names = []
+-    seen = new Set
+-    push = (n) ->
+-      return if seen.has n
+-      seen.add n
+-      names.push n
+-    # cell references
+-    (scanCopy.match(SheetModel.cellRefScan()) ? []).forEach push
+-    # FormulaHelpers veneer names (Phase 3+): bind each helper whose name appears as a bare
+-    # identifier. Guarded so 2b (no veneer yet) simply finds none.
+-    if FormulaHelpers?
+-      for own helperName of FormulaHelpers
+-        boundaryRe = new RegExp "(?<![\\w$.])" + helperName + "(?![\\w$])"
+-        push helperName if boundaryRe.test scanCopy
+-    # time bindings (spec §6): `seconds` / `frame` bind as parameters carrying the time sources'
+-    # pulled values, and each becomes an edge to its source (commit, below). Boundary-guarded so
+-    # `secondsElapsed`, `frameRate`, or `foo.frame` do NOT match.
+-    for own timeName of FormulaCompiler.TIME_SOURCES
+-      boundaryRe = new RegExp "(?<![\\w$.])" + timeName + "(?![\\w$])"
+-      push timeName if boundaryRe.test scanCopy
+-    names
+-
+-  # Compile the source AND (re)declare the cell's reactive dataflow edges. Every path first drops
+-  # the cell's OLD incoming edges (an idempotent recommit — used live AND to rebuild a restored /
+-  # duplicated sheet, spec §2). A cell-shaped reference `A1` becomes an edge refCell -> cell, so
+-  # editing A1 re-runs this cell; but a reference that would close a directed cycle rejects the
+-  # commit with a "#LOOP" value and declares NO edges (spec §7).
+-  @commit: (cell, newSource) ->
+-    cell.source = newSource
+-    engine = world?.dataflow
+-    # a blank cell holds nothing. Drop its incoming edges but KEEP the node (its downstream
+-    # references reactively see `undefined`); full node-death (removeAllEdgesOf) is reserved for sheet
+-    # destroy / Phase 6 un-wiring — see src/spreadsheet/CLAUDE.md.
+-    if not newSource? or newSource.trim() is ""
+-      engine?.removeEdgesInto cell
+-      cell.compiledFn = undefined
+-      cell.boundNames = []
+-      cell.value      = undefined
+-      cell.errorFlag  = false
+-      return cell
+-
+-    boundNames = FormulaCompiler.scanBoundNames newSource
+-    indented   = (("  " + line) for line in newSource.split("\n")).join "\n"
+-    wrapperSource = "(" + boundNames.join(", ") + ") ->\n" + indented
+-    # re-declare edges from scratch: drop old dependencies before (maybe) adding new ones.
+-    engine?.removeEdgesInto cell
+-    try
+-      compiledFn = eval compileFGCode wrapperSource, true
+-    catch error
+-      # compileFGCode marks every failure (isCompileError) and carries the compiler's own -- or the
+-      # engine's, when the JavaScript does not parse -- as its cause: that IS the SYNTAX path, and the
+-      # cause's message is what the cell says (the formula bar shows it on one line; the wrapper is no
+-      # text the person wrote)
+-      cell.compiledFn = undefined
+-      cell.boundNames = []
+-      cell.value      = new SheetError "SYNTAX", (error?.cause?.message ? error?.message ? textOfThrownValue error)
+-      cell.errorFlag  = true
+-      return cell
+-
+-    # cycle check BEFORE wiring: check each new edge (refCell -> cell) against the pre-commit graph
+-    # (cell's old incoming edges already dropped). Any cycle ⇒ reject with "#LOOP", declare NO
+-    # edges. wouldCloseCycle also catches the trivial self-reference (`A1` inside A1).
+-    refCells = []
+-    for name in boundNames when SheetModel.looksLikeCellRef name
+-      refCell = cell.sheet.getOrCreateCellAt name
+-      if engine?.wouldCloseCycle refCell, cell
+-        cell.compiledFn = undefined
+-        cell.boundNames = []
+-        cell.value      = new SheetError "LOOP"
+-        cell.errorFlag  = true
+-        return cell
+-      refCells.push refCell
+-    refCells.forEach (refCell) -> engine?.addEdge refCell, cell
+-    # time-source edges (spec §6): a `seconds`/`frame` binding is an edge from the world time
+-    # singleton INTO this cell, so the source's per-second / per-frame markStale re-runs the cell.
+-    # No cycle check — a source has no inputs, so it can never close a loop. The engine's addEdge
+-    # bumps the source's subscriber count, registering it in the stepping loop on its first cell.
+-    if engine?
+-      for own timeName of FormulaCompiler.TIME_SOURCES when timeName in boundNames
+-        engine.addEdge FormulaCompiler.timeSourceFor(timeName, engine), cell
+-    cell.compiledFn = compiledFn
+-    cell.boundNames = boundNames
+-    cell.errorFlag  = false
+-    cell
+diff --git a/src/spreadsheet/FormulaHelpers.coffee b/src/spreadsheet/FormulaHelpers.coffee
+deleted file mode 100644
+index a73ec5e5..00000000
+--- a/src/spreadsheet/FormulaHelpers.coffee
++++ /dev/null
+@@ -1,20 +0,0 @@
+-# FormulaHelpers — the optional free-function veneer over the value-class method algebra (dataflow
+-# spec §9.5). A formula can write `mix A1, B1` instead of `A1.mixed 0.5, B1`; the helper just
+-# delegates to the value class's own method, so the algebra has ONE home (the value classes) and the
+-# veneer is pure sugar. Stateless — exposed as class ("static") methods; nothing to instantiate or
+-# serialize.
+-#
+-# HOW A HELPER BECOMES AVAILABLE TO FORMULAS: FormulaCompiler.scanBoundNames iterates
+-# `for own name of FormulaHelpers` and binds every helper whose name appears as a bare identifier in
+-# the source; SheetCellRecord._resolveBoundName resolves that name to `FormulaHelpers[name]` (the
+-# function itself), passed as a bound parameter. So adding a static method here — and nothing else —
+-# makes it callable from every cell. Keep this class to helper methods ONLY (each own enumerable
+-# property is treated as a bindable helper name).
+-
+-class FormulaHelpers
+-
+-  # mix A, B[, proportion] — blend two colours (or any value class answering `mixed`). `proportion`
+-  # is A's weight (defaults to an even 0.5 blend); delegates to A.mixed so the actual algebra stays
+-  # on the value class (spec §9.5).
+-  @mix: (a, b, proportion = 0.5) ->
+-    a.mixed proportion, b
+diff --git a/src/spreadsheet/SheetCellRecord.coffee b/src/spreadsheet/SheetCellRecord.coffee
+index 8455088d..909d8615 100644
+--- a/src/spreadsheet/SheetCellRecord.coffee
++++ b/src/spreadsheet/SheetCellRecord.coffee
+@@ -11,47 +11,50 @@
+ # (the 6a idiom: a formula cell serializes byte-for-byte as before); when set it serializes as an
+ # in-structure $r reference to the widget, which rides the tree as the cell's hosted child, and
+ # the Duplicator remaps it to the copy — save AND duplicate free (spec §2). Its LIFECYCLE is
+-# owned by the GESTURES, never by FormulaCompiler.commit (pure source machinery): SET by the drop
++# owned by the GESTURES, never by commitSource (pure source machinery): SET by the drop
+ # (CellWdgt._reactToChildDropped), CLEARED by a user edit-commit on the cell
+ # (SimpleSpreadsheetWdgt._acceptEditNoSettle — typed content of any kind replaces the widget) and by
+ # the drag-out (CellWdgt._reactToChildGrabbed).
+ # Derived (rebuilt on load and on duplicate, so neither a save nor a copy carries them — declared in
+ # @serializationTransients and @copyTransients):
+-#   @compiledFn   the once-compiled formula function (FormulaCompiler.commit)
+-#   @boundNames   the identifier names bound as its parameters (cell refs / helpers / later time)
++#   @formula      my source compiled, once, at my commit (commitSource): a Formula, the function with
++#                 the names bound as its parameters (cell refs / helpers / time). Held only while it
++#                 RUNS: a cell that is blank, whose source does not compile or whose commit a loop
++#                 rejected holds none, and its @value is known from the commit
+ #   @value        the last computed value (what the grid paints, what references pull)
+-#   @errorFlag    true when @value is a SheetError (the grid paints it distinctly)
+-# The serializer THROWS on an undeclared function-valued own-property (Serializer ~229; the
+-# transients check runs BEFORE that), so declaring @compiledFn is MANDATORY for saving to work
++#   @errorFlag    true when @value is a FormulaError (the grid paints it distinctly)
++# A Formula holds a function, and the serializer THROWS on a function-valued own-property it meets
++# (the transients check runs BEFORE that), so declaring @formula is MANDATORY for saving to work
+ # at all — not hygiene. On restore the SHEET recommits every cell (recompile + re-mark stale),
+-# rebuilding all four; the same recommit re-declares the engine edges in Phase 2c — so the engine
++# rebuilding all three; the same recommit re-declares the engine edges — so the engine
+ # needs no serialized state (spec §2, the derived-index philosophy the cells share).
+ #
+ # ── NODE PROTOCOL (see DataflowEngine header) ────────────────────────────────────────────────
+-#   dataflowRecompute() -> value   run the compiled formula, cache @value + reconcile the socket,
++#   dataflowRecompute() -> value   compute my formula, cache @value + reconcile the socket,
+ #                                  return the EXPORTED form (the engine cutoff compares old vs
+ #                                  returned; exporting makes a dragged widget-valued cell propagate).
+ #   dataflowValue()     -> value   the EXPORTED form too (spec §9.3).
+-#   dataflowNoteError / dataflowApply — Phase 2c (error-as-value) / not needed (a cell displays
+-#                                  its own value; it pushes onto no other node's property).
++#   dataflowNoteError(error)       a throw of my formula becomes my "ERR" value (error-as-value).
++#   dataflowApply                  not needed (a cell displays its own value; it pushes onto no
++#                                  other node's property).
+ #
+ # ── VALUE vs EXPORTED VALUE (spec §9.3, Phase 4) ─────────────────────────────────────────────
+-# @value is the raw computed value (a number, a Color, a SheetError, or — Phase 4 — a live Widget
++# @value is the raw computed value (a number, a Color, a FormulaError, or — Phase 4 — a live Widget
+ # the sheet mounts in a socket). A REFERENCE to the cell, and the engine's cutoff, see the EXPORTED
+ # form (exportedCellValue): a widget-valued cell exports its widget's exportedValue() so a mounted
+ # slider's number flows downstream; everything else exports itself.
+ 
+ class SheetCellRecord
+ 
+-  # deep-copied per sheet (a duplicated sheet gets its OWN records). The four derived fields are left
++  # deep-copied per sheet (a duplicated sheet gets its OWN records). The three derived fields are left
+   # out of a copy as they are left out of a save, and rebuilt the same way: the copied sheet recommits
+   # every cell (SimpleSpreadsheetWdgt._reactToBeingCopied marks each stale; the next drain computes its
+   # value), as a loaded one does (_afterDeserialization). Until then the copy's records hold none of
+   # them. So a formula's value of any kind -- a RegExp, an Error, a DOMRect, which no copy carries --
+   # never meets the copier (Duplicator's Note 5).
+ 
+-  @serializationTransients: ["compiledFn", "boundNames", "value", "errorFlag"]
+-  @copyTransients: ["compiledFn", "boundNames", "value", "errorFlag"]
++  @serializationTransients: ["formula", "value", "errorFlag"]
++  @copyTransients: ["formula", "value", "errorFlag"]
+ 
+   # F4 widget-entry kind (see the header): a DROPPED desktop widget as the cell's value.
+   # PERSISTENT (deliberately NOT in @serializationTransients) but a PROTOTYPE default — only a
+@@ -70,10 +73,52 @@ class SheetCellRecord
+   # @sheet is the owning SheetModel ("the sheet the cell belongs to"); @sheet.sheetWidget is the
+   # SimpleSpreadsheetWdgt that paints it and serves as the formula scope (@ inside a formula).
+   constructor: (@sheet, @address, @source = "") ->
+-    @compiledFn = undefined
+-    @boundNames = []
+-    @value      = undefined
+-    @errorFlag  = false
++    @formula   = undefined
++    @value     = undefined
++    @errorFlag = false
++
++  # ── commit: my source, compiled, and my reactive edges (re)declared ──────────────────────
++
++  # TAKE `newSource` AS MY SOURCE: compile it ONCE (Formula) and (re)declare my reactive dataflow edges.
++  # The single entry every entry of a cell takes (the sheet's commit path, a clear, a dropped widget's
++  # blank-commit, a program) and the recommit that rebuilds a restored or duplicated sheet (spec §2), so
++  # it is idempotent: every path first drops the edges of the formula I held (my reference edges, a cell
++  # I named and a time source). A cell-shaped reference `A1` becomes an edge refCell -> me, so editing A1
++  # re-runs me; a time name becomes an edge from its source (Formula.declareTimeEdgesInto). My VALUE
++  # follows at the drain: whoever commits marks me stale.
++  #   What holds NO formula afterwards, its value known now: a BLANK source (undefined; I stay a node, so
++  # my downstream references reactively see `undefined` -- full node-death, removeAllEdgesOf, is the
++  # sheet's destroy), a source that does not compile (the formula's "SYNTAX" error), and a reference
++  # that would close a directed cycle, which rejects the commit with a "LOOP" value and declares NO
++  # edges (spec §7).
++  commitSource: (newSource) ->
++    @source = newSource
++    engine = world?.dataflow
++    engine?.removeReferenceEdgesInto this
++    formula = new Formula newSource, SheetModel.cellRefScan()
++    unless formula.compiledFn?
++      @formula   = undefined
++      @value     = formula.error
++      @errorFlag = @value?
++      return this
++
++    # cycle check BEFORE wiring: check each new edge (refCell -> me) against the pre-commit graph
++    # (my old reference edges already dropped). Any cycle ⇒ reject with "#LOOP", declare NO
++    # edges. wouldCloseCycle also catches the trivial self-reference (`A1` inside A1).
++    refCells = []
++    for name in formula.clientNames
++      refCell = @sheet.getOrCreateCellAt name
++      if engine?.wouldCloseCycle refCell, this
++        @formula   = undefined
++        @value     = new FormulaError "LOOP"
++        @errorFlag = true
++        return this
++      refCells.push refCell
++    refCells.forEach (refCell) => engine?.addEdge refCell, this
++    formula.declareTimeEdgesInto this, engine  if engine?
++    @formula   = formula
++    @errorFlag = false
++    this
+ 
+   # ── dataflow node protocol ───────────────────────────────────────────────────────────────
+ 
+@@ -83,19 +128,16 @@ class SheetCellRecord
+     # entry kind wins over any leftover compiled state (there is none by construction: the drop
+     # blank-commits the source).
+     return @_cacheValue @widgetEntry if @widgetEntry?
+-    # A blank, syntax-errored or loop-rejected cell has no compiled function: its @value is already
+-    # resolved (undefined, or a SheetError set by FormulaCompiler.commit). Route it through _cacheValue
++    # A blank, syntax-errored or loop-rejected cell holds no formula: its @value is already
++    # resolved (undefined, or a FormulaError set by commitSource). Route it through _cacheValue
+     # anyway so the socket reconcile drops any widget the cell used to show (e.g. blanking a Color).
+-    return @_cacheValue @value unless @compiledFn?
+-    boundValues = @boundNames.map (name) => @_resolveBoundName name
+-    # ERROR-AS-VALUE PROPAGATION (spec §9.6): if any INPUT is a SheetError, this cell yields that
+-    # SAME error, short-circuit BEFORE running the formula (never compute on a poisoned input).
+-    for v in boundValues
+-      return @_cacheValue v if v instanceof SheetError
+-    # THIN arrow in the wrapper => `@` inside the formula is bound HERE, by apply, to the sheet
+-    # widget (full world access, no sandbox — spec §9.2). A formula THROW is caught by the engine
+-    # (_processNode) → dataflowNoteError below turns it into an "ERR" value.
+-    @_cacheValue @compiledFn.apply @sheet.sheetWidget, boundValues
++    return @_cacheValue @value unless @formula?
++    # `@` inside my formula is the sheet widget (full world access, no sandbox — spec §9.2), and a
++    # cell reference reads the referenced cell's EXPORTED value (a widget-valued cell yields its
++    # widget's exportedValue; a scalar/Color yields itself — spec §9.3). A reference to an errored
++    # cell makes me that SAME error, before my formula runs (Formula.valueFor). A formula THROW is
++    # caught by the engine (_processNode) → dataflowNoteError below turns it into an "ERR" value.
++    @_cacheValue @formula.valueFor @sheet.sheetWidget, (address) => @sheet.exportedValueAt address
+ 
+   # What the engine's equal-value cutoff compares and what dataflowValue exposes: the EXPORTED form
+   # (spec §9.3). A widget-valued cell exports its widget's value, so dragging a mounted slider —
+@@ -106,18 +148,18 @@ class SheetCellRecord
+   # The value a REFERENCE to this cell yields (spec §9.3): a widget-valued cell exports its widget's
+   # value — read through Widget.exportedValue, i.e. from the widget's declared PRINCIPAL PIN, and
+   # this is that reader's first live CONSUMER — or the widget itself if it exports nothing; a scalar
+-  # / Color / SheetError exports itself. @value stays the raw widget so the sheet can present it
++  # / Color / FormulaError exports itself. @value stays the raw widget so the sheet can present it
+   # (branch 1); THIS is what flows.
+   exportedCellValue: ->
+     v = @value
+     return v unless v instanceof Widget
+     v.exportedValue() ? v
+ 
+-  # The engine calls this when @compiledFn THREW mid-recompute: force-resolve to an "ERR" value so
++  # The engine calls this when my formula THREW mid-recompute: force-resolve to an "ERR" value so
+   # the drain cannot spin on the cell and references propagate the error (spec §5/§9.6). Detail is
+   # logged to the console OUTSIDE the drain by the engine.
+   dataflowNoteError: (error) ->
+-    @_cacheValue new SheetError "ERR", (error?.message ? textOfThrownValue error)
++    @_cacheValue new FormulaError "ERR", (error?.message ? textOfThrownValue error)
+ 
+   # Cache the computed value AND reconcile the cell's CellWdgt (spec §9.4 classify → present): the sheet
+   # hosts/RETAINS a live widget (branch 1), mounts a swatch (branch 2), or paints the scalar text
+@@ -136,25 +178,5 @@ class SheetCellRecord
+     sheetWidget = @sheet.sheetWidget
+     @value     = v
+     @value     = sheetWidget._reconcileCellNoSettle this, v if sheetWidget?
+-    @errorFlag = @value instanceof SheetError
++    @errorFlag = @value instanceof FormulaError
+     @exportedCellValue()
+-
+-  # Resolve one bound parameter name to the value passed into the formula.
+-  _resolveBoundName: (name) ->
+-    # A cell reference -> the referenced cell's EXPORTED value (a widget-valued cell yields its
+-    # widget's exportedValue; a scalar/Color yields itself — spec §9.3). A SheetError flows through
+-    # unchanged and is caught by the propagation short-circuit in dataflowRecompute above. The
+-    # reactive EDGE that re-runs this cell when the referenced cell changes is declared by
+-    # FormulaCompiler.commit (Phase 2c).
+-    if SheetModel.looksLikeCellRef name
+-      return @sheet.exportedValueAt name
+-    # A FormulaHelpers veneer name -> the bound helper function (spec §9.5).
+-    if FormulaHelpers? and Object::hasOwnProperty.call(FormulaHelpers, name)
+-      return FormulaHelpers[name]
+-    # A time binding (spec §6) -> the source's current pulled value (a NUMBER: epoch seconds /
+-    # the frame counter). Formulas NEVER read the wall clock — all time enters through the source,
+-    # pulled here from the one-timestamp-per-cycle. The reactive EDGE that re-runs this cell on each
+-    # tick was declared by FormulaCompiler.commit; the source ticks only while such a cell exists.
+-    if Object::hasOwnProperty.call FormulaCompiler.TIME_SOURCES, name
+-      return FormulaCompiler.timeSourceFor(name, world?.dataflow)?.dataflowValue()
+-    undefined
+diff --git a/src/spreadsheet/SheetError.coffee b/src/spreadsheet/SheetError.coffee
+deleted file mode 100644
+index dde19dc4..00000000
+--- a/src/spreadsheet/SheetError.coffee
++++ /dev/null
+@@ -1,27 +0,0 @@
+-# SheetError — a failed computation IS the cell's value (spec docs/specs/dataflow-engine-spec.md
+-# §9.6: "errors are values"). A cell holding a SheetError is SETTLED — the dataflow drain moves
+-# on (it never spins on a throwing node), the grid paints the error badge, and references receive
+-# and PROPAGATE the error value (a formula reading an errored cell yields that same error,
+-# short-circuit — wired in Phase 2c).
+-#
+-# Kinds (grown across Phase 2):
+-#   "SYNTAX"  the source did not compile (FormulaCompiler.commit)          — 2b
+-#   "ERR"     the formula threw at recompute (SheetCellRecord.dataflowNoteError) — 2c
+-#   "LOOP"    the commit would close a reference cycle (spec §7)           — 2c
+-#
+-# A plain class (NOT extends Error — same reasoning as SerializationError: avoid a phantom boot
+-# dependency and keep it a trivial value). Immutable in spirit (see the purity law, spec §9.5):
+-# operations never mutate it; propagation passes the SAME instance along.
+-
+-class SheetError
+-
+-  # immutable (spec §9.5 purity law) — like Color, a deep copy can KEEP THE REFERENCE rather than
+-  # clone it (and a cell's error value is rebuilt on recommit anyway). This also spares the copier
+-  # a deepCopy it would otherwise demand of every SheetError-valued cell.
+-  keptByReferenceOnDeepCopy: true
+-
+-  constructor: (@kind, @message = "") ->
+-
+-  # what the grid paints and what toString-based presenters show: a terse badge like "#SYNTAX".
+-  # The full message rides in @message (surfaced in a tooltip / the error console later).
+-  toString: -> "#" + @kind
+diff --git a/src/spreadsheet/SheetModel.coffee b/src/spreadsheet/SheetModel.coffee
+index 79a978b9..e7d81101 100644
+--- a/src/spreadsheet/SheetModel.coffee
++++ b/src/spreadsheet/SheetModel.coffee
+@@ -6,7 +6,7 @@
+ #
+ # This class owns the ADDRESS ALGEBRA (letters<->column-index, "A1"<->{col,row}) and the cell
+ # store; the CELL's own compute/serialize behaviour lives on SheetCellRecord, and the
+-# source->function compile lives on FormulaCompiler. Nothing here is time- or paint-dependent
++# source->function compile lives on Formula (core, src/dataflow). Nothing here is time- or paint-dependent
+ # (the model is a pure function of the committed sources) — determinism stays intact.
+ 
+ class SheetModel
+@@ -20,7 +20,7 @@ class SheetModel
+   # canonical cell-address shape: 1–2 uppercase letters + a 1-based row 1..9999, written ONCE.
+   # `looksLikeCellRef` is the ANCHORED full-string test; cellRefScan is the same grammar
+   # un-anchored and boundary-guarded, built from this pattern, for finding the references in a
+-  # formula's source (FormulaCompiler).
++  # formula's source (the client-name pattern a cell hands its Formula: SheetCellRecord.commitSource).
+   @cellAddressPattern: /^[A-Z]{1,2}[1-9][0-9]{0,3}$/
+ 
+   @looksLikeCellRef: (name) -> SheetModel.cellAddressPattern.test name
+@@ -85,7 +85,7 @@ class SheetModel
+ 
+   # the EXPORTED value at an address (spec §9.3): what a REFERENCE to the cell yields — a
+   # widget-valued cell exports its widget's exportedValue(), everything else exports itself.
+-  # References resolve through here (SheetCellRecord._resolveBoundName), keeping @value the raw
++  # References resolve through here (SheetCellRecord.dataflowRecompute, as its formula computes), keeping @value the raw
+   # widget for presentation while dependents consume the scalar it exports.
+   exportedValueAt: (address) -> @cells.get(address)?.exportedCellValue()
+ 
+diff --git a/src/spreadsheet/SimpleSpreadsheetWdgt.coffee b/src/spreadsheet/SimpleSpreadsheetWdgt.coffee
+index f393f82d..c455aeaf 100644
+--- a/src/spreadsheet/SimpleSpreadsheetWdgt.coffee
++++ b/src/spreadsheet/SimpleSpreadsheetWdgt.coffee
+@@ -24,7 +24,7 @@
+ # operates on RECORDS, never widgets, so correctness is independent of what is materialised.
+ #
+ # The data lives in @model (a SheetModel, sparse Map keyed "A1"); each cell is a SheetCellRecord
+-# — a dataflow NODE. Committing an edit compiles the source once (FormulaCompiler) and marks the
++# — a dataflow NODE. Committing an edit compiles the source once (SheetCellRecord.commitSource) and marks the
+ # cell stale (world.dataflow.markStale); the once-per-cycle dataflow drain then recomputes it and
+ # the cell's CellWdgt repaints — the engine's FIRST live client. This widget is also the formula SCOPE
+ # (`@` inside a formula is this SimpleSpreadsheetWdgt: full world access, no sandbox — spec §9.2).
+@@ -182,7 +182,7 @@ class SimpleSpreadsheetWdgt extends ScrollIndicatorHostWdgt
+     # selection is a single cell (0-based col/row); v1 always has one selected
+     @selectedCol = 0
+     @selectedRow = 0
+-    # the sparse data model — this widget owns it and is its formula scope (see FormulaCompiler)
++    # the sparse data model — this widget owns it and is its formula scope (see Formula)
+     @model = new SheetModel @
+     # editing state (which cell is being edited; the editor WIDGET lives on the editing
+     # cell, and the standard caret types straight into it); undefined / false until an edit begins
+@@ -1087,7 +1087,7 @@ class SimpleSpreadsheetWdgt extends ScrollIndicatorHostWdgt
+     cell = @model.cellAt address
+     return unless cell? and (cell.source isnt "" or cell.widgetEntry?)
+     cell.widgetEntry = undefined if cell.widgetEntry?
+-    FormulaCompiler.commit cell, ""
++    cell.commitSource ""
+     world.dataflow.markStale cell
+     @_formulaBar?.syncNoSettle()
+     return
+@@ -1130,7 +1130,7 @@ class SimpleSpreadsheetWdgt extends ScrollIndicatorHostWdgt
+     return undefined unless @_editCol? and @_editRow?
+     @_cells.get @model.addressFor @_editCol, @_editRow
+ 
+-  # commit: compile the source ONCE (FormulaCompiler) and mark the cell stale; the once-per-cycle
++  # commit: compile the source ONCE (SheetCellRecord.commitSource) and mark the cell stale; the once-per-cycle
+   # dataflow drain (this same doOneCycle) recomputes the value and the grid repaints. The
+   # source is what the user typed = the TEXT of the editor holding the caret (there is no
+   # separate buffer). A blank text is a legitimate commit (it EMPTIES the cell); an UNREACHABLE
+@@ -1164,7 +1164,7 @@ class SimpleSpreadsheetWdgt extends ScrollIndicatorHostWdgt
+   _writeSourceNoSettle: (address, source) ->
+     cell = @model.getOrCreateCellAt address
+     cell.widgetEntry = undefined if cell.widgetEntry?
+-    FormulaCompiler.commit cell, source
++    cell.commitSource source
+     world.dataflow.markStale cell
+     return
+ 
+@@ -1311,10 +1311,10 @@ class SimpleSpreadsheetWdgt extends ScrollIndicatorHostWdgt
+     else
+       value.toString()
+ 
+-  # PUBLIC: is `value` an error (a SheetError: #SYNTAX, #ERR, #LOOP)? The ONE place that asks, for
++  # PUBLIC: is `value` an error (a FormulaError: #SYNTAX, #ERR, #LOOP)? The ONE place that asks, for
+   # my cells' ink and my formula bar's message.
+   isErrorValue: (value) ->
+-    value instanceof SheetError
++    value instanceof FormulaError
+ 
+   # PUBLIC: the fill a cell's format sets, or undefined (CellAppearance paints it under its edges)
+   fillOfAddress: (address) ->
+@@ -1424,7 +1424,7 @@ class SimpleSpreadsheetWdgt extends ScrollIndicatorHostWdgt
+ 
+   # PUBLIC: what the cell at `address` computes to — what a reference to it reads (`B3` in another
+   # cell's formula): its formula's result, a widget-valued cell's EXPORTED value (a slider's number), its
+-  # error (a SheetError) where its formula failed, undefined for a cell holding nothing. As of the world's
++  # error (a FormulaError) where its formula failed, undefined for a cell holding nothing. As of the world's
+   # last dataflow drain: an entry is computed at the drain of the cycle it is made in, after the call that
+   # made it returns, so a program reads its value from a later cycle (a macro, after a yield).
+   # scripting API
+@@ -1666,7 +1666,7 @@ class SimpleSpreadsheetWdgt extends ScrollIndicatorHostWdgt
+ 
+   # ── serialization / duplication (spec §2: the engine index is derived + disposable) ──────────
+ 
+-  # Rebuild every cell's DERIVED state (compiledFn / value / edges) from its persisted @source,
++  # Rebuild every cell's DERIVED state (formula / value / edges) from its persisted @source,
+   # then mark all stale so the next drain recomputes the whole sheet in dependency order. A
+   # RESTORED (deserialize) or DUPLICATED (deep-copy) sheet re-declares its OWN edges here rather
+   # than serializing/copying the shared engine — the two hooks below call this.
+@@ -1678,7 +1678,7 @@ class SimpleSpreadsheetWdgt extends ScrollIndicatorHostWdgt
+   _recommitAllCells: ->
+     return unless @model?
+     @_reindexCellsNoSettle()
+-    @model.forEachCell (cell) -> FormulaCompiler.commit cell, cell.source
++    @model.forEachCell (cell) -> cell.commitSource cell.source
+     @model.forEachCell (cell) -> world.dataflow?.markStale cell
+     return
+ 

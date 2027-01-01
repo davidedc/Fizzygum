@@ -1,0 +1,36 @@
+A calculating node computes with a formula, as a cell does
+
+A calculating node evaluated the text of its formula box as a function at every recompute,
+read four positional arguments, and showed nothing when the text was wrong. It now holds a
+Formula, what a sheet's cell computes with: the text is an expression (in1 * 2), it reads
+the node's inputs by the names of its input pins (in1 to in4), every helper and time name a
+cell's formula reads (mix, seconds, frame), and @ in it is the node.
+
+- It is compiled once, as it is committed (formulaInForce keeps it), never at a recompute.
+  The evaluateString per recompute and the functionFromCompiledCode transient are gone.
+- The formula in force is the text of the box whenever nobody is typing in it. The box's
+  text tells the node at each change of its content and, by one line added to
+  TextWdgt.noteEditEnded, as an edit of it ends: the node commits unless the caret stands in
+  the box or the text is the one committed. So a changed formula takes effect as its edit
+  ends, with no input moved, and at once when a program, an undo from outside the box or a
+  wire changes the text.
+- An error is shown, not delivered: #SYNTAX for a text that does not compile, #ERR for a
+  formula that throws (dataflowNoteError), in the node's output box; its output, what its
+  wires deliver, keeps the last value it computed. A text that says nothing leaves the box
+  empty, so a new node, whose hint is two comment lines, no longer logs a compile error at
+  every input.
+- A formula that names time has an edge from that time source, declared as the node commits
+  it, for a node the world holds, and as a node joins the world: the walk of
+  Widget._addNoSettle asks each joining widget one question, _declareDataflowEdges (its
+  wires'; a calculating node adds its formula's). A copy never added declares nothing.
+- The Degrees converter's two formulas and the new node's hint are expressions.
+
+Gates: check-layering's connector-caller allowlist names dataflowNoteError beside
+recalculateOutput (both are called by the engine mid-drain and write the node's own output
+text), and carries the hand-list marker a list of two needs. Widget's method ceiling goes
+from 422 to 423 for _declareDataflowEdges, its dated reason beside the number. The node's
+private act is named _takeTextAsFormula, not _commit…: in a widget's private names that
+word is a geometry corner's, which the gauntlet's tier-naming audit holds
+(docs/architecture/words.md now says what commit means for a formula).
+
+Plan: docs/plans/node-as-cell/node-as-cell-plan.md (U2).

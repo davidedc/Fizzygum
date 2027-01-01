@@ -1,0 +1,200 @@
+[
+ {
+  "unit": "u2",
+  "plant": "u1-a-commit-cuts-every-edge-into-its-node.js",
+  "test": "SystemTest_macroACalculatingNodeComputesAsACellDoes",
+  "words": "the dial moved to 40"
+ },
+ {
+  "unit": "u2",
+  "plant": "u1-a-commit-keeps-the-old-formulas-edges.js",
+  "test": "SystemTest_macroANodeTicksWhileItsFormulaNamesTime",
+  "words": "seconds committed over frame"
+ },
+ {
+  "unit": "u1",
+  "plant": "u1-a-commit-keeps-the-old-formulas-edges.js",
+  "test": "SystemTest_macroSpreadsheetSecondsCell",
+  "words": "seconds source has 1 subscriber after A1 cleared"
+ },
+ {
+  "unit": "u2",
+  "plant": "u1-a-formula-binds-no-helper.js",
+  "test": "SystemTest_macroACalculatingNodeComputesAsACellDoes",
+  "words": "a helper every formula can call"
+ },
+ {
+  "unit": "u1",
+  "plant": "u1-a-formula-binds-no-helper.js",
+  "test": "SystemTest_macroSpreadsheetColorCell",
+  "words": "SystemTest_macroSpreadsheetColorCell_image_1"
+ },
+ {
+  "unit": "u2",
+  "plant": "u1-a-formula-binds-no-time-name.js",
+  "test": "SystemTest_macroANodeTicksWhileItsFormulaNamesTime",
+  "words": "frame committed"
+ },
+ {
+  "unit": "u1",
+  "plant": "u1-a-formula-binds-no-time-name.js",
+  "test": "SystemTest_macroSpreadsheetSecondsCell",
+  "words": "A1 (seconds > 1e9) is true"
+ },
+ {
+  "unit": "u1",
+  "plant": "u1-a-formula-computes-on-an-error-value.js",
+  "test": "SystemTest_macroSpreadsheetErrorPropagation",
+  "words": "SystemTest_macroSpreadsheetErrorPropagation_image_1"
+ },
+ {
+  "unit": "u2",
+  "plant": "u1-a-text-that-does-not-compile-makes-a-formula.js",
+  "test": "SystemTest_macroACalculatingNodeComputesAsACellDoes",
+  "words": "a text that does not compile"
+ },
+ {
+  "unit": "u1",
+  "plant": "u1-a-text-that-does-not-compile-makes-a-formula.js",
+  "test": "SystemTest_macroAJavaScriptParseErrorIsToldBesideTheHand",
+  "words": "a formula the engine refuses is a syntax error"
+ },
+ {
+  "unit": "u1",
+  "plant": "u1-a-text-that-does-not-compile-makes-a-formula.js",
+  "test": "SystemTest_scriptSheetEntryAndReaders",
+  "words": "a syntax error is its kind"
+ },
+ {
+  "unit": "u2",
+  "plant": "u2-a-copy-shares-its-originals-formula.js",
+  "test": "SystemTest_macroANodeTicksWhileItsFormulaNamesTime",
+  "words": "a copy not yet added"
+ },
+ {
+  "unit": "u2",
+  "plant": "u2-a-formula-saying-nothing-empties-the-output.js",
+  "test": "SystemTest_macroACalculatingNodeComputesAsACellDoes",
+  "words": "comments alone"
+ },
+ {
+  "unit": "u2",
+  "plant": "u2-a-formulas-error-is-delivered.js",
+  "test": "SystemTest_macroACalculatingNodeComputesAsACellDoes",
+  "words": "a text that does not compile"
+ },
+ {
+  "unit": "u2",
+  "plant": "u2-a-joining-node-declares-only-its-wires.js",
+  "test": "SystemTest_macroANodeTicksWhileItsFormulaNamesTime",
+  "words": "the copy added"
+ },
+ {
+  "unit": "u2",
+  "plant": "u2-a-joining-node-declares-only-its-wires.js",
+  "test": "SystemTest_macroANodeTicksWhileItsFormulaNamesTime",
+  "words": "the window's file opened"
+ },
+ {
+  "unit": "u2",
+  "plant": "u2-a-joining-widget-declares-nothing.js",
+  "test": "SystemTest_macroACopiedCircuitWorksPastItsFirstWidget",
+  "words": "the copy holds sixteen wires of its own"
+ },
+ {
+  "unit": "u2",
+  "plant": "u2-a-joining-widget-declares-nothing.js",
+  "test": "SystemTest_macroALoadedCircuitWorksPastItsFirstWidget",
+  "words": "it holds sixteen wires of its own"
+ },
+ {
+  "unit": "u2",
+  "plant": "u2-a-node-commits-at-every-keystroke.js",
+  "test": "SystemTest_macroANodesFormulaTakesEffectAsItsEditEnds",
+  "words": "typed over, the caret still in the box"
+ },
+ {
+  "unit": "u2",
+  "plant": "u2-a-node-compiles-at-every-recompute.js",
+  "test": "SystemTest_macroACalculatingNodeComputesAsACellDoes",
+  "words": "by the very formula the node held"
+ },
+ {
+  "unit": "u2",
+  "plant": "u2-a-node-compiles-at-every-recompute.js",
+  "test": "SystemTest_macroANodesFormulaTakesEffectAsItsEditEnds",
+  "words": "computed by the formula committed last"
+ },
+ {
+  "unit": "u2",
+  "plant": "u2-a-node-is-not-told-of-its-boxs-text.js",
+  "test": "SystemTest_macroANodesFormulaTakesEffectAsItsEditEnds",
+  "words": "a program sets the box"
+ },
+ {
+  "unit": "u2",
+  "plant": "u2-a-node-knows-no-input-name.js",
+  "test": "SystemTest_macroACalculatingNodeComputesAsACellDoes",
+  "words": "an expression computes as its edit ends"
+ },
+ {
+  "unit": "u2",
+  "plant": "u2-a-nodes-commit-declares-no-time-edge.js",
+  "test": "SystemTest_macroANodeTicksWhileItsFormulaNamesTime",
+  "words": "frame committed"
+ },
+ {
+  "unit": "u2",
+  "plant": "u2-a-save-carries-the-nodes-formula.js",
+  "test": "SystemTest_macroANodeTicksWhileItsFormulaNamesTime",
+  "words": "the function-valued property .compiledFn has no editable source"
+ },
+ {
+  "unit": "u2",
+  "plant": "u2-a-text-that-does-not-compile-shows-no-badge.js",
+  "test": "SystemTest_macroACalculatingNodeComputesAsACellDoes",
+  "words": "a text that does not compile"
+ },
+ {
+  "unit": "u2",
+  "plant": "u2-a-thrown-formula-shows-nothing.js",
+  "test": "SystemTest_macroACalculatingNodeComputesAsACellDoes",
+  "words": "a formula that throws as it runs"
+ },
+ {
+  "unit": "u2",
+  "plant": "u2-an-edits-end-always-compiles.js",
+  "test": "SystemTest_macroANodesFormulaTakesEffectAsItsEditEnds",
+  "words": "an edit opened and ended with nothing typed"
+ },
+ {
+  "unit": "u2",
+  "plant": "u2-an-orphan-nodes-commit-declares-its-edges.js",
+  "test": "SystemTest_macroANodeTicksWhileItsFormulaNamesTime",
+  "words": "a formula set on the copy before it is added"
+ },
+ {
+  "unit": "u2",
+  "plant": "u2-at-in-a-nodes-formula-is-the-world.js",
+  "test": "SystemTest_macroACalculatingNodeComputesAsACellDoes",
+  "words": "@ is the node"
+ },
+ {
+  "unit": "u2",
+  "plant": "u2-the-end-of-an-edit-tells-nobody.js",
+  "test": "SystemTest_macroANodesFormulaTakesEffectAsItsEditEnds",
+  "words": "a click elsewhere ends the edit"
+ },
+ {
+  "unit": "u2",
+  "plant": "u2-the-end-of-an-edit-tells-nobody.js",
+  "test": "SystemTest_macroANodesFormulaTakesEffectAsItsEditEnds",
+  "words": "Escape ends the edit"
+ },
+ {
+  "unit": "u2",
+  "plant": "u2-the-end-of-an-edit-tells-nobody.js",
+  "test": "SystemTest_macroANodesFormulaTakesEffectAsItsEditEnds",
+  "words": "the window dragged while the person typed"
+ }
+]

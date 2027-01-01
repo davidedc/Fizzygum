@@ -1,0 +1,589 @@
+diff --git a/buildSystem/check-complexity-ratchets.js b/buildSystem/check-complexity-ratchets.js
+index ac4fcd80..495fae4b 100644
+--- a/buildSystem/check-complexity-ratchets.js
++++ b/buildSystem/check-complexity-ratchets.js
+@@ -150,7 +150,10 @@ const METHOD_CEILINGS = {
+   // Lowered 423 -> 422 on 2026-12-30 (the wires-for-any-value-widget plan's U1): openTargetPropertySelector and
+   // _popUpTargetPropertyMenu went to the Wiring that the one new method, wiring, answers -- a widget that produces
+   // a value drives others through it, where only a ControllerWdgt could.
+-  Widget: { file: 'basic-widgets/Widget.coffee', ceiling: 422 },
++  // Raised 422 -> 423 on 2026-12-31 under the owner's standing ruling of 2026-11-16 (the node-as-cell plan's U2):
++  // _declareDataflowEdges, the one question the add of a joining subtree asks of every widget in it -- the dataflow
++  // edges it brings: its wires' here, and its formula's too where a class says so (a calculating node).
++  Widget: { file: 'basic-widgets/Widget.coffee', ceiling: 423 },
+   // raised 126 -> 128 on 2026-11-16, owner-approved (the right shape over the count): content in view mode refuses
+   // restyling through one public funnel, editableEditorFocus, and the edit-mode flip is announced by its own
+   // intent-named notification, noteEditModeChanged. Raised 128 -> 129 on 2026-11-18 for the toolbar residue's U3, on
+diff --git a/buildSystem/check-layering.js b/buildSystem/check-layering.js
+index 4c3c32e2..06d63470 100644
+--- a/buildSystem/check-layering.js
++++ b/buildSystem/check-layering.js
+@@ -493,13 +493,16 @@ const JOIN_CALL = new RegExp('[@.]\\s*' + TIERS.join + '\\b');   // the join lan
+ // JOINS an already-open layout pass instead of throwing the flow-violation guard (it IS the reactive-connection
+ // settle lane -- see [P]); reaching one by a hard-coded @/.-textual call is a way to smuggle "a setText that never
+ // throws" past that guard. The ONLY legitimate textual callers are the patch nodes' recalculateOutput renders (a
+-// node rendering its OWN output mid-cascade -- connection-cascade-settle-fix-plan.md step 4). The reactive dispatch
++// node rendering its OWN output mid-cascade -- connection-cascade-settle-fix-plan.md step 4) and the calculating
++// node's dataflowNoteError (the same render for a formula that threw: the engine calls it from the catch around
++// that node's recompute, inside the same pass, and it writes the error's badge in the node's output box). The reactive dispatch
+ // (DataflowEngine._deliverWireValue) resolves the connector name at RUNTIME (@target[actionToCall]) and is invisible
+ // to this name-scanner regardless. Extend the allowlist only when another genuine mid-cascade self-render appears.
+ // Keyed by caller METHOD NAME in any class, like [O]'s: an entry that excuses no call this run FAILS as stale
+ // (STALE_ALLOWLIST_ENTRY).
+ const CONNECTOR_CALL = /[@.]\s*(_\w+Connector)\b/;
+-const CONNECTOR_CALLER_ALLOWLIST = new Set(['recalculateOutput']);
++// hand-list-sanctioned: check-layering.js fails STALE_ALLOWLIST_ENTRY on an entry that excuses no connector call
++const CONNECTOR_CALLER_ALLOWLIST = new Set(['recalculateOutput', 'dataflowNoteError']);
+ 
+ // [R] USERLAND-PUBLIC-METHODS (Tier I, 2026-07-03, docs/archive/layout-optimizations-and-oo-cleanup-plan.md §7 I12). MenusHelper
+ // is the STANDARD-USER-USE exemplar: it builds the windows/panels a user creates from the menus, so -- per the owner's
+diff --git a/docs/architecture/layering-naming-convention.md b/docs/architecture/layering-naming-convention.md
+index 08bd2e05..9820e6b1 100644
+--- a/docs/architecture/layering-naming-convention.md
++++ b/docs/architecture/layering-naming-convention.md
+@@ -159,7 +159,7 @@ reached inside an enclosing settle's mutation window (`world._inLayoutMutation`)
+ carrying the same `connectionsCalculationToken` cycle-guard — which a connection cascade dispatches to via
+ `DataflowEngine._deliverWireValue` (a per-call `_<action>Connector`-or-action name resolution), so a wired circuit
+ settles ONCE (the first connector opens the one settle; every later wired hop joins it). (Complement: a node's DIRECT
+-self-render — a reactive text-write that is NOT dynamic dispatch, e.g. a patch node's `recalculateOutput` writing its
++self-render — a reactive text-write that is NOT dynamic dispatch, e.g. a patch node's `recalculateOutput` (or, for a formula that threw, its `dataflowNoteError`) writing its
+ own result box — ALSO goes through the connector `_setTextConnector`, not the bare core: a cascade does not always
+ carry an open settle, so the connector correctly OPENS one when none is open and JOINS when one is — byte-faithful to
+ the old direct `setText` render minus the throw.) Opt-in per entrypoint and gated to `_<name>Connector` callers by
+@@ -275,7 +275,7 @@ predicates, the markers, and the gate mechanics live in `docs/architecture/lint-
+ | **[N]** seam-verb DEF ban (HARD-FAIL) | a method DEF named `_announce…ToContainer` (`/^_announce\w*ToContainer$/`) → FAIL — the notify-by-mutation re-fit seam is deleted (§2.6) and replaced by the settle-time up-edge, so this bans reviving the retired announce-up verbs on the DEF side (the CALL side is already covered by the [I]/[K] denylists). Analogous to [M]'s retired-fragment ban. |
+ | **[O]** `*DeferredSettle` caller allowlist (HARD-FAIL) | a `*DeferredSettle` entrypoint (`_setMaxDimDeferredSettle` / `_setExtentDeferredSettle` / `_moveToDeferredSettle` / `_setWidthDeferredSettle` / `_setHeightDeferredSettle`) DEFERS its layout SETTLE to the ONE end-of-cycle flush (the field write is synchronous; only the flush is deferred) — byte-identical, hence sound, ONLY for a per-event STREAM handler (drag/scroll/key burst) that never reads back the SETTLED layout mid-cycle. So a `[@.]…DeferredSettle` CALL from a method whose name is NOT in `DEFERRED_SETTLE_CALLER_ALLOWLIST` (seeded `{nonFloatDragging}` — `HandleWdgt` and `StackElementsSizeAdjustingWdgt`, with its kind `InspectorDividerWdgt`, name their drag handler that; an inspector's `SplitGripWdgt` hands its drag's steps on to its divider's handler and writes nothing) → FAIL; a discrete/programmatic caller must use the self-settling setter. These entrypoints are `_`-private for the same reason (only stream handlers may reach them). The `_deferredSettleDeclarationDepth`/`auditUndeclaredEndOfCycle` machinery enforces the CONVERSE (end-of-cycle mutations are *declared*), so this closes the caller side it does not cover. |
+ | **[P]** connector-join caller (HARD-FAIL) | a `[@.]_settleLayoutsAfterOrJoinEnclosingPass` CALL from a method whose name does NOT end `Connector` → FAIL. That primitive is the reactive-connection settle lane (§2.5): reached mid-pass it JOINS the open layout pass instead of throwing — sound ONLY for a dedicated `_<name>Connector` entrypoint carrying the `connectionsCalculationToken` cycle-guard (so a wired reactive circuit — the °C↔°F converter, `src/examples/degrees-converter/DegreesConverterApp.coffee` — settles once). Any other caller must use the self-settling `_settleLayoutsAfter` (which *surfaces* the flow violation) or a `_<name>NoSettle` core. Modelled on [O]; self-test by planting `@_settleLayoutsAfterOrJoinEnclosingPass => …` in a non-`Connector` method. |
+-| **[Q]** connector-CALLER (HARD-FAIL) | a hard-coded `[@.]_<name>Connector` CALL from a method not in `CONNECTOR_CALLER_ALLOWLIST` (seeded `{recalculateOutput}`) → FAIL. A connector entrypoint JOINS an open pass instead of throwing, so textually reaching one is a way to smuggle "a setText that never throws" past the flow guard; the ONLY legitimate textual caller is a patch node rendering its OWN output mid-cascade. The reactive dispatch (`DataflowEngine._deliverWireValue`) resolves the name at RUNTIME and is invisible to the scanner either way. The direct sibling of [P]: [P] guards the join PRIMITIVE, [Q] the entrypoints built on it. |
++| **[Q]** connector-CALLER (HARD-FAIL) | a hard-coded `[@.]_<name>Connector` CALL from a method not in `CONNECTOR_CALLER_ALLOWLIST` (`{recalculateOutput, dataflowNoteError}`) → FAIL. A connector entrypoint JOINS an open pass instead of throwing, so textually reaching one is a way to smuggle "a setText that never throws" past the flow guard; the ONLY legitimate textual caller is a patch node rendering its OWN output mid-cascade (its `recalculateOutput`, and the calculating node's `dataflowNoteError`, which writes the badge of a formula that threw). The reactive dispatch (`DataflowEngine._deliverWireValue`) resolves the name at RUNTIME and is invisible to the scanner either way. The direct sibling of [P]: [P] guards the join PRIMITIVE, [Q] the entrypoints built on it. |
+ 
+ The convention is also why the flow rules work: because every immediate geometry mutator is recognizably low-level
+ (`_`/`__`-prefixed or `*NoSettle`) and named in the apply 2×2, rules **[A]** (low-level must not reach the public
+diff --git a/docs/architecture/lint-and-static-checks.md b/docs/architecture/lint-and-static-checks.md
+index c7e05f4b..07818e5f 100644
+--- a/docs/architecture/lint-and-static-checks.md
++++ b/docs/architecture/lint-and-static-checks.md
+@@ -1057,7 +1057,7 @@ lint works at all (§6).
+ | **[N]** | any method DEF | a name matching `/^_announce\w*ToContainer$/` (the retired notify-by-mutation container seam) | the mutation-time re-fit seam was deleted 2026-07-01 and replaced by the settle-time up-edge `_reFitMyTrackingContainerAfterSettle`; this bans reviving the announce-up verbs on the DEF side (the CALL side is already [I]/[K]) | — | — | <!-- narration-ok: this rule exists to stop a deleted seam being revived, so it must name what it bans -->
+ | **[O]** | any method NOT in `DEFERRED_SETTLE_CALLER_ALLOWLIST` (`{nonFloatDragging}`: the drag handler `HandleWdgt` and the splitter `StackElementsSizeAdjustingWdgt` (an inspector browser's divider, `InspectorDividerWdgt`, a kind of it) each name so, one name for them all; an inspector's split button `SplitGripWdgt` hands its drag's steps on to its divider's handler and writes nothing) | a `[@.]…DeferredSettle` CALL to a `*DeferredSettle` entrypoint (`_setMaxDimDeferredSettle`/`_setExtentDeferredSettle`/`_moveToDeferredSettle`/`_setWidthDeferredSettle`/`_setHeightDeferredSettle`) | a `*DeferredSettle` entrypoint writes its field at once and DEFERS its layout settle to the ONE end-of-cycle flush — byte-identical (sound) only for a per-event STREAM handler that never reads back the settled layout mid-cycle; a discrete caller must use the self-settling setter. These entrypoints are `_`-private for the same reason (only stream handlers may reach them) | — | — (add a genuine new stream handler's method name to `DEFERRED_SETTLE_CALLER_ALLOWLIST`; an entry that excuses no call this run fails as stale, `O_STALE_CALLER_ALLOWLIST`) |
+ | **[P]** | any method whose name does NOT end `Connector` | a `[@.]_settleLayoutsAfterOrJoinEnclosingPass` CALL | `_settleLayoutsAfterOrJoinEnclosingPass` is the reactive-connection settle lane — reached mid-pass it JOINS the open layout pass instead of throwing (so a wired reactive circuit — the °C↔°F converter — settles once); sound ONLY for a dedicated `_<name>Connector` entrypoint carrying the `connectionsCalculationToken` cycle-guard. A general/internal caller must use the self-settling `_settleLayoutsAfter` (surfaces the flow violation) or a `_<name>NoSettle` core | `Widget._settleLayoutsAfter` throw (§1) | — |
+-| **[Q]** | any method NOT in `CONNECTOR_CALLER_ALLOWLIST` (seeded `{recalculateOutput}`) | a hard-coded textual `[@.]_<name>Connector(` CALL | the connector lane JOINS an already-open pass instead of throwing ([P]), so a textual call to one smuggles a never-throwing setter past the flow guard. The reactive dispatch resolves the connector name at RUNTIME and needs no textual call — only a sanctioned mid-cascade self-render (a patch node's `recalculateOutput`) may call one directly | `Widget._settleLayoutsAfter` throw (§1) | — (add a genuine mid-cascade render's method name to `CONNECTOR_CALLER_ALLOWLIST`) |
++| **[Q]** | any method NOT in `CONNECTOR_CALLER_ALLOWLIST` (`{recalculateOutput, dataflowNoteError}`) | a hard-coded textual `[@.]_<name>Connector(` CALL | the connector lane JOINS an already-open pass instead of throwing ([P]), so a textual call to one smuggles a never-throwing setter past the flow guard. The reactive dispatch resolves the connector name at RUNTIME and needs no textual call — only a sanctioned mid-cascade self-render (a patch node's `recalculateOutput`, the calculating node's `dataflowNoteError`) may call one directly | `Widget._settleLayoutsAfter` throw (§1) | — (add a genuine mid-cascade render's method name to `CONNECTOR_CALLER_ALLOWLIST`) |
+ | **[R]** | a method in a `USERLAND_FILES` file (the standard-user-use exemplars: the menu-built windows/panels of `MenusHelper`) | calling another widget's immediate cores (`<recv>._apply*`/`._move*` — a `@`-self call has no identifier+dot and is not matched) | userland is the worked example of the PUBLIC self-settling methods (`setBounds`/`moveTo`/`setExtent`/`setWidth`/`setHeight`/`moveWithin`); the immediate cores are reserved for low-level / in-pass code | — | **`# private-use-sanctioned: <why>`** (per LINE) |
+ | **[T]** | a method whose own body calls `@_settleLayoutsAfter` (the same textual subject `discoverSettlingWrappers` keys off; the settle tiers in `RECALC_WHITELIST` are exempt) | ALSO `@`-self-calling a settling public method — a geometry setter, a text setter, a discovered settling wrapper (name-qualified via `nearestDefinerKind` like [G]), or the self-add `@add` | two flushes for one logical mutation — the whole-settling-surface generalization of [C]. `@`-self-scoped (a dotted receiver settles ANOTHER widget — untypeable). Branch-exclusive pairs (one flush per path, sound) are textually indistinguishable → marker. At rule birth (2026-07-12) exactly 3 sites, all conscious+marked: `grab` (hand-rolled sequential gesture settles) and `newParentChoice{,WithHorizLayout}` (documented idempotent re-fit flush after `@add`) | the one-flush throw | **`# double-settle-sanctioned: <why>`** |
+ 
+diff --git a/docs/architecture/serialization-duplication-reference.md b/docs/architecture/serialization-duplication-reference.md
+index 4330dece..f5c85e95 100644
+--- a/docs/architecture/serialization-duplication-reference.md
++++ b/docs/architecture/serialization-duplication-reference.md
+@@ -602,7 +602,7 @@ NAMED like one.
+     is the one place a save writes a `{"$src"}`, so a file holding one anywhere else is refused
+     up front (§9).
+   - else if `foo` is in the class's transients → dropped; the class recomputes it (e.g.
+-    patch nodes recompute `functionFromCompiledCode` from their text; a viewport's gesture scroll
++    a calculating node compiles its `_formula` again from its text; a viewport's gesture scroll
+     step, `_scrollStep`, simply stops, which is correct for a settled restore — its class `step` runs
+     it, so a drag-scroll never leaves a `step` of the viewport's own, and one saved mid-gesture leaves
+     the stepping set its `stepping` membership restored it into, in its `_afterDeserialization`).
+@@ -624,7 +624,7 @@ NAMED like one.
+ | `Widget` (caches) | `lastTime`; the render cache `backBuffer` (a `BackBuffer`: its canvas, its context and its shadow-silhouette twin travel inside it); the flush-scoped `hasDirtyDescendant`; the damage-rect bookkeeping. NOT listed, because skipped by NAME (`Widget.isDerivedStateField`): every geometry/identity cache pair (`cachedFullBounds`, `cachedRoot`, … each with its `check…Cache` twin), `childrenBoundsUpdatedAt`, the island a widget's last-painted records are on, `_islandBufferSource*` | frame timing + derived caches, all re-derived on demand after restore. ⚠ An identity cache is the one whose absence bites: `root()` itself never reads `cachedRoot` stale (it checks `structureVersion`) but a walker reads the raw field, so a stale pointer drags destroyed subtrees — and their unserializable handler functions — into capture-mode world snapshots |
+ | `Widget` (damage bookkeeping) | `paintBoundsMaybeChanged`, `fullPaintBoundsMaybeChanged`, `clippedBoundsWhenLastPainted`, `fullClippedBoundsWhenLastPainted`, `srcDamageRectIndex`, `dstDamageRectIndex` | per-frame damage-rect bookkeeping, each field paired with never-serialized world-level flush state (the `widgetsWithMaybeChanged(Full)PaintBounds` work-lists / the flesh-out). A restored `true` dedupe flag has no matching work-list entry, so `_changed()`/`_fullChanged()` would be permanently suppressed on the restored widget — the 2026-07-22 bug: a snapshot saved from a menu click baked the triggering click's `bringToForeground` → `_fullChanged()` mark into the menu's record, and the restored menu left repaint artifacts when moved. A COPY keeps them (`alignCopiedWidgetToDamageInfoDataStructures` inherits the work-list marks) except the two records when they are places on an island's buffer: the copy carries no island to give them meaning, so the same aligner drops them |
+ | `FrameWdgt` | `isPopUpMarkedForClosure` | pairs with the `world.popUpsMarkedForClosure` set; the triggering menu-item click marks its menu for closure before the action runs. It sat on `Widget` while the merge was broken (the base was the only place a declaration was safe); with the merge fixed it is declared by the class that owns and reads it |
+-| `CalculatingPatchNodeWdgt` | `functionFromCompiledCode` | the user formula COMPILED; `recalculateOutput` re-derives it from the (serialized) formula text on every recompute. Was long documented here as the canonical example yet never actually declared — every snapshot containing a patch-programming window crashed until 2026-07-23 |
++| `CalculatingPatchNodeWdgt` | `_formula` | the node's formula COMPILED (a `Formula`, which holds a function); the node compiles it again from its (serialized) formula text the first time it is asked (`_formulaInForce`). A copy leaves it out too (`@copyTransients`), as a cell's record does. A snapshot holding a patch-programming window crashed until the compiled function was declared here |
+ 
+ The declarations are the inventory — `grep -rn "@serializationTransients" src/` lists every
+ class that carries one, and the table above keeps only the rows a reader could not
+diff --git a/docs/architecture/words.md b/docs/architecture/words.md
+index db6c8463..7f647dc8 100644
+--- a/docs/architecture/words.md
++++ b/docs/architecture/words.md
+@@ -71,9 +71,10 @@ role") applied to prose, and the same shape as the damage/dirty law in
+   no corner is named for what it does: a cell edit accepted (`_acceptEditNoSettle`), a pending stamp laid
+   (`_layPendingStamp`), a wire value delivered (`_deliverWireValue`), a row's reflection re-read
+   (`_rereadReflectionNoSettle`), a saved class record replayed (`SourceEditsRegistry._replayClassRecord`).
+-- In prose, commit is a person's act, in two subsystems of their own, nowhere near a corner: a source entered into a
+-  spreadsheet cell (its public `SheetCellRecord.commitSource`, called by scripts and tests:
+-  [`../../src/spreadsheet/CLAUDE.md`](../../src/spreadsheet/CLAUDE.md)) and a pending text laid into a drawing
++- In prose, commit is a person's act, in two subsystems of their own, nowhere near a corner: a formula's text taken
++  by what computes with it, the source entered into a spreadsheet cell (its public `SheetCellRecord.commitSource`,
++  called by scripts and tests: [`../../src/spreadsheet/CLAUDE.md`](../../src/spreadsheet/CLAUDE.md)) or the text of a
++  calculating node's formula box (its private `_takeTextAsFormula`), and a pending text laid into a drawing
+   ([`paint.md`](paint.md)). `Class.applyMemberEdit` is the meta-object's one way to change a member; a rule or a verb
+   applies; a commit point is git's.
+ 
+diff --git a/docs/specs/dataflow-engine-spec.md b/docs/specs/dataflow-engine-spec.md
+index c4d3effb..491ff559 100644
+--- a/docs/specs/dataflow-engine-spec.md
++++ b/docs/specs/dataflow-engine-spec.md
+@@ -96,8 +96,9 @@ Node roles:
+ - The engine keeps a **derived, disposable index** of all edges (forward + reverse
+   adjacency), rebuilt on load, on copy, on wire creation/removal, on formula commit. For a
+   copied or restored subtree the rebuild happens as it JOINS the world: `Widget._addNoSettle`
+-  has every widget in the subtree that holds wires declare them (`Wiring.declareEdges`): the
+-  forward edges and a tracking control's reverse one. The add makes the declaration because only
++  has every widget in the subtree declare the edges it brings (`Widget._declareDataflowEdges`): its
++  wires' (`Wiring.declareEdges`, the forward edges and a tracking control's reverse one) and, for a
++  calculating node, its formula's time edges. The add makes the declaration because only
+   the add root hears `_reactToBeingAdded`, and no fire makes it later: a fire derives no edge (one
+   that did could serve only a widget changed at event time, and a widget driven by a wire fires
+   inside a pass). A wire list that changes while a pass walks the index is held by the engine and
+diff --git a/src/authoring/CalculatingPatchNodeWdgt.coffee b/src/authoring/CalculatingPatchNodeWdgt.coffee
+index 2017d44e..c5f4b86c 100644
+--- a/src/authoring/CalculatingPatchNodeWdgt.coffee
++++ b/src/authoring/CalculatingPatchNodeWdgt.coffee
+@@ -1,17 +1,33 @@
+-class CalculatingPatchNodeWdgt extends PatchNodeWdgt
++# CalculatingPatchNodeWdgt — a patch node that computes its output from its inputs by a FORMULA a
++# person types in its formula box. It is a cell outside a sheet: its formula is a Formula
++# (src/dataflow), what a sheet's cell computes with, so a node and a cell say one language.
++#
++#   - THE TEXT IS AN EXPRESSION, as in a cell: `in1 * 2`, not a function. It may run over several
++#     lines and hold comments; its last line is its value. It reads my inputs by the names `in1` to
++#     `in4`, the names of my input pins, and, as any formula does, the FormulaHelpers names (`mix`)
++#     and the time names `seconds` and `frame`, which make me compute again at each tick. `@` in it
++#     is me.
++#   - IT IS COMPILED ONCE, as it is committed, never at a recompute (formulaInForce).
++#   - IT IS COMMITTED WHEN NOBODY IS TYPING IN IT: as an edit of my formula box ends, and at any
++#     change of the box's text made with no caret in it (a program's, an undo from outside the box, a
++#     wire's). While a person types I compute with the formula committed last (textContentModified).
++#   - AN ERROR IS SHOWN, NOT DELIVERED. A text that does not compile shows `#SYNTAX` in my output box
++#     and one that throws shows `#ERR`, a cell's badges (FormulaError); a text that says nothing (a
++#     blank one, comments alone) shows an empty box. In each case my output, what my wires deliver,
++#     stays the last value I computed, so what I drive keeps it.
++#
++# The shared dataflow-node behaviour (the node protocol, the connect-to-target menu, the input pins,
++# the _reLayout scaffold, padding, and the input1/input2/output/textWidget preamble) lives on
++# PatchNodeWdgt.
+ 
+-  # shared dataflow-node behaviour (dataflow protocol, connect-to-target menu, setter menus, _reLayout
+-  # scaffold, padding, and the input1/input2/output/textWidget preamble) lives on PatchNodeWdgt.
++class CalculatingPatchNodeWdgt extends PatchNodeWdgt
+ 
+-  # the user formula COMPILED -- a derived Function (the formula TEXT is the truth,
+-  # and recalculateOutput re-derives this from it on every recompute), so it is
+-  # never serialized: an own function property has no editable source and would
+-  # crash the serializer; the restored node recompiles at its first recalculation.
+-  # A deep copy briefly SHARES it (the Duplicator passes functions through) --
+-  # harmless: it is closure-free, invoked with `.call world`, and the clone's own
+-  # first recalculateOutput overwrites it with its own compile.
+-  @serializationTransients: ["functionFromCompiledCode"]
+-  functionFromCompiledCode: undefined
++  # MY FORMULA, the text of my formula box COMPILED (Formula). DERIVED: the text is the truth, so a
++  # save and a copy leave it out (it holds a function, which no save carries) and a loaded or copied
++  # node compiles its own from its text the first time it is asked (formulaInForce).
++  @serializationTransients: ["_formula"]
++  @copyTransients: ["_formula"]
++  _formula: undefined
+ 
+   tempPromptEntryField: undefined
+   defaultFormulaBoxContents: undefined
+@@ -25,9 +41,14 @@ class CalculatingPatchNodeWdgt extends PatchNodeWdgt
+   input3: undefined
+   input4: undefined
+ 
++  # The names a formula reads my inputs by, each where it stands as a bare name: the pattern I hand
++  # my Formula (its client names). A FRESH global regex each call, as SheetModel.cellRefScan.
++  @inputNameScan: ->
++    /(?<![\w$.])in[1-4](?![\w$])/g
++
+   #: initialization
+ 
+-  constructor: (@defaultFormulaBoxContents = "# function with formula here e.g.\n# (in1) -> in1 * 2\n") ->
++  constructor: (@defaultFormulaBoxContents = "# formula here e.g.\n# in1 * 2\n") ->
+     super()
+     @_buildAndConnectChildren()
+ 
+@@ -50,22 +71,89 @@ class CalculatingPatchNodeWdgt extends PatchNodeWdgt
+     @input4 = Number(newvalue)
+     @updateTarget()
+ 
++  # COMPUTE MY FORMULA OVER MY INPUTS (the engine's recompute of me: PatchNodeWdgt.dataflowRecompute),
++  # `@` in it bound to me and `in1`..`in4` read from my stored inputs. My output box says what the
++  # formula says now: its value, the badge of a text that did not compile, or nothing. My OUTPUT, what
++  # my wires deliver, takes a value only: an error or no value leaves it as it was, so the engine's
++  # cutoff sees no change and what I drive keeps the last value I computed. A formula that THROWS is
++  # the engine's to catch around this (dataflowNoteError).
+   recalculateOutput: ->
+-    if @textWidget.text != ""
+-      @evaluateString "@functionFromCompiledCode = " + @textWidget.text
+-      @output = @functionFromCompiledCode?.call world, @input1, @input2, @input3, @input4
+-      @outputTextAreaText._setTextConnector @output + ""
++    formula = @formulaInForce()
++    value = formula.valueFor @, (inputName) => @["input" + inputName[2]]
++    @outputTextAreaText._setTextConnector (if value? then value + "" else "")
++    @output = value  if value? and not formula.error?
++    return
++
++  # The engine calls this when my formula THREW mid-recompute: my output box shows the "ERR" badge and
++  # my output stays the last value I computed (answered, so the cutoff sees no change). The engine
++  # logs the detail to the console outside its drain, as for a cell.
++  dataflowNoteError: (error) ->
++    @outputTextAreaText._setTextConnector (new FormulaError "ERR").toString()
++    @output
++
++  #: the formula
++
++  # THE FORMULA I COMPUTE WITH: the one committed last (_takeTextAsFormula), or, for a node that holds
++  # none yet (a new one; a loaded or copied one, my formula being left out of a save and a copy), the
++  # text of my formula box compiled now and kept. A query: what it compiles it only keeps, and it
++  # declares no edge. Public, as a cell's formula is (SheetCellRecord.formula): a program asks a node
++  # what it computes with (its source, its names, its error).
++  formulaInForce: ->
++    @_formula ?= new Formula @textWidget.text, CalculatingPatchNodeWdgt.inputNameScan()
++
++  # MY FORMULA BOX'S TEXT STANDS CHANGED. A text tells whoever follows its changes
++  # (widgetToBeNotifiedOfTextModificationChange: me, for my formula box) at every change of it and as
++  # an edit of it ends (StringWdgt.checkIfTextContentWasModifiedFromTextAtStart,
++  # TextWdgt.noteEditEnded). The box keeps no reference text of its own, so this is the one notice it
++  # gives; what its text is compared with is the formula I compute with.
++  #   THE RULE: my formula is the text of the box whenever nobody is typing in it. So nothing happens
++  # while the caret stands in the box (each letter typed lands here too), the text is committed as
++  # the edit ends, however it ends (a tap elsewhere, Escape, the box put away), and at once when it
++  # changes with no caret in it (a program setting it, an undo from outside the box, a wire driving
++  # it). A text equal to the committed one commits nothing.
++  textContentModified: ->
++    return  if world.caret?.target is @textWidget
++    return  if @_formula? and @_formula.source is @textWidget.text
++    @_takeTextAsFormula()
++
++  # TAKE THE TEXT OF MY FORMULA BOX AS MY FORMULA, as a cell commits its source
++  # (SheetCellRecord.commitSource): compile it once, drop the time edges of the formula I held and
++  # declare the new one's, and mark me to compute again, so my output box follows at the next drain
++  # whether or not an input moves. A node outside the world declares nothing: its edges are declared
++  # as it joins (_declareDataflowEdges).
++  _takeTextAsFormula: ->
++    @_formula = new Formula @textWidget.text, CalculatingPatchNodeWdgt.inputNameScan()
++    unless @isOrphan()
++      world.dataflow.removeReferenceEdgesInto @
++      @_formula.declareTimeEdgesInto @, world.dataflow
++    @updateTarget()
++    return
++
++  # THE EDGES I BRING AS I JOIN THE WORLD (asked of every widget of a joining subtree:
++  # Widget._addNoSettle): my wires', as any widget's, and my formula's, one from each time source it
++  # names. The engine's index is derived and never copied or saved, so a copied or loaded node
++  # arrives with neither; and my formula's are declared here and not as I am copied or loaded, since
++  # a node never added would stay in the engine's maps. Asked again at each join, where it adds
++  # nothing (Formula.declareTimeEdgesInto).
++  _declareDataflowEdges: ->
++    super()
++    # public-call-sanctioned: formulaInForce is a query, public because a program asks it of a node; the
++    # one thing it writes is the formula it compiles for a node that holds none, which this join needs
++    # compiled, and it settles and repaints nothing
++    @formulaInForce().declareTimeEdgesInto @, world.dataflow
++    return
+ 
+-  #: initialization
++  #: building
+ 
+   _buildAndConnectChildrenNoSettle: ->
+ 
+     theme = WorldWdgt.theme
+ 
+     # my formula and output boxes are two of my text boxes (PatchNodeWdgt._newTextBox); the output one
+-    # is read-only
++    # is read-only. The formula box's text tells me its changes (textContentModified).
+     @tempPromptEntryField = @_newTextBox @defaultFormulaBoxContents, true
+     @textWidget = @tempPromptEntryField.textWdgt
++    @textWidget.widgetToBeNotifiedOfTextModificationChange = @
+     @_addNoSettle @tempPromptEntryField
+ 
+     @outputTextArea = @_newTextBox "", false
+diff --git a/src/basic-widgets/TextWdgt.coffee b/src/basic-widgets/TextWdgt.coffee
+index 3f881b60..0cd22bde 100644
+--- a/src/basic-widgets/TextWdgt.coffee
++++ b/src/basic-widgets/TextWdgt.coffee
+@@ -953,9 +953,14 @@ class TextWdgt extends StringWdgt
+   # takes back a whole edit, would leave me standing empty. What takes back that typing is what takes back my making,
+   # the step of the page I was made on (PanelWdgt.noteWidgetMadeOnMe), and I go with my letters. A later edit of me
+   # starts from letters, and its typing is kept.
++  #   WHOEVER FOLLOWS MY CHANGES HEARS HOW MY TEXT STANDS, once more, now that nobody is typing in me
++  # (checkIfTextContentWasModifiedFromTextAtStart, the notice each change of my text gives): a follower that waits
++  # for an edit to end before taking my text takes it here (CalculatingPatchNodeWdgt.textContentModified: a node's
++  # formula). The others are told what they were told at my last change.
+   noteEditEnded: ->
+     @boxFollowsItsLetters = false  if @boxFollowsItsLetters
+     @forgetUndoHistory()  if @goesWhenLeftEmpty and @undoLeadsBackToNoLetters()
++    @checkIfTextContentWasModifiedFromTextAtStart()
+     return
+ 
+   #: evaluating code
+diff --git a/src/basic-widgets/Widget.coffee b/src/basic-widgets/Widget.coffee
+index 29ae72ec..dfc92853 100644
+--- a/src/basic-widgets/Widget.coffee
++++ b/src/basic-widgets/Widget.coffee
+@@ -4235,6 +4235,14 @@ class Widget extends TreeNode
+   _reactToBeingAdded: (whereTo, beingDropped) ->
+     @_reLayoutSelf()
+ 
++  # THE DATAFLOW EDGES I BRING AS I JOIN THE WORLD, asked of every widget of a joining subtree
++  # (_addNoSettle): my wires', where I hold any (Wiring.declareEdges: the forward edges and a tracking
++  # wire's opposite one). A widget whose edges come from more than its wires adds its own
++  # (CalculatingPatchNodeWdgt: its formula's).
++  _declareDataflowEdges: ->
++    @wiring().declareEdges()  if @wires?
++    return
++
+   # _addNoSettle (NOT add): these run from _addOrRemoveAdders during a layout pass, so a
+   # self-settle would re-enter the flush guard; for the other caller
+   # (showResizeAndMoveHandlesAndLayoutAdjusters, a menu action) it is byte-identical
+@@ -4341,17 +4349,17 @@ class Widget extends TreeNode
+     aWdgt._fullChanged()
+     @__add aWdgt, atIndex: atIndex, skipExtentCalculation: true
+     aWdgt._reactToBeingAdded @, beingDropped
+-    # A subtree JOINING the live world brings every widget's wire RECORDS and none of its
+-    # dataflow EDGES: the index is derived, never duplicated or serialized, and each client
+-    # re-declares its own (dataflow spec §2). Only the add ROOT hears _reactToBeingAdded, so the
+-    # declaration is the add's to make, for the whole subtree: every widget in it that holds
+-    # wires declares them (Wiring.declareEdges), the forward edges and a tracking control's
+-    # opposite one. Without it a copied or loaded circuit delivers nothing and the scrollbar of
+-    # a duplicated or snapshot-loaded viewport does not follow its content: no fire derives an
+-    # edge (Wiring.fire). It moves no value: a copy arrives saying what its original says.
+-    # Idempotent, and asked only of a widget that holds wires.
++    # A subtree JOINING the live world brings every widget's wire RECORDS and formula TEXT and
++    # none of its dataflow EDGES: the index is derived, never duplicated or serialized, and each
++    # client re-declares its own (dataflow spec §2). Only the add ROOT hears _reactToBeingAdded,
++    # so the declaration is the add's to make, for the whole subtree: every widget in it declares
++    # the edges it brings (_declareDataflowEdges), its wires' and, for a calculating node, its
++    # formula's. Without it a copied or loaded circuit delivers nothing, the scrollbar of a
++    # duplicated or snapshot-loaded viewport does not follow its content and a copied node whose
++    # formula names a time source does not tick: no fire derives an edge (Wiring.fire). It moves
++    # no value: a copy arrives saying what its original says. Idempotent.
+     unless aWdgt.isOrphan()
+-      aWdgt.forAllChildrenBottomToTop (each) -> each.wiring().declareEdges() if each.wires?
++      aWdgt.forAllChildrenBottomToTop (each) -> each._declareDataflowEdges()
+     if previousParent?._reactToChildRemoved?
+       previousParent._reactToChildRemoved aWdgt
+ 
+@@ -4387,9 +4395,9 @@ class Widget extends TreeNode
+   # shortcut's press, whose receiver is the world). The person's GESTURE tells me, once, after its edit.
+   # The edit verbs it drives -- injectProperty and its add, duplicate, rename and remove twins, evaluateString --
+   # tell no one, as a class's meta-object tells no one (Class.applyMemberEdit): the product calls
+-  # them too, as plumbing (a patch node compiles its formula with evaluateString on every recompute, a
+-  # load re-injects each {"$src"}), where there is no edit of a person's to show. What layout and paint
+-  # derive from my code follows on the next frame; what my code already STORED does not, until its next
++  # them too, as plumbing (a load re-injects each {"$src"}), where there is no edit of a person's to
++  # show. What layout and paint derive from my code follows on the next frame; what my code already
++  # STORED does not, until its next
+   # trigger (an edit changes code, not state). And the edit may be what mends a widget whose paint or step
+   # threw -- a run reaches whatever it names, not only me -- so every banned widget gets another chance
+   # (WorldWdgt.noteCodeStepped).
+diff --git a/src/basic-widgets/Wiring.coffee b/src/basic-widgets/Wiring.coffee
+index aaf0f6b3..2131e4cf 100644
+--- a/src/basic-widgets/Wiring.coffee
++++ b/src/basic-widgets/Wiring.coffee
+@@ -309,7 +309,7 @@ class Wiring
+   # so this is for a list that reached its widget with NO verb: the wires a widget was copied or loaded with.
+   # The engine's index is derived, never copied or saved (dataflow spec §2), so such a widget arrives with its
+   # records and none of its edges. A subtree joining the world asks this of every widget in it that holds wires
+-  # (Widget._addNoSettle). The engine asks it too, of a widget whose list a verb changed while a pass walked, as
++  # (Widget._declareDataflowEdges, asked by Widget._addNoSettle). The engine asks it too, of a widget whose list a verb changed while a pass walked, as
+   # that walk ends (DataflowEngine.ensureWireEdges).
+   #   ⚠ The declaration cannot wait for the widget's first fire: a widget DRIVEN by a wire fires its own wires
+   # inside a pass, where the index stands still, so a copied or loaded circuit would stop at its first driven
+diff --git a/src/dataflow/CLAUDE.md b/src/dataflow/CLAUDE.md
+index 710816e4..90842606 100644
+--- a/src/dataflow/CLAUDE.md
++++ b/src/dataflow/CLAUDE.md
+@@ -57,9 +57,11 @@ is core.
+ A `Formula` is a typed text compiled ONCE (`new Formula source, clientNameScan`): the function it
+ means and the names it reads, bound as the function's parameters by one scan of the source
+ (comments and strings stripped). It is core because it names no client: its HOLDER, the dataflow
+-node that computes with it (a sheet's cell, `SheetCellRecord`), states its own names as a pattern (a
+-cell: cell addresses) and says what each is worth as the formula computes
+-(`valueFor scope, clientValueOf`, `scope` being `@` inside the formula). The other names are the
++node that computes with it (a sheet's cell, `SheetCellRecord`; a calculating node,
++`CalculatingPatchNodeWdgt`), states its own names as a pattern (a cell: cell addresses; a node:
++`in1` to `in4`) and says what each is worth as the formula computes
++(`valueFor scope, clientValueOf`, `scope` being `@` inside the formula: a cell's sheet, a node
++itself). The other names are the
+ formula's own, the same for every holder: each `FormulaHelpers` static (`mix`), and the time names
+ `seconds` / `frame` (`Formula.TIME_SOURCES`, one table for the scan, the value and the edge).
+ 
+@@ -69,17 +71,28 @@ formula's own, the same for every holder: each `FormulaHelpers` static (`mix`),
+ - **Errors are values** (`FormulaError`, spec §9.6): a text that does not compile makes a formula
+   whose value is a `#SYNTAX` error; a name whose value is an error makes the formula that same
+   error, before it runs; a formula that throws is caught by the engine around the holder's
+-  recompute, and the holder's `dataflowNoteError` answers a `#ERR`.
++  recompute, and the holder's `dataflowNoteError` answers a `#ERR`. A cell's value IS the error, so
++  the cells reading it show it too; a calculating node shows the badge in its output box and
++  delivers nothing, so what it drives keeps the last value it computed.
+ - **A formula's edges are its holder's to declare, at its commit.** The holder first drops the
+   edges of the formula it held, `removeReferenceEdgesInto` (the plain records into the node, with no
+   action and not `firesOnAnyChange`: wires into the node and re-reading subscriptions are spared),
+-  then declares the new ones: its own (a cell: one from each cell it names, cycle-checked) and the
+-  time names' (`Formula.declareTimeEdgesInto`).
++  then declares the new ones: its own (a cell: one from each cell it names, cycle-checked; a node:
++  none, its inputs come by wires) and the time names' (`Formula.declareTimeEdgesInto`).
++- **A cell commits as its edit is accepted; a node, whenever nobody is typing in its formula box**:
++  as an edit of the box ends, however it ends, and at any change of its text made with no caret in
++  it (a program's, an undo from outside the box, a wire's). The box's text tells the node of both
++  (`StringWdgt.checkIfTextContentWasModifiedFromTextAtStart`, `TextWdgt.noteEditEnded`), and while a
++  person types the node computes with the formula committed last
++  (`CalculatingPatchNodeWdgt.textContentModified`).
++- **A copied or loaded node declares its formula's time edges as it JOINS the world**
++  (`_declareDataflowEdges`, below), never as it is copied or loaded: a node never added would stay
++  in the engine's maps.
+ 
+ ## Time sources & the subscriber count (spec §6)
+ 
+-A "ticking" cell is an ORDINARY node with an edge FROM a time source — there is no volatile-cell
+-concept (NOMENCLATURE). The engine keeps each source ticking **only while something needs it**:
++A "ticking" cell (or calculating node) is an ORDINARY node with an edge FROM a time source — there
++is no volatile-cell concept (NOMENCLATURE). The engine keeps each source ticking **only while something needs it**:
+ `addEdge` and the verbs that remove an edge call `_notifySubscriberCount(producer)`, which — for a producer that
+ implements `subscriberCountChanged` (a time source does; a cell does not) — reports its current
+ out-edge count. The source registers in the stepping loop on the `0 → positive` crossing and
+@@ -100,8 +113,8 @@ and engine delivery is the only path:
+   eagerly: a wire has its edge the moment it is made, by the "Connect to" menu or in code (a
+   `ViewportWdgt` scrollbar's `@hBar.wiring().trackTarget @, "setScrollX"`, the prompt slider's
+   `slider.wiring().declareWireTo @, "takeSliderValue"`). A widget that JOINS the world with wires it
+-  was copied or loaded with declares them then (`Wiring.declareEdges`, asked of the whole joining
+-  subtree by `Widget._addNoSettle`). ⚠ The index STANDS STILL while a pass walks it: a list that
++  was copied or loaded with declares them then (`Wiring.declareEdges`, by the widget's
++  `_declareDataflowEdges`, asked of the whole joining subtree by `Widget._addNoSettle`). ⚠ The index STANDS STILL while a pass walks it: a list that
+   changes inside a pass (a cell wiring to itself the widget its formula made, a sink making or
+   cutting a wire) is HELD by the engine and declared as that walk ends (`_declareHeldWireLists`),
+   so the wire has its edge for the next pass of the same drain, the one that walks the offer it
+@@ -126,7 +139,8 @@ and engine delivery is the only path:
+ - **Calc-style patch nodes** carry `dataflowRecompute` on their shared base (`PatchNodeWdgt` — run
+   the node's computation over the stored inputs → `@output`), and their `updateTarget` is
+   unconditionally `markStale`. It derives no edge and needs none: a node's wires are declared as the
+-  verbs make them, or as the node joins the world with them.
++  verbs make them, or as the node joins the world with them, and a calculating node's formula's time
++  edges as it commits its formula, or as it joins ("Formulas" above).
+ - **An action a wire can reach must be drain-safe.** The prompt slider's action reaches `edit()`
+   (public and self-settling, illegal mid-drain-flush), so it is a `public / _NoSettle / _Connector`
+   trio that JOINS the drain settle (`NumberPromptWdgt.takeSliderValue`, over
+@@ -158,8 +172,9 @@ engine keeps only a **derived, disposable** forward+reverse index (`@edgesFrom`
+ edges live locally on the widgets (a controller's `@wires`, one `WireSpec` each) and in formula text (a cell's
+ references), so a duplicated or restored wired structure needs no engine fix-up — the client
+ re-declares its edges. ⚠ For a copied or restored SUBTREE that happens as it joins the world:
+-`Widget._addNoSettle` has every widget in the subtree that holds wires declare them
+-(`Wiring.declareEdges`: the forward edges, and a tracking control's opposite one). The add makes it
++`Widget._addNoSettle` has every widget in the subtree declare the edges it brings
++(`Widget._declareDataflowEdges`: its wires', by `Wiring.declareEdges`, the forward edges and a
++tracking control's opposite one; a calculating node adds its formula's time edges). The add makes it
+ because only the add ROOT hears `_reactToBeingAdded`, and no fire makes it later: a fire derives no
+ edge, since one that did could serve only a widget changed at event time, and a widget DRIVEN by a wire
+ fires inside a pass (without the declaration a copied or loaded circuit delivers nothing, and a
+@@ -175,7 +190,7 @@ A node is any object held by identity. It MAY implement:
+ | `dataflowRecompute() -> value` | a COMPUTING node's thunk (a cell's formula, a calc patch node). Absence = a pure source/sink. |
+ | `dataflowValue() -> value` | current value, pulled by consumers and by the cutoff for non-computing nodes (a widget's `exportedValue()`). |
+ | `dataflowApply(value)` | a RESERVED sink hook — no node implements it today; wire delivery goes through the engine's own `_deliverWireValue` instead. If ever implemented it must route via the target's `_<action>Connector` lane or a bare mutator, NEVER a public self-settling setter. |
+-| `dataflowNoteError(error) -> value` | optional: turn a mid-recompute throw into the node's own error VALUE (a cell → a `FormulaError`). |
++| `dataflowNoteError(error) -> value` | optional: turn a mid-recompute throw into the node's own answer (a cell → a `FormulaError`, its value; a calculating node → its last output, the `#ERR` badge shown in its output box). |
+ 
+ A node with neither `dataflowRecompute` nor `dataflowValue` is treated as **always-changed**
+ (the safe default for a source), unless it was seeded only by `markNonValueChange`. Equality for the equal-value cutoff is `_valuesEqual`
+diff --git a/src/dataflow/DataflowEngine.coffee b/src/dataflow/DataflowEngine.coffee
+index e807a9b8..7c272f13 100644
+--- a/src/dataflow/DataflowEngine.coffee
++++ b/src/dataflow/DataflowEngine.coffee
+@@ -211,7 +211,8 @@ class DataflowEngine
+ 
+   # Remove the REFERENCE edges into this node: the plain ones, with no action and not `firesOnAnyChange`,
+   # which a formula declares for the names it reads (a cell it references, a time source). Its holder
+-  # drops them as it commits a new text, before declaring the new formula's (SheetCellRecord.commitSource).
++  # drops them as it commits a new text, before declaring the new formula's (SheetCellRecord.commitSource,
++  # CalculatingPatchNodeWdgt._takeTextAsFormula).
+   # It spares the WIRES into the node (records with an action: they are their producers' to cut) and
+   # any re-reading subscription (the subscriber's own to revoke, removeAnyChangeEdge). A time source
+   # losing its last subscriber deregisters from the stepping loop, as at a node's death
+@@ -412,8 +413,9 @@ class DataflowEngine
+ 
+   # ── TIME SOURCES (spec §6) — lazily-built world singletons ───────────────────────────────
+   # A time source is a pure dataflow SOURCE (dataflowValue, no dataflowRecompute) that ticks itself
+-  # stale via the stepping loop while — and only while — a cell depends on it. Built on first
+-  # subscription and kept for the world's life; the sheet's `seconds`/`frame` bindings are edges
++  # stale via the stepping loop while — and only while — a formula's holder (a cell, a calculating
++  # node) depends on it. Built on first
++  # subscription and kept for the world's life; a formula's `seconds`/`frame` bindings are edges
+   # into these (Formula.declareTimeEdgesInto). Never serialized (this engine is a $wk singleton; its
+   # own-props are never walked — see the class header).
+ 
+diff --git a/src/dataflow/Formula.coffee b/src/dataflow/Formula.coffee
+index c3542cf0..b37acd5e 100644
+--- a/src/dataflow/Formula.coffee
++++ b/src/dataflow/Formula.coffee
+@@ -3,21 +3,23 @@
+ # a recompute never compiles).
+ #
+ # WHO HOLDS ONE: whatever computes a value from a text a person types. A sheet's cell (SheetCellRecord)
+-# holds the formula of its source, and is the dataflow NODE the engine recomputes; I am what the holder
+-# computes WITH. I name no sheet: a holder states its own names by a pattern and says what each is worth.
++# holds the formula of its source and a calculating node (CalculatingPatchNodeWdgt) the formula of its
++# formula box; each is the dataflow NODE the engine recomputes, and I am what it computes WITH. I name
++# neither: a holder states its own names by a pattern and says what each is worth.
+ #
+ # THE NAMES A FORMULA READS become the PARAMETERS of its function, found by ONE scan of the source
+ # (comments and string literals stripped from a scan copy), in this order:
+ #   - its holder's own names, the CLIENT names, which the holder states as a pattern (a cell: the
+-#     addresses of cells, `A1`) and resolves as I compute (valueFor's `clientValueOf`). What edge a
+-#     client name needs is the holder's business: a cell declares one from the cell it names;
++#     addresses of cells, `A1`; a calculating node: its inputs, `in1`) and resolves as I compute
++#     (valueFor's `clientValueOf`). What edge a client name needs is the holder's business: a cell
++#     declares one from the cell it names, and a node's inputs come by its wires and need none;
+ #   - the FormulaHelpers names (`mix`), each bound to the helper itself;
+ #   - the time names `seconds` and `frame` (TIME_SOURCES), each bound to its source's value as I
+ #     compute, and each an edge from that source into the holder's node (declareTimeEdgesInto), so the
+ #     holder is recomputed at each tick.
+ # The wrapper is `"(boundNames) ->\n  <indented source>"`, compiled by compileFGCode (bare) and
+ # evaluated to the function. It is a THIN arrow: `@` inside a formula is whatever the holder computes
+-# me against (valueFor's `scope`: a cell's sheet), with full access to the world and no sandbox
++# me against (valueFor's `scope`: a cell's sheet, a calculating node itself), with full access to the world and no sandbox
+ # (spec §9.2).
+ #
+ # AN ERROR IS A VALUE (spec §9.6, FormulaError). A text that does not compile makes a formula that
+diff --git a/src/dataflow/FormulaError.coffee b/src/dataflow/FormulaError.coffee
+index 24b1edb2..608f8128 100644
+--- a/src/dataflow/FormulaError.coffee
++++ b/src/dataflow/FormulaError.coffee
+@@ -1,9 +1,10 @@
+ # FormulaError — a failed computation IS its holder's value (spec docs/specs/dataflow-engine-spec.md
+-# §9.6: "errors are values"). A formula's holder is a sheet's cell (Formula). A holder whose value is
+-# a FormulaError is SETTLED: the dataflow drain moves on (it never spins on a throwing node), the
+-# holder shows the error's badge where it shows its value, and a cell's references receive and
+-# PROPAGATE the error value (a formula reading an errored cell yields that same error, short-circuit:
+-# Formula.valueFor).
++# §9.6: "errors are values"). A formula's holder is a sheet's cell or a calculating node (Formula). A
++# holder whose formula is in error is SETTLED: the dataflow drain moves on (it never spins on a
++# throwing node) and the holder shows the error's badge where it shows its value. A cell's value IS
++# the error, and its references receive and PROPAGATE it (a formula reading an errored cell yields
++# that same error, short-circuit: Formula.valueFor). A calculating node shows the badge and delivers
++# nothing: what it drives keeps the last value it computed (CalculatingPatchNodeWdgt.recalculateOutput).
+ #
+ # Kinds:
+ #   "SYNTAX"  the source did not compile (Formula)
+diff --git a/src/dataflow/SecondsSource.coffee b/src/dataflow/SecondsSource.coffee
+index 78360dac..01e0734f 100644
+--- a/src/dataflow/SecondsSource.coffee
++++ b/src/dataflow/SecondsSource.coffee
+@@ -13,7 +13,7 @@
+ # rendering a pure function of the event stream (spec §10 determinism).
+ #
+ # ── ITS PRIVATE TRANSDUCER IS THE STEPPING LOOP ──────────────────────────────────────────────
+-# While it has subscriber edges (a `seconds` cell) it registers in world.steppingWdgts at fps:1,
++# While it has subscriber edges (a cell or a calculating node whose formula names `seconds`) it registers in world.steppingWdgts at fps:1,
+ # and its step() does exactly ONE thing: markStale itself. So about once per second the drain
+ # re-runs every dependent cell, each PULLING the current value. NOTIFICATIONS CARRY NO VALUE. The
+ # engine's edge verbs keep @subscriberCount and call subscriberCountChanged as cells
+diff --git a/src/examples/degrees-converter/DegreesConverterApp.coffee b/src/examples/degrees-converter/DegreesConverterApp.coffee
+index cdf3c06d..377c2ff1 100644
+--- a/src/examples/degrees-converter/DegreesConverterApp.coffee
++++ b/src/examples/degrees-converter/DegreesConverterApp.coffee
+@@ -55,11 +55,11 @@ class DegreesConverterApp extends WindowedApp
+     # panel to ~181) the output box's third of the height is 27, so it takes its 28 and the formula
+     # box the rest, its two lines included. calc2 at 186 still ends inside the 552px container.
+     calcFrameExtent = new Point 241, 186
+-    calc1 = new FrameWdgt new CalculatingPatchNodeWdgt("# °C → °F formula\n(in1)->Math.round in1*9/5+32")
++    calc1 = new FrameWdgt new CalculatingPatchNodeWdgt("# °C → °F formula\nMath.round in1*9/5+32")
+     calc1._applyBounds (container.position().add new Point 148+xCorrection/2, 19), calcFrameExtent
+     container._addNoSettle calc1
+ 
+-    calc2 = new FrameWdgt new CalculatingPatchNodeWdgt("# °F → °C formula\n(in1)->Math.round (in1-32)*5/9")
++    calc2 = new FrameWdgt new CalculatingPatchNodeWdgt("# °F → °C formula\nMath.round (in1-32)*5/9")
+     calc2._applyBounds (container.position().add new Point 148+xCorrection/2, 365), calcFrameExtent
+     container._addNoSettle calc2
+ 

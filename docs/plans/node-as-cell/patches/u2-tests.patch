@@ -1,0 +1,509 @@
+diff --git a/scripts/serialization-roundtrip-headless.js b/scripts/serialization-roundtrip-headless.js
+index a4cc9bd972..962bc9942c 100644
+--- a/scripts/serialization-roundtrip-headless.js
++++ b/scripts/serialization-roundtrip-headless.js
+@@ -373,9 +373,9 @@ function inPagePreamble() {
+       return script;
+     },
+     patchNode: () => {
+-      const node = new CalculatingPatchNodeWdgt('(in1) -> 2 * (in1 ? 0)');
++      const node = new CalculatingPatchNodeWdgt('2 * (in1 ? 0)');
+       node.input1 = 21;          // plain field write; the setter plumbing is not under test
+-      node.recalculateOutput();  // compiles @functionFromCompiledCode (own prop) + output=42
++      node.recalculateOutput();  // compiles its formula (@_formula, an own prop holding a function) + output=42
+       return node;
+     },
+   };
+@@ -2085,15 +2085,15 @@ async function inPageSamePageChecks(backend) {
+ 
+   try {
+     const orig = R.fixtures.patchNode();
+-    // fixture honesty: the own compiled fn must be PRESENT at serialize time, else this
+-    // group silently stops exercising the crash class
+-    const hadCompiledFn = Object.prototype.hasOwnProperty.call(orig, 'functionFromCompiledCode');
++    // fixture honesty: the node's own compiled formula (a Formula holding a function) must be PRESENT at
++    // serialize time, else this group silently stops exercising the crash class
++    const hadCompiledFn = Object.prototype.hasOwnProperty.call(orig, '_formula') && typeof orig._formula.compiledFn === 'function';
+     const envelope = orig.serialize();
+     const restored = world.deserialize(envelope);
+     restored.input1 = 5;
+-    restored.recalculateOutput();   // recompiles from the round-tripped formula text
++    restored.recalculateOutput();   // compiles its own formula from the round-tripped formula text
+     add('patchNode.serializeNoThrow', !!envelope && hadCompiledFn,
+-      'own compiled fn at serialize time: ' + hadCompiledFn);
++      'own compiled formula at serialize time: ' + hadCompiledFn);
+     add('patchNode.restoredRecomputes', restored.output === 10,
+       'restored.output=' + restored.output);
+   } catch (e) {
+diff --git a/tests/SystemTest_macroACalculatingNodeComputesAsACellDoes/SystemTest_macroACalculatingNodeComputesAsACellDoes.js b/tests/SystemTest_macroACalculatingNodeComputesAsACellDoes/SystemTest_macroACalculatingNodeComputesAsACellDoes.js
+new file mode 100644
+index 0000000000..7331719b5a
+--- /dev/null
++++ b/tests/SystemTest_macroACalculatingNodeComputesAsACellDoes/SystemTest_macroACalculatingNodeComputesAsACellDoes.js
+@@ -0,0 +1,25 @@
++// HIGH-LEVEL "macro" SystemTest (the new style). Its per-test semantics are the mandatory
++// `intent` / `scenario` / `assertions` / `provenance` string fields below; HOW macro tests
++// work in general is documented on AutomatorPlayer._startTheTestsMacro.
++var SystemTest_macroACalculatingNodeComputesAsACellDoes;
++
++SystemTest_macroACalculatingNodeComputesAsACellDoes = {
++    "timeRecorded": "2026-12-31T00:00:00.000Z",
++    "description": "Macro test: a calculating node computes what a person would type in a sheet's cell. A dial drives a node and the node a note. An expression over two lines with a comment computes as its edit ends; a text that does not compile shows #SYNTAX and one that throws shows #ERR while the note keeps its last value; a helper name and @ work; a new node and comments alone show an empty box.",
++    "intent": "Verify that a calculating node's formula is a Formula, what a sheet's cell computes with, so a node and a cell say one language. The text of the formula box is an expression (in1 * 2), not a function: it reads the node's inputs by the names of its input pins (in1 to in4), may run over several lines and hold comments, binds every FormulaHelpers name (mix) and has the node as its @. It is compiled once, as it is committed (CalculatingPatchNodeWdgt._takeTextAsFormula), never at a recompute. An error is shown and not delivered: a text that does not compile shows the #SYNTAX badge in the output box and a formula that throws the #ERR badge (FormulaError, a cell's badges), and the node's output, what its wires deliver, stays the last value it computed, so what it drives keeps it. A text that says nothing (a new node's hint, comments alone) shows an empty box. Before this the node evaluated its text as a function at every recompute, a text that did not compile or threw left the old output standing with no sign, and a new node's hint threw at every input.",
++    "scenario": "A slider (the dial), a calculating node in a window and a text (the note) are placed on the desktop by call; the dial is wired to the node's in1 and the node to the note's text by the pins' labels. The dial is dragged to 29. Then a person types formulas: each time a click in the formula box, select all, the lines typed with Enter between two, and a click on the bare desktop (commitTypedFormula_InputEvents_Macro). Typed in turn: a comment line and in1 * 2 (the dial then set to 40 by call: screenshot); in1 * (the dial then dragged to 84: screenshot); nowhere.near + in1; in1 + 1; three lines mixing two colours, each named on a line of its own; @input1 + in1; a comment alone. After each, what the node says is read: its output box, its output, the note.",
++    "assertions": "A new node's formula box holds the hint (two comment lines, the example an expression); with the dial at 29 its output box is empty, it has no output and the note still says ?. The two lines typed stand in the box and say 58 | 58 | 58; the node holds one Formula and keeps the same one when the dial moves to 40, saying 80. image_1: the dial, the node with its two-line formula and 80, the note 80. in1 * says #SYNTAX | 80 | 80, and still so with the dial at 84. image_2: the node with in1 * and #SYNTAX, the note 80. nowhere.near + in1 says #ERR | 80 | 80. in1 + 1 says 85. The mix says rgb(100,50,25) in all three. @input1 + in1 says 168. A comment alone says an empty box | 168 | 168.",
++    "provenance": "Written for the node-as-cell plan, unit 2, from the survey's §12 and the owner's rulings of 2026-12-31: a node's formula is the expression alone, an error shows a cell's badge and what the node drives keeps its last good value, a new node is simply empty. Seen failing on the build before the unit, where in1 * 2 typed as an expression computed nothing. The fixture's wiring by a pin's label is SystemTest_macroACopiedCircuitWorksPastItsFirstWidget's board.",
++    "tags": [
++        "macro",
++        "dataflow",
++        "connection",
++        "patchProgramming",
++        "CalculatingPatchNodeWdgt",
++        "Formula",
++        "FormulaError",
++        "SliderWdgt",
++        "TextWdgt"
++    ],
++    "testDuration": 40000
++};
+diff --git a/tests/SystemTest_macroACalculatingNodeComputesAsACellDoes/SystemTest_macroACalculatingNodeComputesAsACellDoes_automationCommands.js b/tests/SystemTest_macroACalculatingNodeComputesAsACellDoes/SystemTest_macroACalculatingNodeComputesAsACellDoes_automationCommands.js
+new file mode 100644
+index 0000000000..9e7e576474
+--- /dev/null
++++ b/tests/SystemTest_macroACalculatingNodeComputesAsACellDoes/SystemTest_macroACalculatingNodeComputesAsACellDoes_automationCommands.js
+@@ -0,0 +1,117 @@
++// A HIGH-LEVEL "macro" test: the test IS its macro, which the harness compiles and starts once the world is reset.
++// What THIS test does is the mandatory `intent`, `scenario`, `assertions` and `provenance` string fields on its
++// metadata file (SystemTest_macroACalculatingNodeComputesAsACellDoes.js); HOW macro tests work in general is
++// documented on AutomatorPlayer._startTheTestsMacro.
++var SystemTest_macroACalculatingNodeComputesAsACellDoes_automationCommands;
++
++SystemTest_macroACalculatingNodeComputesAsACellDoes_automationCommands = {
++    "mainMacroSource":
++`theTest_InputEvents_Macro = ->
++  # A CALCULATING NODE IS A CELL OUTSIDE A SHEET. What a person types in its formula box is what they would type in
++  # a cell: an expression, not a function. It reads the node's inputs by the names of its input pins (in1 to in4),
++  # may run over several lines and hold comments, and can call what any formula can (a helper: mix). It is compiled
++  # once, as it is committed (a Formula, which a sheet's cell holds too). A text that does not compile shows #SYNTAX
++  # in the node's output box and one that throws shows #ERR, a cell's badges, and what the node drives keeps the
++  # last value it was given. A text that says nothing (a new node's hint, comments alone) shows an empty box.
++  desktopAtStart = world.children.slice()
++  park = => @syntheticEventsMouseMove_InputEvents new Point 1500, 840
++
++  # FIXTURE: a dial drives a node's first input, and the node drives a note.
++  dial = new SliderWdgt
++  world.add dial
++  dial.moveTo new Point 90, 150
++  dial.setExtent new Point 220, 24
++  node = new CalculatingPatchNodeWdgt
++  nodeWindow = new FrameWdgt node
++  world.add nodeWindow
++  nodeWindow.moveTo new Point 380, 60
++  nodeWindow.setExtent new Point 330, 300
++  note = new TextWdgt "?"
++  world.add note
++  note.moveTo new Point 790, 140
++  note.setExtent new Point 220, 44
++  yield "waitNoInputsOngoing"
++  dial.wiring().wirePinTo node, "in1"
++  node.wiring().wirePinTo note, "text"
++  yield "waitNoInputsOngoing"
++  # what the node says: its output box | its output | the note it drives
++  saying = -> [node.outputTextAreaText.text, String(node.output), note.text].join " | "
++
++  # (1) A NEW NODE says nothing: its formula box holds a hint, an expression in a comment, which answers no value.
++  @assertValuesEqual "a new node's formula box holds its hint: comments, the example an expression", "# formula here e.g.\\n# in1 * 2\\n", node.textWidget.text
++  @dragSliderButtonToFraction_InputEvents dial, [0.3, 0.5]
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "the premise: the dial stands at 29, and the node was given it", "29|29", [dial.value, node.input1].join "|"
++  @assertValuesEqual "a new node, its input moved: an empty output box, no output, the note as it was [box | output | note]", " | undefined | ?", saying()
++
++  # (2) AN EXPRESSION, over two lines, a comment first: the last line is the value.
++  commitTypedFormula_InputEvents_Macro node, ["# twice the dial", "in1 * 2"]
++  @assertValuesEqual "the formula box holds the two lines typed", "# twice the dial\\nin1 * 2", node.textWidget.text
++  @assertValuesEqual "an expression computes as its edit ends: twice the dial in the box, as the output and in the note", "58 | 58 | 58", saying()
++  # It is compiled once, as it is committed: a recompute keeps the formula the node holds.
++  held = node.formulaInForce()
++  dial.setValue 40
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "the dial moved to 40: 80, by the very formula the node held [a Formula | the same one | box | output | note]", "true|true|80 | 80 | 80", [(held instanceof Formula), (node.formulaInForce() is held), saying()].join "|"
++  park()
++  yield "waitNoInputsOngoing"
++  yield "waitForScreenshotReady"
++  # image_1: the dial at the left, a little left of its middle; the node's window, its formula box holding a comment
++  # line and in1 * 2, its output box 80; the note at the right says 80.
++  takeScreenshot_InputEvents_Macro "SystemTest_macroACalculatingNodeComputesAsACellDoes_image_1"
++
++  # (3) A TEXT THAT DOES NOT COMPILE shows the badge a cell shows, and what the node drives keeps its last value,
++  # whatever the dial does meanwhile.
++  commitTypedFormula_InputEvents_Macro node, ["in1 *"]
++  @assertValuesEqual "a text that does not compile: #SYNTAX in the output box, the output and the note as they were", "#SYNTAX | 80 | 80", saying()
++  @dragSliderButtonToFraction_InputEvents dial, [0.8, 0.5]
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "the dial dragged to 84 under the broken formula: nothing moves but the dial", "84|#SYNTAX | 80 | 80", dial.value + "|" + saying()
++  park()
++  yield "waitNoInputsOngoing"
++  yield "waitForScreenshotReady"
++  # image_2: the dial well to the right; the node's formula box holds in1 *, its output box #SYNTAX; the note still
++  # says 80.
++  takeScreenshot_InputEvents_Macro "SystemTest_macroACalculatingNodeComputesAsACellDoes_image_2"
++
++  # (4) A FORMULA THAT THROWS shows #ERR, and again the note keeps.
++  commitTypedFormula_InputEvents_Macro node, ["nowhere.near + in1"]
++  @assertValuesEqual "a formula that throws as it runs: #ERR in the output box, the output and the note as they were", "#ERR | 80 | 80", saying()
++
++  # (5) MENDED, the node computes again with the input it was given meanwhile.
++  commitTypedFormula_InputEvents_Macro node, ["in1 + 1"]
++  @assertValuesEqual "mended: the dial's 84 and one", "85 | 85 | 85", saying()
++
++  # (6) WHAT ANY FORMULA CAN SAY: a helper's name (mix, of FormulaHelpers), and @, which in a node's formula is the
++  # node.
++  commitTypedFormula_InputEvents_Macro node, ["dark = new Color 0, 0, 0", "warm = new Color 200, 100, 50", "(mix dark, warm).toString()"]
++  @assertValuesEqual "three lines, two of them names of the formula's own, and a helper every formula can call (mix): the colour halfway", "rgb(100,50,25) | rgb(100,50,25) | rgb(100,50,25)", saying()
++  commitTypedFormula_InputEvents_Macro node, ["@input1 + in1"]
++  @assertValuesEqual "@ is the node: its first input read both ways, 84 and 84", "168 | 168 | 168", saying()
++
++  # (7) COMMENTS ALONE say nothing: an empty box, and the note keeps.
++  commitTypedFormula_InputEvents_Macro node, ["# nothing yet"]
++  @assertValuesEqual "comments alone: an empty output box, the output and the note as they were", " | 168 | 168", saying()
++
++  # put away what the test made
++  each.fullDestroy() for each in world.children.slice() when each not in desktopAtStart
++  yield "waitNoInputsOngoing"`,
++    "extraSubroutineSources": [
++`commitTypedFormula_InputEvents_Macro = (node, lines) ->
++  # A PERSON TYPES A FORMULA INTO A NODE AND LEAVES ITS BOX: a click at the end of the formula box's text (which is
++  # in view, where the last typing left the caret) puts the caret in it, all of its text is selected, the lines are
++  # typed with Enter between two, and a click on the bare desktop ends the edit.
++  @clickOnTextSlot_InputEvents node.textWidget, node.textWidget.text.length
++  yield "waitNoInputsOngoing"
++  @syntheticEventsShortcutsAndSpecialKeys_InputEvents "Meta+a"
++  yield "waitNoInputsOngoing"
++  for line, i in lines
++    if i > 0
++      @syntheticEventsShortcutsAndSpecialKeys_InputEvents "Enter"
++      yield "waitNoInputsOngoing"
++    @syntheticEventsStringKeys_InputEvents line
++    yield "waitNoInputsOngoing"
++  @clickOnDesktopAt_InputEvents new Point 1500, 800
++  yield "waitNoInputsOngoing"`
++    ]
++};
+diff --git a/tests/SystemTest_macroANodeTicksWhileItsFormulaNamesTime/SystemTest_macroANodeTicksWhileItsFormulaNamesTime.js b/tests/SystemTest_macroANodeTicksWhileItsFormulaNamesTime/SystemTest_macroANodeTicksWhileItsFormulaNamesTime.js
+new file mode 100644
+index 0000000000..2787666ad8
+--- /dev/null
++++ b/tests/SystemTest_macroANodeTicksWhileItsFormulaNamesTime/SystemTest_macroANodeTicksWhileItsFormulaNamesTime.js
+@@ -0,0 +1,26 @@
++// HIGH-LEVEL "macro" SystemTest (the new style). Its per-test semantics are the mandatory
++// `intent` / `scenario` / `assertions` / `provenance` string fields below; HOW macro tests
++// work in general is documented on AutomatorPlayer._startTheTestsMacro.
++var SystemTest_macroANodeTicksWhileItsFormulaNamesTime;
++
++SystemTest_macroANodeTicksWhileItsFormulaNamesTime = {
++    "timeRecorded": "2026-12-31T00:00:00.000Z",
++    "description": "Macro test: a calculating node whose formula names frame or seconds ticks, as a cell does. The time source drives the node while its formula names it and stops when no formula does; a copied node and a loaded one declare their own edge as they join the world, and hold none before.",
++    "intent": "Verify that a calculating node's formula reads the time names every Formula reads (Formula.TIME_SOURCES: frame, seconds), each an edge from the engine's time source to the node, declared by the node. As it commits a formula it drops the edges of the one it held (DataflowEngine.removeReferenceEdgesInto) and declares the new one's (Formula.declareTimeEdgesInto), so a source's subscriber count, which decides whether it ticks at all, follows the formulas in force. A node that joins the world with a formula it was copied or loaded with declares its edges then (Widget._declareDataflowEdges, asked of the joining subtree by Widget._addNoSettle; the node's override adds its formula's), compiling its own formula from its text: the formula is left out of a copy and a save. A copy never added holds no edge, whatever formula it is given meanwhile (a commit declares edges only for a node the world holds), so nothing of it stays in the engine. Before this a node's formula could not name time: frame and seconds were unknown names in it.",
++    "scenario": "A calculating node in a window is placed on the desktop by call, nothing wired. A person types formulas into it, each committed by a click on the desktop: frame; seconds > 1000000000; frame >= 0. The window is copied by call (fullCopy), the copy read before it is added, given frame > 0 by call, read again, then added. The window's file is opened beside it (world.loadWidget of its serialize). The copy and the loaded node are given the bare frame by call, read over two cycles, then frame >= 0 again: screenshot. The copy and the loaded window are destroyed, and 1 + 1 is typed into the first node.",
++    "assertions": "A new node is driven by no source and neither source ticks. With frame committed the frame source drives the node, has one subscriber and is in the stepping set, the seconds source not; the node's output is a number that is greater two cycles later. With seconds > 1000000000 over it only the seconds source drives it and ticks, and the box and the output say true. With frame >= 0 the frame source alone, one subscriber. The copy before it is added: driven by none, the counts unchanged, its formula (formulaInForce) not the original's and its text frame >= 0. Given frame > 0 while not added: it holds that formula and still no source drives it. Added: driven by frame, two subscribers. The loaded node: driven by frame, three subscribers. Both, given frame, move on. image_1: three node windows, each frame >= 0 and true. After the two are destroyed one subscriber is left; with 1 + 1 committed no source drives the node, neither ticks, and the box says 2.",
++    "provenance": "Written for the node-as-cell plan, unit 2: a node computes with the formula a cell computes with, so it reads the time names too, and its edges follow the rule of the copied-circuit arc (a copied or loaded widget declares its edges as it joins). Seen failing on the build before the unit, where frame is an unknown name in a node's formula. The subscriber-count readings follow SystemTest_macroSpreadsheetSecondsCell.",
++    "tags": [
++        "macro",
++        "dataflow",
++        "patchProgramming",
++        "duplication",
++        "serialization",
++        "CalculatingPatchNodeWdgt",
++        "Formula",
++        "DataflowEngine",
++        "FrameSource",
++        "SecondsSource"
++    ],
++    "testDuration": 40000
++};
+diff --git a/tests/SystemTest_macroANodeTicksWhileItsFormulaNamesTime/SystemTest_macroANodeTicksWhileItsFormulaNamesTime_automationCommands.js b/tests/SystemTest_macroANodeTicksWhileItsFormulaNamesTime/SystemTest_macroANodeTicksWhileItsFormulaNamesTime_automationCommands.js
+new file mode 100644
+index 0000000000..60ca1a1acf
+--- /dev/null
++++ b/tests/SystemTest_macroANodeTicksWhileItsFormulaNamesTime/SystemTest_macroANodeTicksWhileItsFormulaNamesTime_automationCommands.js
+@@ -0,0 +1,114 @@
++// A HIGH-LEVEL "macro" test: the test IS its macro, which the harness compiles and starts once the world is reset.
++// What THIS test does is the mandatory `intent`, `scenario`, `assertions` and `provenance` string fields on its
++// metadata file (SystemTest_macroANodeTicksWhileItsFormulaNamesTime.js); HOW macro tests work in general is
++// documented on AutomatorPlayer._startTheTestsMacro.
++var SystemTest_macroANodeTicksWhileItsFormulaNamesTime_automationCommands;
++
++SystemTest_macroANodeTicksWhileItsFormulaNamesTime_automationCommands = {
++    "mainMacroSource":
++`theTest_InputEvents_Macro = ->
++  # A NODE'S FORMULA CAN NAME TIME, as a cell's can: frame and seconds are values every formula reads, each an edge
++  # from a time source of the engine to the node that names it, so the node recomputes at every tick and the source
++  # ticks only while some formula names it. The edges are the node's to declare: as it commits a formula (the old
++  # formula's dropped first), and as it joins the world with a formula it was copied or loaded with. A copy not yet
++  # added holds none: nothing of a node never added stays in the engine. No raw frame or second is ever painted:
++  # the formulas shown are comparisons, true at every tick.
++  desktopAtStart = world.children.slice()
++  park = => @syntheticEventsMouseMove_InputEvents new Point 1500, 840
++  frameSource = -> world.dataflow.frameSource()
++  secondsSource = -> world.dataflow.secondsSource()
++  # which time sources drive a node: frame, seconds
++  drivenBy = (aNode) -> [(world.dataflow.hasEdge frameSource(), aNode), (world.dataflow.hasEdge secondsSource(), aNode)].join ","
++  # the two sources: frame's subscribers, is it ticking; seconds' subscribers, is it ticking
++  sources = -> [frameSource().subscriberCount, (world.steppingWdgts.has frameSource()), secondsSource().subscriberCount, (world.steppingWdgts.has secondsSource())].join ","
++  # FIXTURE: a calculating node in a window, nothing wired to it.
++  node = new CalculatingPatchNodeWdgt
++  nodeWindow = new FrameWdgt node
++  world.add nodeWindow
++  nodeWindow.moveTo new Point 60, 60
++  nodeWindow.setExtent new Point 330, 300
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "a new node names no time: no source drives it, neither source ticks [frame,seconds | frame's subscribers,ticking,seconds' subscribers,ticking]", "false,false | 0,false,0,false", (drivenBy node) + " | " + sources()
++
++  # (1) A FORMULA NAMING frame: the frame source drives the node, and ticks.
++  commitTypedFormula_InputEvents_Macro node, ["frame"]
++  @assertValuesEqual "frame committed: the frame source drives the node and ticks, the seconds source does not", "true,false | 1,true,0,false", (drivenBy node) + " | " + sources()
++  before = node.output
++  yield "waitNoInputsOngoing"
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "the node's output is the frame count, a number that moves on with no input moved [a number | greater two cycles later]", "number|true", (typeof node.output) + "|" + (node.output > before)
++
++  # (2) THE FORMULA CHANGED TO NAME seconds: the old formula's edge is dropped, the frame source stops.
++  commitTypedFormula_InputEvents_Macro node, ["seconds > 1000000000"]
++  @assertValuesEqual "seconds committed over frame: only the seconds source drives the node and ticks", "false,true | 0,false,1,true", (drivenBy node) + " | " + sources()
++  @assertValuesEqual "the comparison is true [box | output]", "true | true", node.outputTextAreaText.text + " | " + node.output
++
++  # (3) A COPY, not yet added, holds no edge, and its formula is its own, compiled from its own text; added, it
++  # declares its edges.
++  commitTypedFormula_InputEvents_Macro node, ["frame >= 0"]
++  @assertValuesEqual "frame >= 0 committed: the frame source alone, one subscriber", "true,false | 1,true,0,false", (drivenBy node) + " | " + sources()
++  copyWindow = nodeWindow.fullCopy()
++  copyNode = copyWindow.contents
++  @assertValuesEqual "a copy not yet added: no source drives it, the sources count as before, and its formula is its own [driven | sources | not its original's | its text]", "false,false | 1,true,0,false | true | frame >= 0", [(drivenBy copyNode), sources(), (copyNode.formulaInForce() isnt node.formulaInForce()), copyNode.formulaInForce().source].join " | "
++  # A formula given to the copy before it is added is committed there, and still declares nothing.
++  copyNode.textWidget.setText "frame > 0"
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "a formula set on the copy before it is added: the copy holds it, and still no source drives it [driven | sources | its formula's text]", "false,false | 1,true,0,false | frame > 0", [(drivenBy copyNode), sources(), copyNode.formulaInForce().source].join " | "
++  world.add copyWindow
++  copyWindow.moveTo new Point 420, 60
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "the copy added: the frame source drives it too, two subscribers", "true,false | 2,true,0,false", (drivenBy copyNode) + " | " + sources()
++
++  # (4) A LOADED NODE likewise: the window's file opened beside it.
++  opened = yield world.loadWidget nodeWindow.serialize(), at: new Point 780, 60
++  yield "waitNoInputsOngoing"
++  loadedNode = opened.contents
++  @assertValuesEqual "the window's file opened: the frame source drives the loaded node, three subscribers", "true,false | 3,true,0,false", (drivenBy loadedNode) + " | " + sources()
++  copyNode.textWidget.setText "frame"
++  loadedNode.textWidget.setText "frame"
++  yield "waitNoInputsOngoing"
++  copyBefore = copyNode.output
++  loadedBefore = loadedNode.output
++  yield "waitNoInputsOngoing"
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "the copy and the loaded node, each given the bare frame: both move on [the copy's is greater two cycles later | the loaded one's]", "true|true", (copyNode.output > copyBefore) + "|" + (loadedNode.output > loadedBefore)
++  copyNode.textWidget.setText "frame >= 0"
++  loadedNode.textWidget.setText "frame >= 0"
++  yield "waitNoInputsOngoing"
++  park()
++  yield "waitNoInputsOngoing"
++  yield "waitForScreenshotReady"
++  # image_1: three node windows side by side (the first, its copy, the loaded one), each with frame >= 0 in its
++  # formula box and true in its output box.
++  takeScreenshot_InputEvents_Macro "SystemTest_macroANodeTicksWhileItsFormulaNamesTime_image_1"
++
++  # (5) A NODE DESTROYED leaves its source: the last one gone, the source stops.
++  copyWindow.fullDestroy()
++  opened.fullDestroy()
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "the copy and the loaded node destroyed: one subscriber left", "true,false | 1,true,0,false", (drivenBy node) + " | " + sources()
++  commitTypedFormula_InputEvents_Macro node, ["1 + 1"]
++  @assertValuesEqual "a formula naming no time committed: no source drives the node, neither ticks [driven | sources | box]", "false,false | 0,false,0,false | 2", [(drivenBy node), sources(), node.outputTextAreaText.text].join " | "
++
++  # put away what the test made
++  each.fullDestroy() for each in world.children.slice() when each not in desktopAtStart
++  yield "waitNoInputsOngoing"`,
++    "extraSubroutineSources": [
++`commitTypedFormula_InputEvents_Macro = (node, lines) ->
++  # A PERSON TYPES A FORMULA INTO A NODE AND LEAVES ITS BOX: a click at the end of the formula box's text (which is
++  # in view, where the last typing left the caret) puts the caret in it, all of its text is selected, the lines are
++  # typed with Enter between two, and a click on the bare desktop ends the edit.
++  @clickOnTextSlot_InputEvents node.textWidget, node.textWidget.text.length
++  yield "waitNoInputsOngoing"
++  @syntheticEventsShortcutsAndSpecialKeys_InputEvents "Meta+a"
++  yield "waitNoInputsOngoing"
++  for line, i in lines
++    if i > 0
++      @syntheticEventsShortcutsAndSpecialKeys_InputEvents "Enter"
++      yield "waitNoInputsOngoing"
++    @syntheticEventsStringKeys_InputEvents line
++    yield "waitNoInputsOngoing"
++  @clickOnDesktopAt_InputEvents new Point 1500, 800
++  yield "waitNoInputsOngoing"`
++    ]
++};
+diff --git a/tests/SystemTest_macroANodesFormulaTakesEffectAsItsEditEnds/SystemTest_macroANodesFormulaTakesEffectAsItsEditEnds.js b/tests/SystemTest_macroANodesFormulaTakesEffectAsItsEditEnds/SystemTest_macroANodesFormulaTakesEffectAsItsEditEnds.js
+new file mode 100644
+index 0000000000..60e9b09030
+--- /dev/null
++++ b/tests/SystemTest_macroANodesFormulaTakesEffectAsItsEditEnds/SystemTest_macroANodesFormulaTakesEffectAsItsEditEnds.js
+@@ -0,0 +1,25 @@
++// HIGH-LEVEL "macro" SystemTest (the new style). Its per-test semantics are the mandatory
++// `intent` / `scenario` / `assertions` / `provenance` string fields below; HOW macro tests
++// work in general is documented on AutomatorPlayer._startTheTestsMacro.
++var SystemTest_macroANodesFormulaTakesEffectAsItsEditEnds;
++
++SystemTest_macroANodesFormulaTakesEffectAsItsEditEnds = {
++    "timeRecorded": "2026-12-31T00:00:00.000Z",
++    "description": "Macro test: a calculating node's formula takes effect when its edit ends, as a cell's does. While a person types in the formula box the node computes with the formula committed last; a click elsewhere, Escape or a drag of the node's window ends the edit and puts the typed formula in force; a change of the text with no caret in it (a program's, a wire's) is in force at once.",
++    "intent": "Verify the rule a calculating node commits its formula by: the formula in force is the text of the formula box whenever nobody is typing in it. The box's text tells the node at each change of its content (StringWdgt.checkIfTextContentWasModifiedFromTextAtStart) and as an edit of it ends (TextWdgt.noteEditEnded); the node commits unless the caret stands in the box or the text is the one its formula was compiled from (CalculatingPatchNodeWdgt.textContentModified). So a half-typed expression is never run and a recompute while a person types uses the formula committed last; every way an edit ends commits (a click elsewhere, Escape, a grab of the window: an edit of a text has no cancel); an edit ended on the same text compiles nothing; and a change made with no caret in the box (a program's setText, a wire delivering into the box) is in force at once, inside the dataflow pass that delivered it. Before this the node evaluated its text at every recompute, so a formula took effect at the next input, half-typed or not, and never by its edit alone.",
++    "scenario": "A slider (the dial), a calculating node in a window and a text (the note) are placed on the desktop by call and wired by the pins' labels, the dial into in1 and the node into the note's text. in1 * 2 is typed and committed by a click on the desktop. Then: in1 + 1000 is typed over it, the caret staying in the box; the dial is set to 30 by call; a screenshot; a click on the desktop. in1 + 1 is typed over, then Escape. in1 - 1 is typed over, then the node's window is dragged by its title. The box is clicked and the desktop clicked, nothing typed. The box's text is set by call to in1 * 3. A text saying in1 * 4 is added and wired into the formula box's text pin, then set to in1 * 5.",
++    "assertions": "With in1 * 2 committed and the dial at 50 the node says 100 | 100 | 100 (output box, output, note). With in1 + 1000 typed and the caret in the box, the box holds the new text and the node still says 100; the dial at 30 gives 60 | 60 | 60, twice the dial. image_1: the caret in the formula box holding in1 + 1000, the output box and the note saying 60. The click on the desktop gives 1030 with no input moved. in1 + 1 typed leaves 1030 until Escape, which ends the edit and gives 31, the typed text standing. in1 - 1 typed and the window dragged gives 29, the edit ended. An edit opened and ended with nothing typed leaves the node holding the very Formula object it held. setText of in1 * 3 with no caret gives 90 at once. The wired text gives in1 * 4 in the box and 120; set to in1 * 5 it gives 150.",
++    "provenance": "Written for the node-as-cell plan, unit 2, from the owner's ruling of 2026-12-31: an edit of a node's formula takes effect when editing finishes, as a cell commits, not at every keystroke. Seen failing on the build before the unit. The fixture is SystemTest_macroACalculatingNodeComputesAsACellDoes's.",
++    "tags": [
++        "macro",
++        "dataflow",
++        "connection",
++        "patchProgramming",
++        "textEditing",
++        "CalculatingPatchNodeWdgt",
++        "Formula",
++        "TextWdgt",
++        "SliderWdgt"
++    ],
++    "testDuration": 40000
++};
+diff --git a/tests/SystemTest_macroANodesFormulaTakesEffectAsItsEditEnds/SystemTest_macroANodesFormulaTakesEffectAsItsEditEnds_automationCommands.js b/tests/SystemTest_macroANodesFormulaTakesEffectAsItsEditEnds/SystemTest_macroANodesFormulaTakesEffectAsItsEditEnds_automationCommands.js
+new file mode 100644
+index 0000000000..13877cea47
+--- /dev/null
++++ b/tests/SystemTest_macroANodesFormulaTakesEffectAsItsEditEnds/SystemTest_macroANodesFormulaTakesEffectAsItsEditEnds_automationCommands.js
+@@ -0,0 +1,129 @@
++// A HIGH-LEVEL "macro" test: the test IS its macro, which the harness compiles and starts once the world is reset.
++// What THIS test does is the mandatory `intent`, `scenario`, `assertions` and `provenance` string fields on its
++// metadata file (SystemTest_macroANodesFormulaTakesEffectAsItsEditEnds.js); HOW macro tests work in general is
++// documented on AutomatorPlayer._startTheTestsMacro.
++var SystemTest_macroANodesFormulaTakesEffectAsItsEditEnds_automationCommands;
++
++SystemTest_macroANodesFormulaTakesEffectAsItsEditEnds_automationCommands = {
++    "mainMacroSource":
++`theTest_InputEvents_Macro = ->
++  # A NODE'S FORMULA IS THE TEXT OF ITS BOX WHENEVER NOBODY IS TYPING IN IT. While a person types, the node goes on
++  # computing with the formula committed last, as a sheet's cell does while its edit is open: a half-typed
++  # expression is never run. The formula in force changes as the edit ends, however it ends (a click elsewhere,
++  # Escape, the node's window dragged by its title), and at once at a change of the text made with no caret in it
++  # (a program's, a wire's). An edit that ends on the text the node already computes with compiles nothing.
++  desktopAtStart = world.children.slice()
++  park = => @syntheticEventsMouseMove_InputEvents new Point 1500, 840
++
++  # FIXTURE: a dial drives a node's first input, and the node drives a note.
++  dial = new SliderWdgt
++  world.add dial
++  dial.moveTo new Point 90, 150
++  dial.setExtent new Point 220, 24
++  node = new CalculatingPatchNodeWdgt
++  nodeWindow = new FrameWdgt node
++  world.add nodeWindow
++  nodeWindow.moveTo new Point 380, 60
++  nodeWindow.setExtent new Point 330, 300
++  note = new TextWdgt "?"
++  world.add note
++  note.moveTo new Point 790, 140
++  note.setExtent new Point 220, 44
++  yield "waitNoInputsOngoing"
++  dial.wiring().wirePinTo node, "in1"
++  node.wiring().wirePinTo note, "text"
++  yield "waitNoInputsOngoing"
++  # what the node says: its output box | its output | the note it drives
++  saying = -> [node.outputTextAreaText.text, String(node.output), note.text].join " | "
++  typingInTheBox = -> world.caret?.target is node.textWidget
++  commitTypedFormula_InputEvents_Macro node, ["in1 * 2"]
++  @assertValuesEqual "the premise: the dial stands at 50 and the node says twice that [typing in the box | box | output | note]", "false|100 | 100 | 100", typingInTheBox() + "|" + saying()
++
++  # (1) WHILE A PERSON TYPES, the node computes with the formula it had. The dial is moved by call: a person's press
++  # on it would end the edit.
++  retypeFormulaStayingInTheBox_InputEvents_Macro node, "in1 + 1000"
++  @assertValuesEqual "typed over, the caret still in the box: the box holds the new text, the node says what it said [typing | the text | box | output | note]", "true|in1 + 1000|100 | 100 | 100", [typingInTheBox(), node.textWidget.text, saying()].join "|"
++  dial.setValue 30
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "the dial moved to 30 while the person types: computed by the formula committed last, twice the dial", "true|60 | 60 | 60", typingInTheBox() + "|" + saying()
++  park()
++  yield "waitNoInputsOngoing"
++  yield "waitForScreenshotReady"
++  # image_1: the caret in the node's formula box, which holds in1 + 1000; the node's output box and the note at the
++  # right both say 60, twice the dial.
++  takeScreenshot_InputEvents_Macro "SystemTest_macroANodesFormulaTakesEffectAsItsEditEnds_image_1"
++  @clickOnDesktopAt_InputEvents new Point 1500, 800
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "a click elsewhere ends the edit: the typed formula in force, though no input moved", "false|1030 | 1030 | 1030", typingInTheBox() + "|" + saying()
++
++  # (2) ESCAPE ends an edit too, and a text has no cancel: what was typed stands, and takes effect.
++  retypeFormulaStayingInTheBox_InputEvents_Macro node, "in1 + 1"
++  @assertValuesEqual "typed over again, before Escape: the node says what it said", "true|1030 | 1030 | 1030", typingInTheBox() + "|" + saying()
++  @syntheticEventsShortcutsAndSpecialKeys_InputEvents "Escape"
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "Escape ends the edit: the typed text stands and is in force [typing | the text | box | output | note]", "false|in1 + 1|31 | 31 | 31", [typingInTheBox(), node.textWidget.text, saying()].join "|"
++
++  # (3) THE NODE'S WINDOW DRAGGED BY ITS TITLE while the caret is in the box: the edit ends, the formula is in force.
++  retypeFormulaStayingInTheBox_InputEvents_Macro node, "in1 - 1"
++  @dragWindowByTitleBy_InputEvents nodeWindow, new Point 30, 20
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "the window dragged while the person typed: the edit ended, the typed formula in force", "false|29 | 29 | 29", typingInTheBox() + "|" + saying()
++
++  # (4) AN EDIT THAT ENDS ON THE SAME TEXT compiles nothing: the node keeps the formula it holds.
++  held = node.formulaInForce()
++  @clickOnTextSlot_InputEvents node.textWidget, node.textWidget.text.length
++  yield "waitNoInputsOngoing"
++  wasTyping = typingInTheBox()
++  @clickOnDesktopAt_InputEvents new Point 1500, 800
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "an edit opened and ended with nothing typed: the node holds the very formula it held [was typing | typing | the same formula | says]", "true|false|true|29 | 29 | 29", [wasTyping, typingInTheBox(), node.formulaInForce() is held, saying()].join "|"
++
++  # (5) A CHANGE OF THE TEXT WITH NO CARET IN IT takes effect at once: a program's.
++  node.textWidget.setText "in1 * 3"
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "a program sets the box's text, nobody typing: in force at once", "90 | 90 | 90", saying()
++
++  # (6) ... and a wire's: a text wired into the formula box drives the node's formula, a formula a circuit computes.
++  recipe = new TextWdgt "in1 * 4"
++  world.add recipe
++  recipe.moveTo new Point 90, 420
++  recipe.setExtent new Point 220, 44
++  yield "waitNoInputsOngoing"
++  recipe.wiring().wirePinTo node.textWidget, "text"
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "a text wired into the formula box: its words are the formula, in force as the wire offers them [the text | box | output | note]", "in1 * 4|120 | 120 | 120", node.textWidget.text + "|" + saying()
++  recipe.setText "in1 * 5"
++  yield "waitNoInputsOngoing"
++  @assertValuesEqual "the wired text changes: the new formula in force in the same cycle", "in1 * 5|150 | 150 | 150", node.textWidget.text + "|" + saying()
++
++  # put away what the test made
++  each.fullDestroy() for each in world.children.slice() when each not in desktopAtStart
++  yield "waitNoInputsOngoing"`,
++    "extraSubroutineSources": [
++`commitTypedFormula_InputEvents_Macro = (node, lines) ->
++  # A PERSON TYPES A FORMULA INTO A NODE AND LEAVES ITS BOX: a click at the end of the formula box's text (which is
++  # in view, where the last typing left the caret) puts the caret in it, all of its text is selected, the lines are
++  # typed with Enter between two, and a click on the bare desktop ends the edit.
++  @clickOnTextSlot_InputEvents node.textWidget, node.textWidget.text.length
++  yield "waitNoInputsOngoing"
++  @syntheticEventsShortcutsAndSpecialKeys_InputEvents "Meta+a"
++  yield "waitNoInputsOngoing"
++  for line, i in lines
++    if i > 0
++      @syntheticEventsShortcutsAndSpecialKeys_InputEvents "Enter"
++      yield "waitNoInputsOngoing"
++    @syntheticEventsStringKeys_InputEvents line
++    yield "waitNoInputsOngoing"
++  @clickOnDesktopAt_InputEvents new Point 1500, 800
++  yield "waitNoInputsOngoing"`,
++`retypeFormulaStayingInTheBox_InputEvents_Macro = (node, typed) ->
++  # A PERSON TYPES A FORMULA OVER A NODE'S AND STAYS IN ITS BOX: a click at the end of the formula box's text puts
++  # the caret in it, all of its text is selected and the new text typed. The edit is left open.
++  @clickOnTextSlot_InputEvents node.textWidget, node.textWidget.text.length
++  yield "waitNoInputsOngoing"
++  @syntheticEventsShortcutsAndSpecialKeys_InputEvents "Meta+a"
++  yield "waitNoInputsOngoing"
++  @syntheticEventsStringKeys_InputEvents typed
++  yield "waitNoInputsOngoing"`
++    ]
++};

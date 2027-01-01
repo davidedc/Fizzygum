@@ -1,0 +1,33 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>The calculating node: today, and evaluated as a sheet cell</title>
+<style>
+  body { font: 16px/1.45 -apple-system, Helvetica, Arial, sans-serif; margin: 24px auto; max-width: 1000px; color: #222; padding: 0 16px; }
+  h1 { font-size: 22px; } h2 { font-size: 17px; margin-top: 32px; }
+  table { border-collapse: collapse; width: 100%; }
+  td, th { vertical-align: top; padding: 8px; border: 1px solid #ddd; width: 50%; text-align: left; }
+  img { width: 100%; height: auto; display: block; border: 1px solid #ccc; }
+  .note { color: #555; font-size: 14px; }
+  code { background: #f2f2f2; padding: 1px 4px; border-radius: 3px; }
+</style>
+<h1>The calculating node: today, and evaluated the way a sheet cell is</h1>
+<p class="note">Each scene: a slider drives the node's first input; the node drives the big text at the right. The right-hand
+pictures are a stand-in installed on a running page of today's build. No source was changed.</p>
+
+<h2>1. A working formula</h2>
+<table>
+  <tr><th>Today: a function, <code>(in1) -> in1 * 2</code></th><th>Proposed: the expression alone, <code>in1 * 2</code></th></tr>
+  <tr><td><img src="today-working.png"></td><td><img src="proposed-working.png"></td></tr>
+</table>
+
+<h2>2. A formula that does not compile (the slider was then moved from 50 to 40)</h2>
+<table>
+  <tr><th>Today: nothing tells you. The output keeps its old value.</th><th>Proposed: the output box says <code>#SYNTAX</code>; what is wired after it keeps its last good value.</th></tr>
+  <tr><td><img src="today-broken.png"></td><td><img src="proposed-broken.png"></td></tr>
+</table>
+
+<h2>3. A sheet helper used in a node (<code>mix</code>, which a node cannot use today)</h2>
+<table>
+  <tr><th>Proposed, text output (choice 5a): a colour shows as its text</th><th class="note">With choice 5b the output box would show a colour swatch, as a sheet cell does (not drawn here).</th></tr>
+  <tr><td><img src="proposed-helper.png"></td><td></td></tr>
+</table>

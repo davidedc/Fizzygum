@@ -1,0 +1,10 @@
+# probes/join-cost.js, N=1000, twice on each build, a quiet machine. walkMean: the walk alone over a structure whose
+# edges stand, in ms (300 walks timed together, the median of five rounds).
+#
+# build                          the walk's body                                wired panel (3001 widgets,   plain panel (2001 widgets,
+#                                                                               1000 holding a wire)         none holding a wire)
+the base (32edc833)              each.wiring().declareEdges() if each.wires?    0.145   0.146                0.023   0.023
+the plan's last unit             each._declareDataflowEdges()                   0.156   0.157                0.027   0.027
+#
+# The method call in place of the field read costs about 0.004 ms over 2001 widgets: 2 nanoseconds a widget.
+# (addCopy, world.add of a fresh copy, read 0.6 to 0.7 ms on both builds for the wired panel: at the page clock's 0.1 ms step.)

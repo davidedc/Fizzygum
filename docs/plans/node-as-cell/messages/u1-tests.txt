@@ -1,0 +1,18 @@
+Tests say a cell's formula by its new names
+
+A cell takes its text through its own commitSource, and a formula's error value is a
+FormulaError. The five tests that set a cell's text by call, the serialization rig's three
+fixtures and the one claim that asks an error's class (SystemTest_scriptSheetEntryAndReaders)
+follow; so do the words of the tests that named FormulaCompiler, SheetError or the engine's
+removeEdgesInto in a description or a comment.
+
+SystemTest_macroInspectorFindsByName found "more than ten and at most forty" classes by
+the word Sheet; with SheetError renamed there are ten. It finds them by the word Simple.
+
+Recaptured, each looked at: core's list of classes holds three more names (Formula,
+FormulaError, FormulaHelpers), so it stands a few pixels higher around Point and its
+scroll bar's thumb one pixel lower, in
+SystemTest_macroCodeBrowserWalksPackageClassCategoryMethod (image_1) and
+SystemTest_macroFindInCodeFromASelectedName (image_2, image_3).
+
+Plan: Fizzygum's docs/plans/node-as-cell/node-as-cell-plan.md (U1).

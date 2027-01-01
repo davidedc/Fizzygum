@@ -1,0 +1,77 @@
+{
+ "build": "<workspace>/Fizzygum-builds/latest",
+ "errors": [
+  "DATAFLOW_ERROR: a dataflowRecompute() threw: Error: error in compiling:\n@functionFromCompiledCode = (in1) -> in1 *\nerror:\n[stdin]:1:35: error: unexpected ->\n@fu",
+  "DATAFLOW_ERROR: a dataflowRecompute() threw: ReferenceError: nothingHere is not defined\n    at WorldWdgt.functionFromCompiledCode (eval at evaluateString (eval ",
+  "DATAFLOW_ERROR: a dataflowRecompute() threw: Error: error in compiling:\n@functionFromCompiledCode = # function with formula here e.g.\n# (in1) -> in1 * 2\n\nerror:",
+  "DATAFLOW_ERROR: a dataflowRecompute() threw: Error: error in compiling:\n@functionFromCompiledCode = # function with formula here e.g.\n# (in1) -> in1 * 2\n\nerror:"
+ ],
+ "asBuilt": {
+  "output": "100",
+  "outputBox": "100",
+  "text": "100"
+ },
+ "sliderTo30": {
+  "output": "60",
+  "outputBox": "60",
+  "text": "60"
+ },
+ "formulaEditedNoInputYet": {
+  "output": "60",
+  "outputBox": "60",
+  "text": "60"
+ },
+ "thenSliderTo31": {
+  "output": "93",
+  "outputBox": "93",
+  "text": "93"
+ },
+ "doesNotCompile": {
+  "output": "93",
+  "outputBox": "93",
+  "text": "93"
+ },
+ "throws": {
+  "output": "93",
+  "outputBox": "93",
+  "text": "93"
+ },
+ "healed": {
+  "output": "43",
+  "outputBox": "43",
+  "text": "43"
+ },
+ "aString": {
+  "output": "t=43",
+  "outputBox": "t=43",
+  "text": "t=43"
+ },
+ "aColour": {
+  "output": "rgb(44,0,0)",
+  "outputBox": "rgb(44,0,0)",
+  "text": "rgb(44,0,0)"
+ },
+ "ownParameterName": {
+  "output": "113",
+  "outputBox": "113",
+  "text": "113"
+ },
+ "defaultText": {
+  "formula": "# function with formula here e.g.\n# (in1) -> in1 * 2\n",
+  "output": "undefined",
+  "outputBox": "",
+  "text": "-"
+ },
+ "textInputNoNumber": {
+  "output": "NaN",
+  "outputBox": "NaN",
+  "text": "NaN"
+ },
+ "textInputTwelve": {
+  "output": "24",
+  "outputBox": "24",
+  "text": "24"
+ },
+ "msFor300Recomputes": 34,
+ "msFor300CompilesAlone": 18
+}
