@@ -197,7 +197,8 @@ its real duration at every speed: a numeric **`yield N`** in a macro waits at le
 accrues real cycle deltas) AND advances the macro's event time by exactly N, and `readyForMacroScreenshot` waits for
 atlas/momentum/toggle-knob settle. Use `yield N` for a load-bearing real-time settle (hold a drag in an auto-scroll edge
 band until the framework's `Date.now` timer clamps; wait for a hover bubble) and for a hold the test means (`yield 600`
-past the drag-embed dwell). Use the verb's gesture `milliseconds` (scaled) for cosmetic gesture duration.
+past the drag-embed dwell). Use the verb's gesture `milliseconds` (scaled) for cosmetic gesture duration; a DRAG's
+`milliseconds` say only how finely its path is sampled, since a drag plays in one span at every speed (below).
 
 **THE MACRO INPUT CLOCK: an event's time is the macro's SCHEDULE, never how long its waits took.** Every event a step
 queues is stamped from the step's time, `@stepTimeNow()` (every verb's default `startTime`; a macro source stamps an
@@ -209,10 +210,14 @@ epoch at the pump's first tick and ends with the macro, once its queue has drain
 name (`WALL_CLOCK_STAMP`: at the chokepoint, and by the build's macro-source gate). The design, its measurements and
 the alternatives it rejects: `docs/archive/macro-input-clock-plan.md`.
 
-**Per-verb floors** keep a few frame-cadence-sensitive handlers correct at `fastest` (the verbs apply them; tests
-need do nothing): a press-drag-release floors its drag SPAN (`@dragFloorMs`, count held constant) so a per-frame
-sampler (`ViewportWdgt` scroll-on-drag; drag-enter/leave) sees several frames; a single click floors its
-down→up HOLD (`@clickHoldFloorMs`) so a held-button frame is sampled (a slider track-click's hover resolves on it).
+**A drag plays in ONE span at every speed** (`@dragFloorMs` of real time, its sample count the asked span's; the
+verbs apply it, tests need do nothing), under both pointers: long enough that a per-frame sampler (`ViewportWdgt`
+scroll-on-drag; drag-enter/leave) sees several frames at `fastest`, and short enough that the creeping end of its
+eased path is never a rest the drag-embed dwell arms on at `normal` (a window's plain drag would nest or dock at
+that speed alone). A test that carries a window by a move of its own (`pickUp()`, then a buttonless move) and looks
+at it before the drop writes a sweep shorter than one segment of the charging ring (`dwellToArmMs /
+dwellRingSteps`), so the ring is empty at every speed. A single click floors its down→up HOLD
+(`@clickHoldFloorMs`) so a held-button frame is sampled (a slider track-click's hover resolves on it).
 Multi-click recognition is purely proximity + the hand's 300ms EVENT-TIME window: each click candidate is
 forgotten when the next click's `event.time` is > the window past it (deterministic — `ActivePointerWdgt`
 keys off `WorldWdgt.timeOfEventBeingProcessed`, NOT a wall-clock `setTimeout` that can fire late under

@@ -3695,11 +3695,12 @@ there a hold would open, then instantly dismiss, that surface's own context menu
 (`dragResizeMoveHandleTo_InputEvents` and siblings) go straight to a plain touch drag instead
 (`_dragChromeFromTo_InputEvents`).
 
-Two floors keep a translated gesture inside the same frame-cadence budget its mouse twin
-observes: **a translated drag floors exactly when its mouse twin floors** — `_touchDragSpanFor`
-applies the speed lever the same way `dragSpanWithFloor` does, and `dragFloorMs` is the shared
-floor both sides converge on, so a per-frame sampler (a viewport's scroll-drag step,
-drag-enter/leave) sees the same number of real frames whichever device drove it.
+Two spans keep a translated gesture inside the same frame-cadence budget its mouse twin
+observes: **a translated drag plays in the span its mouse twin plays in** — `dragFloorMs` of real
+time, at every speed (the mouse's through `queuedDragSpan`, the finger's handed that span
+itself), so a per-frame sampler (a viewport's scroll-drag step, drag-enter/leave) sees the same
+number of real frames whichever device drove it, and no speed rests a drag long enough to arm
+the drag-embed dwell.
 
 **A translated wheel aims at the resolved PANE — never at overflowing content — and PARKS the
 pointer at the aim afterwards.** `_scrollPaneAt` asks the product's own question

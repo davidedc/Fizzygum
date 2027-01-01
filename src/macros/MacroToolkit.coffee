@@ -140,7 +140,8 @@ class MacroToolkit
   #   • SPAN  = a verb's gesture `milliseconds` × spanFactor. Because synthetic
   #     events drain over ~their timestamp span of REAL wall-clock (the input clock's
   #     due time runs with real time between a macro's steps; see inputClockNow), span is the
-  #     ONLY real speed lever — compressing it is what makes a headless sweep fast.
+  #     ONLY real speed lever — compressing it is what makes a headless sweep fast. A DRAG is outside it:
+  #     it is played in one span at every speed (@dragFloorMs).
   #   • COUNT = events-per-millisecond → intra-gesture path smoothness / sampling
   #     fidelity. Thinning count is PATH-RISKY (a drag that must pass over a drop
   #     target, a hover-highlight along a path, the auto-scroll edge band can be
@@ -156,7 +157,7 @@ class MacroToolkit
 
   # spanFactor per level — multiplies EVERY gesture's time-offset from the cycle
   # start (→ wall-clock speed; applied at the single push chokepoint queueInputEvent).
-  # "normal" = 1.0 reproduces the historical timing exactly, byte-for-byte. COUNT
+  # "normal" = 1.0 plays every gesture but a drag in the span its verb was asked for. COUNT
   # (intra-gesture path sampling) is deliberately NOT thinned: it stays full at
   # every level, so the deduped pixel SET a gesture emits is speed-INVARIANT and
   # only the timestamps (hence drain rate) change. That invariance is what lets ONE
@@ -172,12 +173,24 @@ class MacroToolkit
   # false double-click.
   @clickGuardWindowMs: 350
 
-  # NON-scaled FLOOR on a press-drag-release's drag span. Some handlers sample the hand
-  # once per FRAME (ViewportWdgt's scroll-on-drag; drag-enter/leave on drop targets),
-  # so a drag whose compressed span drains in <2 frames mis-scrolls / skips its target.
-  # Flooring the drag span keeps it spanning several real frames at every speed; the
-  # event path (and dedup) is unchanged so the gesture's RESULT is identical to a slow
-  # drag (and to the committed reference). Plain moves/clicks aren't floored.
+  # THE SPAN OF A DRAG, NON-scaled: a press-drag-release's drag, a leg of a carry and a finger's translated
+  # drag are each played in this much real time at EVERY speed, so the speed lever does not reach inside a
+  # drag and its events stand the same distance apart at all three. Two readers need it.
+  #   It is a FLOOR for the handlers that sample the hand once per FRAME (ViewportWdgt's scroll-on-drag;
+  # drag-enter/leave on drop targets): a drag whose compressed span drained in under two frames would
+  # mis-scroll or skip its target.
+  #   It is a CEILING under a RECOGNITION window, the drag-embed dwell (ActivePointerWdgt.
+  # _updateDragEmbedStateMachine: a frame held within grabDragThreshold of one point for dwellToArmMs of
+  # EVENT time over a container or a dock band ARMS, and its release nests or docks it). A drag's eased
+  # path creeps to its end, so the last pixels of a one-second drag are a rest longer than the dwell: a
+  # window's plain drag armed at `normal` and at no faster speed. From its lift to its release a drag now
+  # lasts this span and the release's gap (100 ms at most under a mouse, @holdWindowMarginMs under a
+  # finger), under the dwell whatever its path. A carry that MEANS to arm holds by a step of its own
+  # (dropAfterHoldingStill_InputEvents, dwellDragWindowByTitleToEmbed_InputEvents_Macro).
+  #   What a verb's `milliseconds` still says of a mouse's drag is how finely its path is sampled (one
+  # sample per millisecond asked: the event path and its dedup are that span's, so the gesture's RESULT is
+  # the committed reference's at every speed); a finger's path is sampled over this span. Plain moves and
+  # clicks are not held to it.
   @dragFloorMs: 300
 
   # NON-scaled FLOOR on a single click's HOLD (down→up). A click's down and up must land
@@ -665,16 +678,12 @@ class MacroToolkit
     @lastClickGestureUpTime = upAbs
     @lastClickGesturePosition = position
 
-  # Return the REQUESTED drag milliseconds, raised so that AFTER the chokepoint compresses
-  # it (× spanFactor) the drag still spans ≥ @dragFloorMs of real time — i.e. several
-  # frames — for the per-frame scroll-on-drag / drag-enter-leave samplers. Never alters the
-  # normal baseline (spanFactor 1): there the requested span is returned untouched. The
-  # inflated requested ms dedups to the same pixel path, so only the drag's DURATION grows,
-  # not its trajectory — the gesture's result stays identical across speeds.
-  dragSpanWithFloor: (requestedMs) ->
-    sf = @spanFactor()
-    return requestedMs if sf >= 1
-    Math.max requestedMs, Math.ceil(MacroToolkit.dragFloorMs / sf)
+  # THE MILLISECONDS A MOUSE'S DRAG IS QUEUED WITH: the span the chokepoint's compression (× spanFactor)
+  # leaves at @dragFloorMs of real time, at every speed (see there). Its callers keep the COUNT of the span
+  # they were asked for (events per ms by the inverse ratio), so the drag dedups to the same pixel path
+  # whatever the speed: only when its samples are due changes, never its trajectory.
+  queuedDragSpan: ->
+    Math.ceil MacroToolkit.dragFloorMs / @spanFactor()
 
   # The scaled down→up hold for a single click, floored to @clickHoldFloorMs of REAL time
   # so the down and up land in different world cycles (a per-cycle re-check then runs while
@@ -686,15 +695,6 @@ class MacroToolkit
     scaled = requestedMs * sf
     return scaled if sf >= 1
     Math.max scaled, MacroToolkit.clickHoldFloorMs
-
-  # The drag SPAN a TRANSLATED mouse gesture hands its finger. A finger's stroke is scheduled in
-  # absolute (already-scaled) time and pushed non-scaled, so the speed lever has to be applied
-  # here, once, exactly as the mouse's own path applies it — otherwise a drag the mouse plays in
-  # 30 ms at `fastest` would take a full second as a finger. The touch drag then floors what comes
-  # out at @dragFloorMs of REAL time, which is the same floor the mouse's dragSpanWithFloor
-  # arrives at from the other side, so both devices drag over the same number of frames.
-  _touchDragSpanFor: (requestedMs) ->
-    requestedMs * @spanFactor()
 
   # Install the linked macro code (pump header + linked verbs) with `@` = this
   # MacroToolkit instance, so the generator and the verbs it calls resolve their
@@ -948,18 +948,18 @@ class MacroToolkit
   syntheticEventsMouseMovePressDragRelease_InputEvents: (orig, dest, millisecondsForDrag = 1000, startTime = @stepTimeNow(), numberOfEventsPerMillisecond = 1) ->
     if @fingerMode()
       holdCrossedAbs = @syntheticEventsTouchHold_InputEvents orig, false, startTime
-      return @_dragTouchFromHeldPress orig, dest, (@_touchDragSpanFor millisecondsForDrag),
+      return @_dragTouchFromHeldPress orig, dest, MacroToolkit.dragFloorMs,
         (holdCrossedAbs + MacroToolkit.holdWindowMarginMs), numberOfEventsPerMillisecond
-    # Floor the drag SPAN (so it spans enough real frames — see @dragFloorMs) while keeping
-    # the event COUNT identical (drop events-per-ms by the same ratio): a floored drag must
-    # follow the SAME deduped pixel path and land on the SAME final pixel, or the dropped
-    # widget would shift ~1px (macroPromptShadowFollowsOnDrag). Only the duration grows.
-    flooredDrag = @dragSpanWithFloor millisecondsForDrag
-    dragEventsPerMs = numberOfEventsPerMillisecond * millisecondsForDrag / flooredDrag
+    # The drag is played in a drag's one span (@dragFloorMs of real time, at every speed) with the event
+    # COUNT of the span asked for (events per ms by the inverse ratio): it must follow the SAME deduped
+    # pixel path and land on the SAME final pixel at every speed, or the dropped widget would shift ~1px
+    # (macroPromptShadowFollowsOnDrag).
+    dragSpan = @queuedDragSpan()
+    dragEventsPerMs = numberOfEventsPerMillisecond * millisecondsForDrag / dragSpan
     @syntheticEventsMouseMove_InputEvents orig, "left button", 100, startTime, numberOfEventsPerMillisecond
     @syntheticEventsMouseDown_InputEvents "left button", startTime + 100
-    @syntheticEventsMouseMove_InputEvents dest, "left button", flooredDrag, startTime + 100 + 100, dragEventsPerMs, orig
-    @syntheticEventsMouseUp_InputEvents "left button", startTime + 100 + 100 + flooredDrag + 100
+    @syntheticEventsMouseMove_InputEvents dest, "left button", dragSpan, startTime + 100 + 100, dragEventsPerMs, orig
+    @syntheticEventsMouseUp_InputEvents "left button", startTime + 100 + 100 + dragSpan + 100
 
   # This should be used if you want to drag from point A to B to C ...
   # If rather you want to just drag from point A to point B,
@@ -970,11 +970,11 @@ class MacroToolkit
     # stream and nothing else — no release, because the stroke goes on (a released-and-re-pressed
     # pair would be a different gesture, and the arming the press earned would be gone with it).
     if @fingerMode()
-      return @_queueTouchMovePath orig, dest, (@_touchDragSpanFor milliseconds), (@scaledAbs startTime), numberOfEventsPerMillisecond
-    # floor the span, keep the count constant (see syntheticEventsMouseMovePressDragRelease)
-    flooredMs = @dragSpanWithFloor milliseconds
-    dragEventsPerMs = numberOfEventsPerMillisecond * milliseconds / flooredMs
-    @syntheticEventsMouseMove_InputEvents dest, "left button", flooredMs, startTime, dragEventsPerMs, orig
+      return @_queueTouchMovePath orig, dest, MacroToolkit.dragFloorMs, (@scaledAbs startTime), numberOfEventsPerMillisecond
+    # a drag's one span, the count of the span asked for (see syntheticEventsMouseMovePressDragRelease)
+    dragSpan = @queuedDragSpan()
+    dragEventsPerMs = numberOfEventsPerMillisecond * milliseconds / dragSpan
+    @syntheticEventsMouseMove_InputEvents dest, "left button", dragSpan, startTime, dragEventsPerMs, orig
 
   # mouse moves need an origin and a destination, so we
   # need to place the mouse in _some_ place to begin with
@@ -1056,9 +1056,9 @@ class MacroToolkit
       # is a press's, carried by "left button" moves (pressToCarry_InputEvents).
       if whichButton is "no button"
         return unless world.hand.isThisPointerFloatDraggingSomething()
-        return @_queueTouchMovePath orig, dest, (@_touchDragSpanFor milliseconds), (@scaledAbs startTime),
+        return @_queueTouchMovePath orig, dest, MacroToolkit.dragFloorMs, (@scaledAbs startTime),
           numberOfEventsPerMillisecond, @_queueTouchCarryMove
-      return @_queueTouchMovePath orig, dest, (@_touchDragSpanFor milliseconds), (@scaledAbs startTime), numberOfEventsPerMillisecond
+      return @_queueTouchMovePath orig, dest, MacroToolkit.dragFloorMs, (@scaledAbs startTime), numberOfEventsPerMillisecond
 
     @_sampleMovePath orig, dest, milliseconds, startTime, numberOfEventsPerMillisecond, (scheduledTimeOfEvent, nextX, nextY) =>
       @queueInputEvent PointermoveInputEvent.synthetic button, buttons, false, false, false, false, scheduledTimeOfEvent, nextX, nextY
@@ -1489,10 +1489,10 @@ class MacroToolkit
       @_queueTouchUp place, upAbs
       upAbs
 
-  # A DRAG: the down, the sampled path to the destination, the up there. The span is floored to
-  # @dragFloorMs — DIRECTLY, not through dragSpanWithFloor, which inflates a span so it survives
-  # the speed lever and would inflate a non-scaled one into seconds — so the per-frame samplers a
-  # drag drives (a viewport's scroll step above all) see several frames whatever the speed.
+  # A DRAG: the down, the sampled path to the destination, the up there. The span is a finger's own,
+  # NON-scaled (its stroke is scheduled in absolute time and never passes the speed lever), floored to
+  # @dragFloorMs so the per-frame samplers a drag drives (a viewport's scroll step above all) see several
+  # frames; a TRANSLATED mouse drag hands that span itself, a drag's at every speed.
   # Returns the absolute time of the release.
   syntheticEventsTouchDrag_InputEvents: (orig, dest, millisecondsForDrag = 600, startTime = @stepTimeNow(), numberOfEventsPerMillisecond = 1) ->
     downAbs = @scaledAbs startTime
@@ -1521,9 +1521,8 @@ class MacroToolkit
   # JUST THE CARRYING, no release: the sampled touch-move stream from `orig` to `dest` of a finger
   # that is already down. Split out of _dragTouchFromHeldPress because a gesture built in several
   # LEGS (a mouse macro's move-while-dragging, translated) carries the finger without letting go,
-  # and the finger must not be released between legs. Floors the span at @dragFloorMs DIRECTLY (not
-  # through dragSpanWithFloor, which inflates a span so it survives the speed lever and would
-  # inflate a non-scaled one into seconds), so the per-frame samplers a drag drives — a viewport's
+  # and the finger must not be released between legs. Floors the span at @dragFloorMs (a non-scaled
+  # span: nothing here passes the speed lever), so the per-frame samplers a drag drives — a viewport's
   # scroll step above all — see several frames whatever the speed.
   # Returns the absolute time of the last move.
   # `queueOneMove` says WHICH move each sample is — a pressed one (the default: a stroke in flight)
@@ -2233,7 +2232,7 @@ class MacroToolkit
         @_expectNextPressOn held.pane, "a translated wheel's later swipe"  if held.pane? and held.swipesLeft < MacroToolkit.maxScrollSwipes
         @_queueTouchDown from, timeAbs
         MacroToolkit.holdWindowMarginMs + @_dragTouchFromHeldPress from, (from.add leg),
-          (@_touchDragSpanFor 600), (timeAbs + MacroToolkit.holdWindowMarginMs), 1
+          MacroToolkit.dragFloorMs, (timeAbs + MacroToolkit.holdWindowMarginMs), 1
     finally
       @queueingHeldSwipe = false
     held.remaining = held.remaining.subtract leg
@@ -2659,7 +2658,7 @@ class MacroToolkit
     # any settling/orchestration) — this helper only CHOOSES between the two by pointer kind, and is
     # the same call each chrome verb below made inline before the choice was factored here.
     if @fingerMode()
-      return @syntheticEventsTouchDrag_InputEvents pressPoint, dropPoint, (@_touchDragSpanFor milliseconds), startTime, numberOfEventsPerMillisecond
+      return @syntheticEventsTouchDrag_InputEvents pressPoint, dropPoint, MacroToolkit.dragFloorMs, startTime, numberOfEventsPerMillisecond
     @syntheticEventsMouseMovePressDragRelease_InputEvents pressPoint, dropPoint, milliseconds, startTime, numberOfEventsPerMillisecond
 
   # AN ITEM'S GRIP DRAGGED TO A POINT (ItemGripWdgt: a press on it lifts the item of a document it stands beside, and
@@ -2783,9 +2782,9 @@ class MacroToolkit
   # far: the stroke is a click.
   _whereTheDragLifts: (pressPoint, dropPoint, milliseconds, travel) ->
     pressAt = pressPoint.round()
-    flooredDrag = @dragSpanWithFloor milliseconds
+    dragSpan = @queuedDragSpan()
     liftAt = undefined
-    @_sampleMovePath pressPoint, dropPoint, flooredDrag, 0, milliseconds / flooredDrag, (time, x, y) ->
+    @_sampleMovePath pressPoint, dropPoint, dragSpan, 0, milliseconds / dragSpan, (time, x, y) ->
       at = new Point x, y
       liftAt ?= at  if (pressAt.distanceTo at) >= travel
     liftAt
@@ -3028,7 +3027,8 @@ class MacroToolkit
   # test means. A title strip is chrome that owns the drags starting on it
   # (FrameBarWdgt.ownsDragsStartingOnMe), so a finger takes it with a plain drag and no hold
   # (_dragChromeFromTo_InputEvents). Verifies that the press lands on the strip piece it aimed at.
-  # A plain drag never ARMS an embed, so it nests the frame in nothing new; that is
+  # A plain drag never ARMS an embed, at any speed (a drag's span and its release's gap are under the dwell:
+  # @dragFloorMs), so it nests the frame in nothing new and docks it nowhere; arming is
   # dwellDragWindowByTitleToEmbed_InputEvents_Macro's gesture.
   #   In script mode a frame standing on the desktop moves by moveTo, with what the drag does around it
   # (_dragWindowByScript); a frame in a container keeps the gesture, since a drag out of a container EJECTS the
