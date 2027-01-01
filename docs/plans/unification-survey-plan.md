@@ -3,9 +3,9 @@
 > **PLAN ONLY. Written to be read and executed COLD by an LLM/engineer with ZERO prior context.**
 > This is a SURVEY of thirteen candidate arcs and a list of small tidy-ups, authored 2026-12-22
 > on the owner's request and ordered by win against effort. Each item is a proposal with its
-> evidence. Four items are done, and one step of another and part of its next; a fifth is done
-> within today's click and drag; one the owner declined; one is ruled, its first slice done;
-> what §1 left is done; §7 and §13 are done; the rest are unruled (STATUS, below).
+> evidence. Nine of the thirteen are done or closed (§2 to §7, §9, §12 and §13), one the owner
+> declined (§8), and the small tidy-ups are closed; the last part of §1, §10 and §11 each wait
+> on a ruling (STATUS, below).
 >
 > **Relation to the earlier surveys.** The four cleanup surveys
 > (`docs/archive/top-10-cleanups-plan.md` and its rounds 2 to 4, 2026-11-11 to 2026-11-15) asked
@@ -16,7 +16,7 @@
 > four. Nine items take up, or bear on, something already filed in `docs/BACKLOG.md` or in an
 > open plan, and each says which (§1, §5, §6, §7, §8, §9, §10, §11, §12).
 >
-> **STATUS (2026-12-31).** Authored and filed 2026-12-22. §1's step 1 is done, and of its
+> **STATUS (2027-01-01).** Authored and filed 2026-12-22. §1's step 1 is done, and of its
 > step 2 a move, a resize and a turn within one surface, and a delete; §2, §3, §4 and §9 are
 > done, and §5's first run (5a), by
 > `docs/archive/toolbar-rosters-as-data/toolbar-rosters-as-data-plan.md`; of its second run
@@ -37,7 +37,14 @@
 > because of its parent class; the switch button gains it; a program asks a widget for its
 > wiring), and it is done (2026-12-31), by
 > `docs/archive/wires-for-any-value-widget/wires-for-any-value-widget-plan.md`;
-> no other item is ruled or started. The owner asked for a survey of opportunities "organised by win / effort"; which items are taken, and in
+> §12 the owner ruled on 2026-12-31 (a node's formula is the expression alone; the shared
+> formula code is core), and it is done (2027-01-01), by
+> `docs/archive/node-as-cell/node-as-cell-plan.md`;
+> the rest of §6 (the other menus) the owner closed on 2027-01-01, a census having found almost
+> no menu command stated twice (its section has the numbers);
+> §14's small tidy-ups are closed (2027-01-01): eight done, two found to need nothing, four not
+> taken (its table says why);
+> what is left waits on the owner: the last part of §1's step 2, §10 and §11. The owner asked for a survey of opportunities "organised by win / effort"; which items are taken, and in
 > what order, is the owner's to say. §19 has the order this survey suggests.
 >
 > **Mandate.** This is a survey, so it changes no code. Each item aims at REMOVING a second
@@ -598,6 +605,18 @@ row for one subject. The slice is the text's commands and the toolbars' property
 property-tool classes become rows read by one cell class, and a text's menu builds its command
 rows from the same rows. The keyboard's chord table is already data and is left as it is; the
 other menus are not touched (the plan's §11 has what a second slice would start from).
+**STATUS: the rest is CLOSED (2027-01-01, owner), not taken up: a census found almost no menu
+command stated twice.** MEASURED on `43cb3154`, by the menu sweep under an instrument that says
+every row a menu is given (22,868 rows of 1,285 menus): 253 distinct actions, 165 of them
+offered only by the demo and test menus. Of the other 88, 7 are written in two menus (the
+desktop's and a widget's: Inspect, Color…, Test menu, Move all inside, New folder, Code browser,
+Dev tools), and about 7 have a surface that is no menu (undo and redo, delete, close, edit mode,
+pin, an alignment in a stack, run contents and run selection: a key, a window bar's button or a
+table row beside the menu row); each double is one line naming the same public method. User
+mode builds no widget's menu, so nearly all 88 are the developer's rows. A row with one surface
+gains nothing from a table (the first slice's plan, §11). What the full arc would add is an
+ability, not a unification: a program running any command by its words, and any command
+placeable on a toolbar (an icon each). It is an arc to take as a feature, on the owner's word.
 
 **In plain words.** "Bold" is written three times: as a row of the text's menu, as a toolbar
 button class, and (for the commands that have one) as a keyboard chord. Each is a separate
@@ -1051,6 +1070,27 @@ now a visual affordance over a capability every citizen has".
 
 Each is a unit of a day or less, with no owner ruling unless it says so.
 
+**STATUS: CLOSED (2027-01-01).** Each item was measured again against that day's code before any
+was taken, and the owner agreed the pick and the two names. The items below read as they were
+filed, old names included; what became of each:
+
+| # | Outcome |
+|---|---|
+| 1 | Nothing to do. §5 and §6 took most of it; two one-line methods remain, in three classes of three families. |
+| 2 | DONE. A rebuilt field is stated once, in `@copyTransients`, which a save reads too (`Serializer.transientsForClass`); a rebuild both walkers share is one hook, `_afterCopyOrRestore`. |
+| 3 | Not taken. Real but small (three subclasses, 36 code lines), and the rigs name the three classes. |
+| 4 | DONE, and it was a fault, measured by probe: a shortcut brought a turned window back upright and left its island empty. One verb, `Widget.spawnAt`, moves the whole figure. |
+| 5 | Not taken. The verbatim twins are 21 code lines, not the 60 to 90 estimated: wait for a third list. |
+| 6 | Not taken. Not small: 70 tests show a prompt. |
+| 7 | DONE. The method is `childrenInLayout`. |
+| 8 | DONE. A launcher holds its app's class name and nothing of the app. The `app:` key is kept for a field a program sets (the ledger below). |
+| 9 | DONE. The class is `DrawingWdgt`, beside `DocumentWdgt`, `SlideWdgt` and `DashboardWdgt`. |
+| 10 | DONE. The four leftovers are gone, and `ToggleButtonWdgt` with them: a `SwitchButtonWdgt` of two buttons is the same widget. |
+| 11 | Not taken. `revealColumn` snaps to rest places, a different job; the other two share six lines. |
+| 12 | DONE. A widget declares `pointerCursor`; the hand derives the page's cursor once a cycle and makes the one write of it (`ActivePointerWdgt.reconcilePageCursor`). |
+| 13 | Nothing to do. `Widget.fullImage` is already the one verb. |
+| 14 | DONE. The pair stands on `ClippingWdgt`, and a test holds both kinds of plane to it. |
+
 1. **One "tool in a cell" base.** MEASURED: `CreatorWdgt` (with `CreatorButtonWdgt`),
    `HolderChoiceButtonWdgt` and `EditorContentPropertyChangerButtonWdgt` share no base and each
    declares `lightsAToolCell`, `notePointerStateChanged`, `actionableAsThumbnail`,
@@ -1247,7 +1287,8 @@ survey's §9), `docs/plans/pixel-icons-plan.md`, `docs/plans/wire-vocabulary-ext
 5. **§8** rides well behind §5, since a slide's bands then include the product tools (declined
    by the owner 2026-12-28).
 6. **§6, §7, §9 to §13** each wait on the ruling named in its header; §10 and §12 are best
-   decided together with the notebook.
+   decided together with the notebook (§6, §7, §9, §12 and §13 are done or closed; §10 and
+   §11 wait).
 
 ---
 
@@ -1256,6 +1297,10 @@ survey's §9), `docs/plans/pixel-icons-plan.md`, `docs/plans/wire-vocabulary-ext
 - [x] ⛔ §4, the other half (Small; owner: a change of look): the tooltip's plate as the one look of every label by the pointer, under the drag's label and the pin-out labels; it moves their pictures — CLOSED 2026-12-26: the owner ruled yes from before and after pictures. The drag's armed label, its view-only badge and a pin-out's name are each a `ToolTipWdgt` its own reconciler opens (`openOnTheWorld`) and places; their three inks left the theme, and the badge stands `dragBadgeInset` in from its target's corner.
 - [x] ⛔ §8 (Medium; owner: which bands a kind wears): a Maker kind as data, its bands following its surface — CLOSED 2026-12-28, DECLINED: the owner ruled from pictures that only the Drawings Maker wears the paint toolbox and the colour band and that a Maker kind stays a small class; no change to the product (§8 has what was measured).
 - [x] **Toolbars for the Slides and Dashboards apps** (filed under the marks plan, its §11) — CLOSED 2026-12-28, DECLINED by the same ruling: a person paints on a slide or a dashboard from a toolbox they open, floating or docked on the window by hand.
+- [x] §6, the other menus (Large; an arc of its own) — CLOSED 2027-01-01 by census, the owner agreeing: almost no menu command is stated twice (§6's status has the numbers), so the rest unifies nothing; as a feature (a program runs a command by its words) it waits on the owner's word.
+- [x] **Menus as data** (filed under the two-mode tests plan, its §9) — CLOSED 2027-01-01 by the same census: a command with one surface gains nothing from a list of commands, and the text's commands and the property tools, which had several, are rows of the command tables.
+- [x] §14, the fourteen small tidy-ups — CLOSED 2027-01-01: items 2, 4, 7, 8, 9, 10, 12 and 14 done, 1 and 13 found to need nothing, 3, 5, 6 and 11 not taken (§14's table says why).
+- Noted, not queued (below the 2026-11-11 bar: no person reaches it through the product): since §14's item 8 no stock widget holds an app object, so a save writes an `app:` key only for a field a program set; the key, `WellKnownObjects.resolveApp` and the file openers' app-key refusals stay for that case, held by the parts-snapshot rig and the serialization rig's load guards.
 
 ---
 
