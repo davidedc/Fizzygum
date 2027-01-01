@@ -16,6 +16,16 @@
 # and opening both copies spawns two entirely separate, independently-alive
 # instances that can be shown at the same time. (Launchers are arrow-less and
 # need no declaration: they hold no referencedWidget at all.)
+#
+# WHAT MY ICON SHOWS AND DOES IS MY REFERENT'S TO SAY, so there is one class of shortcut whatever it
+# stands for, and I ask:
+#   the PICTURE   artOfMyShortcut (Widget: its representative icon on the document page; a folder's and a
+#                 script's window: their own icon, bare)
+#   the PRESS     shortcutPressed (Widget: it comes up beside me; a script's window: its script runs)
+#   the DROP      _fileDropOnMyShortcutNoSettle (a folder's window alone answers: the widget is filed in it;
+#                 a shortcut to anything else takes no drop)
+#   the ROWS      addRowsToMyShortcutsMenu (a script's window alone answers: "Edit script")
+# A window asks its content for the three a content can have a say in (FrameWdgt).
 
 class ShortcutWdgt extends DesktopLinkWdgt
 
@@ -34,7 +44,13 @@ class ShortcutWdgt extends DesktopLinkWdgt
   # reference edge either way (graphEdgesOut below does not read it).
   representsContents: false
 
-  _reactToChildDropped: (droppedWidget) ->
+  # I HOLD A FIXED EDIT MODE WHILE I TAKE DROPS, as the folder I lead to does (FolderWindowWdgt
+  # .alwaysInEditMode): a drop on me is my use -- it is filed in my folder, and the content I stand in is left
+  # as it was -- so I answer edit mode in view-mode content (Widget.sitsInViewModeContent), and a program's
+  # disable of me is refused. My caption is no part of that: it follows the content around me. Written with
+  # _acceptsDrops, once, at construction, on a shortcut whose referent takes a drop through its icon; own fields,
+  # so a copy and a save carry them.
+  alwaysInEditMode: false
 
   constructor: (@referencedWidget, @title, opts = {}) ->
     @representsContents = opts.representsContents ? false
@@ -49,6 +65,9 @@ class ShortcutWdgt extends DesktopLinkWdgt
     icon = if @representsContents then innerIcon else new GenericShortcutIconWdgt innerIcon
 
     super @title, icon
+    if @referencedWidget._fileDropOnMyShortcutNoSettle?
+      @_acceptsDrops = true
+      @alwaysInEditMode = true
     world.widgetsReferencingOtherWidgets.add @
     # NB at this instant I am still an orphan (my attach follows in the same
     # gesture) -- which is exactly why the mark below is mark-only and the sort
@@ -56,10 +75,30 @@ class ShortcutWdgt extends DesktopLinkWdgt
     world.noteStorageMembershipMayHaveChanged()
 
   # the default INNER art (what shows bare on a content-presenting icon, and inside the arrow
-  # composite on a reference): the generic object composite around the referent's own
-  # representative art. Folder/Script subclasses override with their own art.
+  # composite on a reference): my referent's answer
   _defaultInnerIcon: ->
-    new GenericObjectIconWdgt @referencedWidget.representativeIcon()
+    @referencedWidget.artOfMyShortcut()
+
+  # what a press on my tile does: my referent says (WidgetHolderWithCaptionWdgt.activated decides tile
+  # or plate, and hands a tile press here)
+  _activateMyTile: (arg1, arg2, arg3, arg4, arg5, arg6, arg7, doubleClickInvocation, arg9) ->
+    if doubleClickInvocation
+      return
+
+    if @referencedWidget.destroyed
+      @inform "The referenced item\nis dead!"
+      return
+
+    @referencedWidget.shortcutPressed @
+
+  # a drop on me is my referent's to take (wantsDropOfChild let it through only where it takes one);
+  # inside the drop's single settle, so through a non-settling core
+  _reactToChildDropped: (droppedWidget) ->
+    @referencedWidget._fileDropOnMyShortcutNoSettle? droppedWidget
+
+  addWidgetSpecificMenuEntries: (widgetOpeningThePopUp, menu) ->
+    super
+    @referencedWidget.addRowsToMyShortcutsMenu? @, menu
 
   # THE RESTORE HALF of the content-copy closure (plan §4.4): a content-presenting icon's
   # referent rides its *.fzw.json envelope as an embedded, detached second root (the Serializer
@@ -81,15 +120,15 @@ class ShortcutWdgt extends DesktopLinkWdgt
 
   # Capability query (replaces an `instanceof` test plus a referent comparison in
   # Widget.createReference): "am I a shortcut pointing at `widget`?" -- folds the referent check in.
-  # Defined here (inherited by all shortcut subclasses), dispatched via ?() (nothing on Widget).
+  # Dispatched via ?() (nothing on Widget).
   # (type-test-elimination campaign)
   isShortcutTo: (widget) ->
     @referencedWidget == widget
 
   # My REFERENCE edge (Widget.graphEdgesOut -- the three-edge model,
   # docs/archive/graph-edges-and-lifecycle-plan.md §4.2): the referent I point at and can re-summon.
-  # Inherited by all shortcut subclasses. The guard covers a deserialization shell mid-restore,
-  # where the referent property may not be re-bound yet.
+  # The guard covers a deserialization shell mid-restore, where the referent property may not be
+  # re-bound yet.
   graphEdgesOut: ->
     if @referencedWidget? then super().concat [{kind: 'reference', to: @referencedWidget}] else super()
 
@@ -120,11 +159,11 @@ class ShortcutWdgt extends DesktopLinkWdgt
   _severReferenceEdgeToNoSettle: (referent) ->
     @_fullDestroyNoSettle()
 
-  # The shared "bring the referenced widget up onto the desktop" ritual, used verbatim by
-  # the Document/Folder click handlers and the Script "edit script" action: guard against a
+  # Bring my referent up onto the desktop: a press on my tile where the referent has no other use for one
+  # (Widget.shortcutPressed), and the "Edit script" row of a script's shortcut. Guard against a
   # dead / already-containing referent, un-hide it, find its grabbable root (or the referent
   # itself when it sits directly in the bin), and spawn that next to this shortcut.
-  _bringUpReferencedWidget: ->
+  bringUpReferencedWidget: ->
     if @referencedWidget.destroyed
       @inform "The referenced item\nis dead!"
       return
@@ -148,7 +187,7 @@ class ShortcutWdgt extends DesktopLinkWdgt
     # building content; _reactToBeingAdded is not, since it fires INSIDE the add's own settle.
     @referencedWidget.whenReadyToBeBroughtUp => @_bringUpReferencedWidgetNow()
 
-  # THE SECOND HALF of _bringUpReferencedWidget, split out so the content-readiness seam above has
+  # THE SECOND HALF of bringUpReferencedWidget, split out so the content-readiness seam above has
   # something to call back into. It is no _NoSettle core of anything: it settles exactly as the
   # undivided method did, through spawnAt and the re-title.
   _bringUpReferencedWidgetNow: ->
@@ -172,7 +211,7 @@ class ShortcutWdgt extends DesktopLinkWdgt
       # the place it is spawned at (docs/architecture/layout.md, the RECORD LAW). What comes is the whole figure
       # of what was found (Widget.spawnAt): a panel that stands turned comes with its turn.
       whatToBringUp.spawnAt @center(), world
-      # settling-call-sanctioned: reached from my bring-up (_bringUpReferencedWidget: a press on my tile, or a
+      # settling-call-sanctioned: reached from my bring-up (bringUpReferencedWidget: a press on my tile, or a
       # script shortcut's "Edit script" row) at once, or when my referent's part arrives (a promise callback),
       # never inside a settle or pass: the referent's own re-title settles here, as spawnAt does
       whatToBringUp.setTitle? @label.text

@@ -42,7 +42,7 @@
 > `docs/archive/node-as-cell/node-as-cell-plan.md`;
 > the rest of §6 (the other menus) the owner closed on 2027-01-01, a census having found almost
 > no menu command stated twice (its section has the numbers);
-> §14's small tidy-ups are closed (2027-01-01): eight done, two found to need nothing, four not
+> §14's small tidy-ups are closed (2027-01-01): nine done, two found to need nothing, three not
 > taken (its table says why);
 > what is left waits on the owner: the last part of §1's step 2, §10 and §11. The owner asked for a survey of opportunities "organised by win / effort"; which items are taken, and in
 > what order, is the owner's to say. §19 has the order this survey suggests.
@@ -1078,7 +1078,7 @@ filed, old names included; what became of each:
 |---|---|
 | 1 | Nothing to do. §5 and §6 took most of it; two one-line methods remain, in three classes of three families. |
 | 2 | DONE. A rebuilt field is stated once, in `@copyTransients`, which a save reads too (`Serializer.transientsForClass`); a rebuild both walkers share is one hook, `_afterCopyOrRestore`. |
-| 3 | Not taken. Real but small (three subclasses, 36 code lines), and the rigs name the three classes. |
+| 3 | DONE, on the owner's word after the closing. One class, `ShortcutWdgt`, asks its referent what its icon shows and does; `docs/archive/one-shortcut-class-plan.md`. Any container taking a drop through its icon stays a follow-up for the owner (that plan's §12). |
 | 4 | DONE, and it was a fault, measured by probe: a shortcut brought a turned window back upright and left its island empty. One verb, `Widget.spawnAt`, moves the whole figure. |
 | 5 | Not taken. The verbatim twins are 21 code lines, not the 60 to 90 estimated: wait for a third list. |
 | 6 | Not taken. Not small: 70 tests show a prompt. |
@@ -1299,7 +1299,7 @@ survey's §9), `docs/plans/pixel-icons-plan.md`, `docs/plans/wire-vocabulary-ext
 - [x] **Toolbars for the Slides and Dashboards apps** (filed under the marks plan, its §11) — CLOSED 2026-12-28, DECLINED by the same ruling: a person paints on a slide or a dashboard from a toolbox they open, floating or docked on the window by hand.
 - [x] §6, the other menus (Large; an arc of its own) — CLOSED 2027-01-01 by census, the owner agreeing: almost no menu command is stated twice (§6's status has the numbers), so the rest unifies nothing; as a feature (a program runs a command by its words) it waits on the owner's word.
 - [x] **Menus as data** (filed under the two-mode tests plan, its §9) — CLOSED 2027-01-01 by the same census: a command with one surface gains nothing from a list of commands, and the text's commands and the property tools, which had several, are rows of the command tables.
-- [x] §14, the fourteen small tidy-ups — CLOSED 2027-01-01: items 2, 4, 7, 8, 9, 10, 12 and 14 done, 1 and 13 found to need nothing, 3, 5, 6 and 11 not taken (§14's table says why).
+- [x] §14, the fourteen small tidy-ups — CLOSED 2027-01-01: items 2, 3, 4, 7, 8, 9, 10, 12 and 14 done, 1 and 13 found to need nothing, 5, 6 and 11 not taken (§14's table says why).
 - Noted, not queued (below the 2026-11-11 bar: no person reaches it through the product): since §14's item 8 no stock widget holds an app object, so a save writes an `app:` key only for a field a program set; the key, `WellKnownObjects.resolveApp` and the file openers' app-key refusals stay for that case, held by the parts-snapshot rig and the serialization rig's load guards.
 
 ---

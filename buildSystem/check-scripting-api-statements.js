@@ -80,7 +80,9 @@ const GESTURE_HOOKS = ['pressBegan', 'pressMoved', 'pressEnded', 'pressCancelled
 // that owned a press and stated nothing, is one of the rows.
 // Lowered 40 -> 39 on 2027-01-01 (the unification survey's §14, item 10): ToggleButtonWdgt went, a class no source
 // built whose press only checked two fields nothing set; a two-button SwitchButtonWdgt is the same widget.
-const UNSTATED_CLASSES_BUDGET = 39;
+// Lowered 39 -> 38 on 2027-01-01 (one shortcut class): FolderShortcutWdgt went, whose drop is its folder's window's
+// answer now; ShortcutWdgt, already counted, holds the one drop hook of the family.
+const UNSTATED_CLASSES_BUDGET = 38;
 
 const MARK = '# scripting API';
 const CALLS = /^#\s*scripting API calls:(.*)$/;

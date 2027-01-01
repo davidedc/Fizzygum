@@ -287,9 +287,9 @@ windows.
 - A window that offers its own edit toggle (`FrameWdgt.offersEditToggle`, the one definition its strip's pencil
   reads) answers alone for its content, by its mode. So an edit-mode Maker nested in a view-mode document stays
   editable.
-- A mode held FIXED is always edit mode (`alwaysInEditMode`, declared by `FolderWindowWdgt`, `BinWdgt`,
-  `FolderShortcutWdgt` and `BinOpenerWdgt`: taking widgets and giving them up is their job). Such a widget answers
-  false itself, and a window holding one, itself or in its content, answers edit mode for its content as a window
+- A mode held FIXED is always edit mode (`alwaysInEditMode`, declared by `FolderWindowWdgt`, `BinWdgt` and
+  `BinOpenerWdgt`, and written at construction by a folder's shortcut, a `ShortcutWdgt` whose referent files what is
+  dropped on it: taking widgets and giving them up is their job). Such a widget answers false itself, and a window holding one, itself or in its content, answers edit mode for its content as a window
   with its own toggle does; its chrome (a title, a link's caption) follows the content around it. So a folder window
   nested in a view-mode document, its panel, and a folder or bin link standing in one answer edit mode and keep
   taking drops. A folder

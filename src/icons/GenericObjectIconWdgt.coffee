@@ -1,7 +1,7 @@
 # The icon of a DOCUMENT, or of any filed widget: the family's page (ObjectIconWdgt) with the
 # thing's own picture inside it -- for a document, the glyph of the kind that made it (its
 # representativeIcon, which is the glyph its Maker wears on the desktop). A filed or aliased widget
-# wears it (ShortcutWdgt._defaultInnerIcon), and so does an Examples door, whose catalog entry
+# wears it (Widget.artOfMyShortcut), and so does an Examples door, whose catalog entry
 # names the Maker its document is made with (AppCatalog's `madeWith`).
 class GenericObjectIconWdgt extends GenericCompositeIconWdgt
 

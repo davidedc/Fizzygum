@@ -78,8 +78,8 @@ class DesktopLinkWdgt extends WidgetHolderWithCaptionWdgt
   # another folder's, and a drop onto the icon brings no place inside the folder. (Dropped into
   # the folder's open WINDOW I am the panel's child already, where I was dropped, and stay there:
   # FolderPanelWdgt.)
-  # FolderShortcutWdgt keys its drop off this instead of `instanceof DesktopLinkWdgt`
-  # (type-test-elimination campaign), and calls it inside the drop's single settle, so add and
+  # A folder's window keys a drop on its shortcut off this (FolderWindowWdgt._fileDropOnMyShortcutNoSettle)
+  # instead of `instanceof DesktopLinkWdgt` (type-test-elimination campaign), and calls it inside the drop's single settle, so add and
   # move through the non-settling cores.
   _reactToBeingDroppedIntoFolder: (folderContents) ->
     folderContents._addNoSettle @

@@ -153,7 +153,11 @@ const METHOD_CEILINGS = {
   // Raised 422 -> 423 on 2026-12-31 under the owner's standing ruling of 2026-11-16 (the node-as-cell plan's U2):
   // _declareDataflowEdges, the one question the add of a joining subtree asks of every widget in it -- the dataflow
   // edges it brings: its wires' here, and its formula's too where a class says so (a calculating node).
-  Widget: { file: 'basic-widgets/Widget.coffee', ceiling: 423 },
+  // Raised 423 -> 425 on 2027-01-01 under the owner's standing ruling of 2026-11-16 (one shortcut class): two
+  // questions every widget answers and a folder's or a script's window answers otherwise, which took the place of a
+  // shortcut class per kind of thing: artOfMyShortcut, what picture stands for it on a shortcut, and shortcutPressed,
+  // what a press on that shortcut does.
+  Widget: { file: 'basic-widgets/Widget.coffee', ceiling: 425 },
   // raised 126 -> 128 on 2026-11-16, owner-approved (the right shape over the count): content in view mode refuses
   // restyling through one public funnel, editableEditorFocus, and the edit-mode flip is announced by its own
   // intent-named notification, noteEditModeChanged. Raised 128 -> 129 on 2026-11-18 for the toolbar residue's U3, on
@@ -403,7 +407,11 @@ const METHOD_CEILINGS = {
   // answers to that object (its body box and margin, its offer box, whether it offers, holds and engages, its content
   // height with a slot added), what it is told (noteBandDocked, noteBandLeft), and a band's own half. Its lists of
   // bands went with the methods that kept them: a band is a child carrying an edge spec.
-  FrameWdgt: { file: 'FrameWdgt.coffee', ceiling: 178 },
+  // Raised 178 -> 179 on 2027-01-01 under the owner's standing ruling of 2026-11-16 (one shortcut class): a window asks
+  // its content the picture on a shortcut to it, what a press on that does and the rows its menu gains
+  // (artOfMyShortcut, shortcutPressed, addRowsToMyShortcutsMenu); its createReference and _buildShortcutWidget, which
+  // picked a shortcut class by the content, went.
+  FrameWdgt: { file: 'FrameWdgt.coffee', ceiling: 179 },
 };
 
 const COMPLEXITY_CEILING = 15;

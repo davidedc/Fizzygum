@@ -114,6 +114,10 @@ widget-reference here: `isShortcutTo`, the "create shortcut" row).
 | `IconicDesktopSystemPanelWdgt` | `IconGridPanelWdgt` |
 | `IconicDesktopSystemWindowedApp` (app-kit) | `WindowedApp` |
 
+The three classes per kind (`DocumentShortcutWdgt`, `FolderShortcutWdgt`, `ScriptShortcutWdgt`) are gone since
+2027-01-01: every shortcut is a `ShortcutWdgt`, and its referent says what it shows and does
+(`docs/archive/one-shortcut-class-plan.md`).
+
 `WidgetHolderWithCaptionWdgt` and `BinOpenerWdgt` keep their names (descriptive, unprefixed).
 Swept: src (files `git mv`ed; filename = class name), buildSystem gate configs and part/profile
 doc-strings, live docs, both repos' CLAUDE.mds, tests-repo macro sources and scripts (the P9
@@ -210,7 +214,7 @@ are WRONG under this model** — the bin, the folder, and the four wrapped Examp
 already bare. The badge today tracks which section of AppCatalog built the icon — provenance,
 not meaning. A fresh world under this model shows ZERO arrows; the badge appears only when a
 user creates a shortcut. (One extra glyph liar to sweep: DemoMenus' "Welcome" icon is a
-`DocumentShortcutWdgt` — a real reference — built with a bare icon.)
+document shortcut, a `ShortcutWdgt` today — a real reference — built with a bare icon.)
 
 **The declaration is PER-INSTANCE, set at creation — not a class split.** Both kinds of
 in-folder icon are the same class today, built through two different paths: dropping a real
@@ -310,7 +314,9 @@ de-arrowed icons churn every screenshot showing them).
   `?()`-dispatched, nothing on Widget) suppresses the "duplicate" row in
   `Widget.buildBaseWidgetClassContextMenu`. (Public as `refusesDuplication` since the inspector-browser
   plan's U3.2, 2026-11-27: an inspector's Children list asks it too before offering its Duplicate.)
-- **The shortcut-class SEAM (same-day follow-up, found in the execution's caller census)**:
+- **The shortcut-class SEAM (same-day follow-up, found in the execution's caller census; the seam went on
+  2027-01-01 with the classes it chose between, `docs/archive/one-shortcut-class-plan.md`: `_buildShortcutWidget`
+  builds a `ShortcutWdgt` for every widget, and what differed is asked of the referent)**:
   `Widget._buildShortcutWidget(referenceName, opts)` — THE ONE place deciding which shortcut
   class represents a widget, consulted by `_createReferenceNoSettle` — so the answer holds on
   EVERY creation path. Overridden by `FrameWdgt` (consults the content's

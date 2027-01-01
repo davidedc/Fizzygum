@@ -896,39 +896,6 @@ class FrameWdgt extends ClippingWdgt
     theme.frameBorderWidth + theme.frameBodyMargin
 
 
-  #: shortcuts
-
-  # in general, windows just create a reference of themselves and
-  # that is it. However, windows containing a ScriptWdgt create
-  # a special type of reference that has a slightly different icon
-  # and when pressed actually runs the script rather than
-  # bringing up the script
-  # (the trailing opts rides through — the arrow-contract declaration, plan §4.4)
-  createReference: (placeToDropItIn = world, referenceName, opts = {}) ->
-    # ScriptWdgt content yields a special script shortcut (runs the script on a press);
-    # any other content falls to the default reference via super. The content type decides via
-    # specialFrameReferenceShortcut instead of `@contents instanceof ScriptWdgt`.
-    # (type-test-elimination campaign)
-    widgetToAdd = @contents?.specialFrameReferenceShortcut?(@, referenceName, opts)
-    if widgetToAdd?
-      # this "add" is going to try to position the reference
-      # in some smart way (i.e. according to a grid)
-      placeToDropItIn.add widgetToAdd
-      widgetToAdd.setExtent WidgetHolderWithCaptionWdgt.standardDesktopIconExtent()
-      @bringToForeground()
-      widgetToAdd
-    else
-      super
-
-  # The core's shortcut-class seam (Widget._buildShortcutWidget): my content's specialization
-  # must hold on the paths that never reach the menu override above — a folder-drop FILING and
-  # the save-close prompt both route through _createReferenceAndCloseNoSettle, so a filed script
-  # window keeps its script-ness (a run-on-press ScriptShortcutWdgt, not a plain document
-  # shortcut). Content without a specialization falls to the base document shortcut.
-  _buildShortcutWidget: (referenceName, opts) ->
-    @contents?.specialFrameReferenceShortcut?(@, referenceName, opts) ? super referenceName, opts
-
-
   #: testing
 
   # A window is "internal" -- drawn with the flat, embedded title-bar skin and called an
@@ -1070,6 +1037,21 @@ class FrameWdgt extends ClippingWdgt
       return super
     else
       return @contents.representativeIcon()
+
+  # WHAT A SHORTCUT TO ME SHOWS AND DOES (ShortcutWdgt's header) is my content's to say where it has a say: a
+  # script's window shows the script's icon, runs it at a press, and adds a row to the shortcut's menu
+  # (ScriptWdgt). Any other content leaves me the answer every widget gives.
+  artOfMyShortcut: ->
+    @contents?.artOfMyWindowsShortcut?() ? super
+
+  shortcutPressed: (shortcut) ->
+    if @contents?.shortcutToMyWindowPressed?
+      @contents.shortcutToMyWindowPressed()
+    else
+      super
+
+  addRowsToMyShortcutsMenu: (shortcut, menu) ->
+    @contents?.addRowsToMyWindowsShortcutsMenu? shortcut, menu
 
   #: lifecycle
 

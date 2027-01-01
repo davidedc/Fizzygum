@@ -626,8 +626,8 @@ mark after `add` + `setExtent` adds nothing.
 - **A widget whose JOB is taking widgets and giving them up holds a FIXED edit mode.** [owner ruling] An edit
   mode holder (`providesAmenitiesForEditing`) offers a pencil and can be turned to view mode; a folder, the bin and
   the links to them cannot, since taking drops is what they are for. Declare `alwaysInEditMode: true` on the class
-  (`FolderWindowWdgt`, `BinWdgt`, `FolderShortcutWdgt`, `BinOpenerWdgt`), never a toggle hidden or an override of
-  each mode reader:
+  (`FolderWindowWdgt`, `BinWdgt`, `BinOpenerWdgt`), or write it at construction where the referent decides (a folder's
+  `ShortcutWdgt`), never a toggle hidden or an override of each mode reader:
   `FrameWdgt.offersEditToggle`, `Widget.sitsInViewModeContent` and the disable cores read it (`toolbars.md` §3).
 - **A Maker's content HOLDS AN EDIT MODE, and every Maker's document offers the toggle.** The toggle is declared
   once, on the documents' base (`MakerDocumentWdgt.providesAmenitiesForEditing`), so a new Maker cannot be left
@@ -772,6 +772,13 @@ mark after `add` + `setExtent` adds nothing.
   a *different* ancestor's override rather than to the derivation.
 - **Define `representativeIcon`** when the widget can be referenced from the desktop — a shortcut needs
   a picture.
+- **A shortcut does what its REFERENT says, so a new kind of referent never needs a new class of shortcut.** The
+  one class, `ShortcutWdgt`, asks the widget it stands for: the picture on the icon (`artOfMyShortcut`, by default
+  the `representativeIcon` on a document page), what a press on it does (`shortcutPressed`, by default it brings the
+  widget up), whether it takes a drop and what becomes of it (`_fileDropOnMyShortcutNoSettle`, answered by the
+  widgets that file one), and the rows its menu gains (`addRowsToMyShortcutsMenu`). A window's CONTENT answers for
+  its window through `FrameWdgt`: `artOfMyWindowsShortcut`, `shortcutToMyWindowPressed`,
+  `addRowsToMyWindowsShortcutsMenu` (a `ScriptWdgt` answers all three: its shortcut runs the script).
 - **Set `toolTipMessage`** for anything whose purpose is not obvious from its face. It is a declaration, and
   setting it is all there is to do: the hand shows it once a pointer has rested there and takes it away
   ([`input-and-gestures.md`](input-and-gestures.md), "The tooltip: what a rest earns").

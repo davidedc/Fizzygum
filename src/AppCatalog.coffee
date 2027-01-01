@@ -87,7 +87,7 @@ class AppCatalog
   # The art an app's launcher wears: its own `icon`, or -- for a door to ONE document, whose entry
   # names the Maker that document is made with (`madeWith`) -- the DOCUMENT icon, the family's page
   # with that Maker's glyph inside: what the same document wears once a user files it
-  # (ShortcutWdgt._defaultInnerIcon), so a door and a saved document read alike. A door that wants
+  # (Widget.artOfMyShortcut), so a door and a saved document read alike. A door that wants
   # other art states its own `icon` (or, the converter, has it passed in: AppLauncherWdgt.addToFolder).
   @iconOf: (appClassName) ->
     entry = @get appClassName

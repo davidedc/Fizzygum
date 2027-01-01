@@ -32,15 +32,21 @@ class ScriptWdgt extends CodeAreaWdgt
   representativeIcon: ->
     new ScriptIconWdgt
 
-  # As window content I yield a SPECIAL desktop reference -- a script shortcut that runs the
-  # script on a press, not a plain window reference. FrameWdgt consults this (from its menu
-  # createReference AND its _buildShortcutWidget core seam, so a FILED script window keeps its
-  # script-ness) instead of testing `@contents instanceof ScriptWdgt`; other contents don't
-  # define it and fall to the default reference. (type-test-elimination campaign)
-  # opts.representsContents = the arrow-contract declaration (plan §4.4), threaded exactly as in
-  # the base shortcut builder: a filing declares content, "Create shortcut" stays an alias.
-  specialFrameReferenceShortcut: (window, referenceName, opts = {}) ->
-    new ScriptShortcutWdgt window, referenceName, representsContents: opts.representsContents
+  # WHAT A SHORTCUT TO MY WINDOW SHOWS AND DOES, which my window asks me (FrameWdgt.artOfMyShortcut and the two
+  # beside it) whatever made the shortcut, a filing or "Create shortcut". It shows my icon itself, on no page.
+  artOfMyWindowsShortcut: ->
+    @representativeIcon()
+
+  # Normally a shortcut brings up what it leads to. A script is there to be run, so a press on mine runs it, a
+  # person's code against the world as a run gesture runs it (doAll), and my window stays where it is...
+  shortcutToMyWindowPressed: ->
+    @doAll()
+
+  # ... and a row of the shortcut's menu brings my window up instead. The row carries no "…": nothing more is
+  # asked first.
+  addRowsToMyWindowsShortcutsMenu: (shortcut, menu) ->
+    menu.addLine()
+    menu.addMenuItem "Edit script", shortcut, "bringUpReferencedWidget"
 
   # Does closing my window ask whether to save me? When nothing reaches into it: a script no shortcut or
   # wire keeps is saved at its close or lost. My close below asks it, and so does my window's
@@ -93,7 +99,7 @@ class ScriptWdgt extends CodeAreaWdgt
   saveScriptAndClose: ->
     @closeFromContainerFrame @parent  if @saveScript()
 
-  # My press (ScriptShortcutWdgt): run my saved script exactly as my "Try it" runs my editor's text --
+  # A press on a shortcut to my window (shortcutToMyWindowPressed): run my saved script exactly as my "Try it" runs my editor's text --
   # against the world, as a run gesture (Widget._runningTypedCodeAgainst) -- so a script runs one way:
   # text that does not compile (one a save from before a check could hold) is said beside the hand, and
   # the world is told once it has run. Answers what the script answers.

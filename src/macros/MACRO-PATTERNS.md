@@ -1116,7 +1116,7 @@ Run a new test both ways before calling it done: `node scripts/run-macro-test-he
 - **Open an app from its opener, and tell the window it opened** (`macroExamplesDoorsNameTheirWindows`): build openers as the
   desktop does — `AppLauncherWdgt.addToDesktop "HowToSaveMessageApp"`, and the Examples folder with
   `world.makeFolder "Examples", new ExamplesFolderWindowWdgt` (EMPTY until first opened; its shortcut's click,
-  `@moveToAndClick_InputEvents (world.topWdgtSuchThat (w) -> w instanceof FolderShortcutWdgt)`, fills it, and on the harness
+  `@moveToAndClick_InputEvents (world.topWdgtSuchThat (w) -> w instanceof ShortcutWdgt and w.referencedWidget instanceof FolderWindowWdgt)`, fills it, and on the harness
   page every part is eager, so that is inline). The Examples doors are `examples.contents.contents.children.filter (w) -> w
   instanceof AppLauncherWdgt`, in the folder's order, and a door is opened by `@moveToAndClick_InputEvents door`: its centre
   is on its glyph, a press on the tile. The window a click opened is the desktop child it ADDED —

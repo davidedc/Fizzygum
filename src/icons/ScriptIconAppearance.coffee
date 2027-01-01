@@ -1,8 +1,8 @@
 class ScriptIconAppearance extends SizeAwareIconAppearance
 
   # SIZE-AWARE script in the design's style: a script (ScriptWdgt's
-  # representativeIcon) and its shortcut (ScriptShortcutWdgt's art, 40 px on the
-  # desktop and in a folder, 80 at dpr 2; arrow'd when it is an alias). Line
+  # representativeIcon) and its window's shortcut (ScriptWdgt.artOfMyWindowsShortcut, 40 px
+  # on the desktop and in a folder, 80 at dpr 2; arrow'd when it is an alias). Line
   # art on t, paper inside, no halo:
   #   - the PAGE: the family's document page (SizeAwareIconAppearance.
   #     _pageMetrics / _page), the very sheet the object frame stands on, so a

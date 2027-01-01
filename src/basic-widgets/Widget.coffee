@@ -814,7 +814,7 @@ class Widget extends TreeNode
   # widget in the island that turns it, its top-left `at`; what is answered is the widget a program holds, me (as
   # binContents lists me), never the island. A widget resting in neither, or a place not stated, is a program's
   # mistake: an Error, before anything moves. A person's ways back are a shortcut's
-  # press (ShortcutWdgt._bringUpReferencedWidget, which brings its referent beside it from wherever it is)
+  # press (ShortcutWdgt.bringUpReferencedWidget, which brings its referent beside it from wherever it is)
   # and a drag out of the bin's window.
   # scripting API
   restoreFromStorage: (opts = {}) ->
@@ -3922,6 +3922,16 @@ class Widget extends TreeNode
   representativeIcon: ->
     new WidgetIconWdgt
 
+  # THE PICTURE ON A SHORTCUT TO ME (ShortcutWdgt._defaultInnerIcon), before the arrow an alias wears over it:
+  # my representative icon on the document page. A folder's and a script's window answer their own icon bare.
+  artOfMyShortcut: ->
+    new GenericObjectIconWdgt @representativeIcon()
+
+  # A PRESS ON A SHORTCUT TO ME (ShortcutWdgt._activateMyTile): I come up beside it. A script's window runs its
+  # script instead.
+  shortcutPressed: (shortcut) ->
+    shortcut.bringUpReferencedWidget()
+
   # Swap me for a PointerWdgt pointing at me. PointerWdgt is an experimental family that ships
   # only in the full build, so this is inert without it — the two entry points (the "make
   # pointer" demo menu item and PointerWdgt's own restore) are absent there too.
@@ -3971,7 +3981,7 @@ class Widget extends TreeNode
   # representation — bare art, deep copy), while this default — the deliberate
   # "Create shortcut" alias — stays a reference (arrow badge, shallow copy).
   # A program's "Create shortcut": ANSWERS THE SHORTCUT, the one made, or the one to me already standing in
-  # `placeToDropItIn` (a second is never made there). The overrides (FrameWdgt, FolderWindowWdgt) answer theirs.
+  # `placeToDropItIn` (a second is never made there). A folder's window answers its own (FolderWindowWdgt).
   # scripting API
   createReference: (placeToDropItIn = world, referenceName, opts = {}) ->
     @_settleLayoutsAfter => @_createReferenceNoSettle placeToDropItIn, referenceName, opts
@@ -3981,7 +3991,7 @@ class Widget extends TreeNode
   # deferred desired-extent path). Into an ICON GRID -- the desktop, a folder's panel -- the
   # shortcut then takes the grid's next free slot (IconGridPanelWdgt._placeIconInNextFreeSlotNoSettle),
   # at the standard desktop-icon extent: the slot the public add gives the icons of the other
-  # creation paths (FolderWindowWdgt / FrameWdgt.createReference, PanelWdgt.makeFolder). That holds
+  # creation paths (FolderWindowWdgt.createReference, PanelWdgt.makeFolder). That holds
   # for every caller of this core: "Create shortcut", a filing (_createReferenceAndCloseNoSettle --
   # a window closed to the desktop or into a folder, the save prompt's OK) and a widget dropped onto
   # a folder's icon or into its open window. Anywhere else the shortcut stays where the add put it.
@@ -4001,16 +4011,16 @@ class Widget extends TreeNode
     @bringToForeground()
     widgetToAdd
 
-  # THE ONE seam deciding WHICH shortcut class represents me, consulted by the core above — so
-  # the answer holds on EVERY creation path: the menu's "Create shortcut", a folder-drop filing,
-  # and the save-close prompt all reach it. Overridden by FrameWdgt (its CONTENT may specialize
-  # — a script window yields a run-on-press ScriptShortcutWdgt) and FolderWindowWdgt
-  # (a folder shortcut). Pure builder: the core places and sizes what this returns.
+  # THE ONE BUILDER of a shortcut to me, on every creation path: the menu's "Create shortcut", a
+  # folder-drop filing, the save-close prompt and a new folder (PanelWdgt.makeFolder). What the shortcut shows
+  # and does it asks me (artOfMyShortcut, shortcutPressed and the rest: ShortcutWdgt's header). The callers
+  # place and size what this returns.
   _buildShortcutWidget: (referenceName, opts) ->
-    new DocumentShortcutWdgt @, referenceName, representsContents: opts.representsContents
+    new ShortcutWdgt @, referenceName, representsContents: opts.representsContents
 
   # PUBLIC self-settling entry; _createReferenceAndCloseNoSettle is the core a drop recipient calls
-  # (FolderShortcutWdgt / FolderPanelWdgt._reactToChildDropped, inside the drop's settle).
+  # (FolderPanelWdgt._reactToChildDropped and FolderWindowWdgt._fileDropOnMyShortcutNoSettle, inside the
+  # drop's settle).
   # This is a FILING ritual (the SaveShortcutPromptWdgt "OK" path routes here too), so the icon
   # left behind declares content — no arrow, deep copy — per the arrow contract (plan §4.4).
   createReferenceAndClose: (placeToDropItIn = world, referenceName) ->
@@ -5039,7 +5049,7 @@ class Widget extends TreeNode
 
   #: shortcuts
 
-  # Asked by ShortcutWdgt._bringUpReferencedWidget before I am shown: do I owe myself any
+  # Asked by ShortcutWdgt.bringUpReferencedWidget before I am shown: do I owe myself any
   # CONTENT first? Almost nothing does — a widget resting in storage is already whole — so the
   # default runs the callback INLINE. That is correctness rather than economy: going through a
   # promise regardless would defer every shortcut click by a microtask, moving the open a whole

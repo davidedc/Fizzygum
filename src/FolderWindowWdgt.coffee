@@ -41,6 +41,24 @@ class FolderWindowWdgt extends FrameWdgt
   representativeIcon: ->
     new FolderIconWdgt
 
+  # a shortcut to me shows my folder itself, on no page (Widget.artOfMyShortcut)
+  artOfMyShortcut: ->
+    @representativeIcon()
+
+  # A widget dropped on a shortcut to me is filed in my folder (ShortcutWdgt, which takes a drop because I
+  # answer this). A desktop icon (link) moves itself into the folder; anything else makes a reference there
+  # (a filing). Either way the icon takes the folder's next free slot: a drop onto the shortcut brings no
+  # place inside the folder.
+  # The dropped widget decides via _reactToBeingDroppedIntoFolder instead of
+  # `dropped instanceof DesktopLinkWdgt`. (type-test-elimination campaign)
+  _fileDropOnMyShortcutNoSettle: (dropped) ->
+    folderContents = @contents.contents
+    if dropped._reactToBeingDroppedIntoFolder?
+      dropped._reactToBeingDroppedIntoFolder folderContents
+    else
+      # runs inside the drop's single settle -> the non-settling core
+      dropped._createReferenceAndCloseNoSettle folderContents
+
   # my viewport is internal structure — hide it from the ancestor hierarchy
   # (disambiguation) menu, exactly as a viewport hides its own contents panel
   # (see ViewportWdgt.hidesContainedWidgetFromHierarchyMenu; asked by
@@ -68,7 +86,7 @@ class FolderWindowWdgt extends FrameWdgt
     super
     @contents.contents.addWidgetSpecificMenuEntries widgetOpeningThePopUp, menu
 
-  # A folder's own reference is a folder shortcut. Same parameter order and same `world` default as
+  # Same parameter order and same `world` default as
   # the rest of the family (Widget.createReference), so the menu adapter's no-argument call lands
   # the shortcut on the desktop here exactly as it does everywhere else.
   # opts.representsContents threads the arrow contract exactly as in the base (plan §4.4):
@@ -83,11 +101,4 @@ class FolderWindowWdgt extends FrameWdgt
     widgetToAdd.setExtent WidgetHolderWithCaptionWdgt.standardDesktopIconExtent()
     @bringToForeground()
     widgetToAdd
-
-  # the core's shortcut-class seam (Widget._buildShortcutWidget): a folder's shortcut is a
-  # folder shortcut on EVERY creation path — the menu override above, makeFolder's filing, and
-  # a folder WINDOW filed into another folder (which otherwise falls to the base document
-  # shortcut, losing the drop-into-me affordance).
-  _buildShortcutWidget: (referenceName, opts) ->
-    new FolderShortcutWdgt @, referenceName, representsContents: opts.representsContents
 
