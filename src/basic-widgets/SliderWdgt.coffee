@@ -82,7 +82,7 @@ class SliderWdgt extends Widget
   #
   # The numbers are a natural ordered tuple (range, then value, then size) and they are the
   # USER-FACING spelling: a spreadsheet cell accepts typed CoffeeScript, so `new SliderWdgt 0, 100,
-  # 30, 10` is a formula a user enters (FormulaCompiler), and it is the documented idiom in
+  # 30, 10` is a formula a user enters (Formula), and it is the documented idiom in
   # src/macros/MACRO-PATTERNS.md. Keeping them positional keeps that terse.
   #
   # The two trailing knobs are FLAGS, and they are why the options object exists: they used to be

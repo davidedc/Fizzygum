@@ -11,47 +11,50 @@
 # (the 6a idiom: a formula cell serializes byte-for-byte as before); when set it serializes as an
 # in-structure $r reference to the widget, which rides the tree as the cell's hosted child, and
 # the Duplicator remaps it to the copy — save AND duplicate free (spec §2). Its LIFECYCLE is
-# owned by the GESTURES, never by FormulaCompiler.commit (pure source machinery): SET by the drop
+# owned by the GESTURES, never by commitSource (pure source machinery): SET by the drop
 # (CellWdgt._reactToChildDropped), CLEARED by a user edit-commit on the cell
 # (SimpleSpreadsheetWdgt._acceptEditNoSettle — typed content of any kind replaces the widget) and by
 # the drag-out (CellWdgt._reactToChildGrabbed).
 # Derived (rebuilt on load and on duplicate, so neither a save nor a copy carries them — declared in
 # @serializationTransients and @copyTransients):
-#   @compiledFn   the once-compiled formula function (FormulaCompiler.commit)
-#   @boundNames   the identifier names bound as its parameters (cell refs / helpers / later time)
+#   @formula      my source compiled, once, at my commit (commitSource): a Formula, the function with
+#                 the names bound as its parameters (cell refs / helpers / time). Held only while it
+#                 RUNS: a cell that is blank, whose source does not compile or whose commit a loop
+#                 rejected holds none, and its @value is known from the commit
 #   @value        the last computed value (what the grid paints, what references pull)
-#   @errorFlag    true when @value is a SheetError (the grid paints it distinctly)
-# The serializer THROWS on an undeclared function-valued own-property (Serializer ~229; the
-# transients check runs BEFORE that), so declaring @compiledFn is MANDATORY for saving to work
+#   @errorFlag    true when @value is a FormulaError (the grid paints it distinctly)
+# A Formula holds a function, and the serializer THROWS on a function-valued own-property it meets
+# (the transients check runs BEFORE that), so declaring @formula is MANDATORY for saving to work
 # at all — not hygiene. On restore the SHEET recommits every cell (recompile + re-mark stale),
-# rebuilding all four; the same recommit re-declares the engine edges in Phase 2c — so the engine
+# rebuilding all three; the same recommit re-declares the engine edges — so the engine
 # needs no serialized state (spec §2, the derived-index philosophy the cells share).
 #
 # ── NODE PROTOCOL (see DataflowEngine header) ────────────────────────────────────────────────
-#   dataflowRecompute() -> value   run the compiled formula, cache @value + reconcile the socket,
+#   dataflowRecompute() -> value   compute my formula, cache @value + reconcile the socket,
 #                                  return the EXPORTED form (the engine cutoff compares old vs
 #                                  returned; exporting makes a dragged widget-valued cell propagate).
 #   dataflowValue()     -> value   the EXPORTED form too (spec §9.3).
-#   dataflowNoteError / dataflowApply — Phase 2c (error-as-value) / not needed (a cell displays
-#                                  its own value; it pushes onto no other node's property).
+#   dataflowNoteError(error)       a throw of my formula becomes my "ERR" value (error-as-value).
+#   dataflowApply                  not needed (a cell displays its own value; it pushes onto no
+#                                  other node's property).
 #
 # ── VALUE vs EXPORTED VALUE (spec §9.3, Phase 4) ─────────────────────────────────────────────
-# @value is the raw computed value (a number, a Color, a SheetError, or — Phase 4 — a live Widget
+# @value is the raw computed value (a number, a Color, a FormulaError, or — Phase 4 — a live Widget
 # the sheet mounts in a socket). A REFERENCE to the cell, and the engine's cutoff, see the EXPORTED
 # form (exportedCellValue): a widget-valued cell exports its widget's exportedValue() so a mounted
 # slider's number flows downstream; everything else exports itself.
 
 class SheetCellRecord
 
-  # deep-copied per sheet (a duplicated sheet gets its OWN records). The four derived fields are left
+  # deep-copied per sheet (a duplicated sheet gets its OWN records). The three derived fields are left
   # out of a copy as they are left out of a save, and rebuilt the same way: the copied sheet recommits
   # every cell (SimpleSpreadsheetWdgt._reactToBeingCopied marks each stale; the next drain computes its
   # value), as a loaded one does (_afterDeserialization). Until then the copy's records hold none of
   # them. So a formula's value of any kind -- a RegExp, an Error, a DOMRect, which no copy carries --
   # never meets the copier (Duplicator's Note 5).
 
-  @serializationTransients: ["compiledFn", "boundNames", "value", "errorFlag"]
-  @copyTransients: ["compiledFn", "boundNames", "value", "errorFlag"]
+  @serializationTransients: ["formula", "value", "errorFlag"]
+  @copyTransients: ["formula", "value", "errorFlag"]
 
   # F4 widget-entry kind (see the header): a DROPPED desktop widget as the cell's value.
   # PERSISTENT (deliberately NOT in @serializationTransients) but a PROTOTYPE default — only a
@@ -70,10 +73,52 @@ class SheetCellRecord
   # @sheet is the owning SheetModel ("the sheet the cell belongs to"); @sheet.sheetWidget is the
   # SimpleSpreadsheetWdgt that paints it and serves as the formula scope (@ inside a formula).
   constructor: (@sheet, @address, @source = "") ->
-    @compiledFn = undefined
-    @boundNames = []
-    @value      = undefined
-    @errorFlag  = false
+    @formula   = undefined
+    @value     = undefined
+    @errorFlag = false
+
+  # ── commit: my source, compiled, and my reactive edges (re)declared ──────────────────────
+
+  # TAKE `newSource` AS MY SOURCE: compile it ONCE (Formula) and (re)declare my reactive dataflow edges.
+  # The single entry every entry of a cell takes (the sheet's commit path, a clear, a dropped widget's
+  # blank-commit, a program) and the recommit that rebuilds a restored or duplicated sheet (spec §2), so
+  # it is idempotent: every path first drops the edges of the formula I held (my reference edges, a cell
+  # I named and a time source). A cell-shaped reference `A1` becomes an edge refCell -> me, so editing A1
+  # re-runs me; a time name becomes an edge from its source (Formula.declareTimeEdgesInto). My VALUE
+  # follows at the drain: whoever commits marks me stale.
+  #   What holds NO formula afterwards, its value known now: a BLANK source (undefined; I stay a node, so
+  # my downstream references reactively see `undefined` -- full node-death, removeAllEdgesOf, is the
+  # sheet's destroy), a source that does not compile (the formula's "SYNTAX" error), and a reference
+  # that would close a directed cycle, which rejects the commit with a "LOOP" value and declares NO
+  # edges (spec §7).
+  commitSource: (newSource) ->
+    @source = newSource
+    engine = world?.dataflow
+    engine?.removeReferenceEdgesInto this
+    formula = new Formula newSource, SheetModel.cellRefScan()
+    unless formula.compiledFn?
+      @formula   = undefined
+      @value     = formula.error
+      @errorFlag = @value?
+      return this
+
+    # cycle check BEFORE wiring: check each new edge (refCell -> me) against the pre-commit graph
+    # (my old reference edges already dropped). Any cycle ⇒ reject with "#LOOP", declare NO
+    # edges. wouldCloseCycle also catches the trivial self-reference (`A1` inside A1).
+    refCells = []
+    for name in formula.clientNames
+      refCell = @sheet.getOrCreateCellAt name
+      if engine?.wouldCloseCycle refCell, this
+        @formula   = undefined
+        @value     = new FormulaError "LOOP"
+        @errorFlag = true
+        return this
+      refCells.push refCell
+    refCells.forEach (refCell) => engine?.addEdge refCell, this
+    formula.declareTimeEdgesInto this, engine  if engine?
+    @formula   = formula
+    @errorFlag = false
+    this
 
   # ── dataflow node protocol ───────────────────────────────────────────────────────────────
 
@@ -83,19 +128,16 @@ class SheetCellRecord
     # entry kind wins over any leftover compiled state (there is none by construction: the drop
     # blank-commits the source).
     return @_cacheValue @widgetEntry if @widgetEntry?
-    # A blank, syntax-errored or loop-rejected cell has no compiled function: its @value is already
-    # resolved (undefined, or a SheetError set by FormulaCompiler.commit). Route it through _cacheValue
+    # A blank, syntax-errored or loop-rejected cell holds no formula: its @value is already
+    # resolved (undefined, or a FormulaError set by commitSource). Route it through _cacheValue
     # anyway so the socket reconcile drops any widget the cell used to show (e.g. blanking a Color).
-    return @_cacheValue @value unless @compiledFn?
-    boundValues = @boundNames.map (name) => @_resolveBoundName name
-    # ERROR-AS-VALUE PROPAGATION (spec §9.6): if any INPUT is a SheetError, this cell yields that
-    # SAME error, short-circuit BEFORE running the formula (never compute on a poisoned input).
-    for v in boundValues
-      return @_cacheValue v if v instanceof SheetError
-    # THIN arrow in the wrapper => `@` inside the formula is bound HERE, by apply, to the sheet
-    # widget (full world access, no sandbox — spec §9.2). A formula THROW is caught by the engine
-    # (_processNode) → dataflowNoteError below turns it into an "ERR" value.
-    @_cacheValue @compiledFn.apply @sheet.sheetWidget, boundValues
+    return @_cacheValue @value unless @formula?
+    # `@` inside my formula is the sheet widget (full world access, no sandbox — spec §9.2), and a
+    # cell reference reads the referenced cell's EXPORTED value (a widget-valued cell yields its
+    # widget's exportedValue; a scalar/Color yields itself — spec §9.3). A reference to an errored
+    # cell makes me that SAME error, before my formula runs (Formula.valueFor). A formula THROW is
+    # caught by the engine (_processNode) → dataflowNoteError below turns it into an "ERR" value.
+    @_cacheValue @formula.valueFor @sheet.sheetWidget, (address) => @sheet.exportedValueAt address
 
   # What the engine's equal-value cutoff compares and what dataflowValue exposes: the EXPORTED form
   # (spec §9.3). A widget-valued cell exports its widget's value, so dragging a mounted slider —
@@ -106,18 +148,18 @@ class SheetCellRecord
   # The value a REFERENCE to this cell yields (spec §9.3): a widget-valued cell exports its widget's
   # value — read through Widget.exportedValue, i.e. from the widget's declared PRINCIPAL PIN, and
   # this is that reader's first live CONSUMER — or the widget itself if it exports nothing; a scalar
-  # / Color / SheetError exports itself. @value stays the raw widget so the sheet can present it
+  # / Color / FormulaError exports itself. @value stays the raw widget so the sheet can present it
   # (branch 1); THIS is what flows.
   exportedCellValue: ->
     v = @value
     return v unless v instanceof Widget
     v.exportedValue() ? v
 
-  # The engine calls this when @compiledFn THREW mid-recompute: force-resolve to an "ERR" value so
+  # The engine calls this when my formula THREW mid-recompute: force-resolve to an "ERR" value so
   # the drain cannot spin on the cell and references propagate the error (spec §5/§9.6). Detail is
   # logged to the console OUTSIDE the drain by the engine.
   dataflowNoteError: (error) ->
-    @_cacheValue new SheetError "ERR", (error?.message ? textOfThrownValue error)
+    @_cacheValue new FormulaError "ERR", (error?.message ? textOfThrownValue error)
 
   # Cache the computed value AND reconcile the cell's CellWdgt (spec §9.4 classify → present): the sheet
   # hosts/RETAINS a live widget (branch 1), mounts a swatch (branch 2), or paints the scalar text
@@ -136,25 +178,5 @@ class SheetCellRecord
     sheetWidget = @sheet.sheetWidget
     @value     = v
     @value     = sheetWidget._reconcileCellNoSettle this, v if sheetWidget?
-    @errorFlag = @value instanceof SheetError
+    @errorFlag = @value instanceof FormulaError
     @exportedCellValue()
-
-  # Resolve one bound parameter name to the value passed into the formula.
-  _resolveBoundName: (name) ->
-    # A cell reference -> the referenced cell's EXPORTED value (a widget-valued cell yields its
-    # widget's exportedValue; a scalar/Color yields itself — spec §9.3). A SheetError flows through
-    # unchanged and is caught by the propagation short-circuit in dataflowRecompute above. The
-    # reactive EDGE that re-runs this cell when the referenced cell changes is declared by
-    # FormulaCompiler.commit (Phase 2c).
-    if SheetModel.looksLikeCellRef name
-      return @sheet.exportedValueAt name
-    # A FormulaHelpers veneer name -> the bound helper function (spec §9.5).
-    if FormulaHelpers? and Object::hasOwnProperty.call(FormulaHelpers, name)
-      return FormulaHelpers[name]
-    # A time binding (spec §6) -> the source's current pulled value (a NUMBER: epoch seconds /
-    # the frame counter). Formulas NEVER read the wall clock — all time enters through the source,
-    # pulled here from the one-timestamp-per-cycle. The reactive EDGE that re-runs this cell on each
-    # tick was declared by FormulaCompiler.commit; the source ticks only while such a cell exists.
-    if Object::hasOwnProperty.call FormulaCompiler.TIME_SOURCES, name
-      return FormulaCompiler.timeSourceFor(name, world?.dataflow)?.dataflowValue()
-    undefined

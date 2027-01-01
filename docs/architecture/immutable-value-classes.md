@@ -114,7 +114,7 @@ of one colour is one colour, held one way.
 ## 4. The engine contracts (serialization / duplication)
 
 - **Duplication**: immutable values declare `keptByReferenceOnDeepCopy: true`
-  (`Point`, `Rectangle`, `ShadowInfo`, `TransformSpec`, `SheetError`, `Paper`) — the Duplicator keeps
+  (`Point`, `Rectangle`, `ShadowInfo`, `TransformSpec`, `FormulaError`, `Formula`, `Paper`) — the Duplicator keeps
   the reference, no content walk (`Duplicator._cloneContentInto`). The check is FIELD-level:
   a value sitting inside a plain Array still deep-copies (harmless — just not shared).
   `Color` predates the flag
@@ -154,7 +154,7 @@ because the equality a value class usually needs is the dataflow cutoff's and th
 an edge as a value), `MemberRef` and its subclass `ClassMemberRef` (SHALLOWLY immutable — `holder`
 is a live object, `name` a member's name; a member editor holds one, and an inspector on one member has it as its
 subject, so a copy and a save carry it as an ordinary object of its class: it declares no
-`keptByReferenceOnDeepCopy`, since a copy taken together with its holder must point at the COPIED holder), `SheetError`
+`keptByReferenceOnDeepCopy`, since a copy taken together with its holder must point at the COPIED holder), `FormulaError`
 (spec §9.5 purity law), `Macro` (with one sanctioned lazy memo, `_linkedCode`, filled by
 `linkTo`), `Grid3D`/`PlaneGrid3D` (index arrays are built before
 construction), the `InputEvent` family (events are values; `WheelInputEvent.fromBrowserEvent`

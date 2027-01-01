@@ -14,7 +14,7 @@
 #   A SerializationError is a Refusal too (it extends me): the walkers refusing a save, a load or a copy
 # (a file this build cannot restore, a value a copy cannot carry), said by the same seat.
 #
-# DELIBERATELY a plain class (NOT `extends Error`), as SheetError is: the boot-time dependency finder
+# DELIBERATELY a plain class (NOT `extends Error`), as FormulaError is: the boot-time dependency finder
 # (src/boot/dependencies-finding.coffee) reads an `extends X` as a load-order edge, and Error is no class
 # of the page's. I carry what a catch reads -- a `.name`, the `.message`, a best-effort `.stack` taken
 # from an inner Error -- and print as my message.

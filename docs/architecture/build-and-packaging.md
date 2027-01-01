@@ -534,7 +534,7 @@ Facts worth knowing before touching any of this:
   Add… in the code browser, and a world load's making of the classes its file defines.
 - **`compileFGCode` is NOT part of it.** It is defined in the same file the layer fetches
   (`js/src/loading-and-compiling-coffeescript-sources-min.js`) but `ScriptWdgt`, `Widget.evaluateString` and
-  the spreadsheet's `FormulaCompiler` all call it at runtime, in core, in every profile — runtime compilation is
+  a spreadsheet cell's `Formula` all call it at runtime, in core, in every profile — runtime compilation is
   product behaviour, not a dev affordance. That file and `logging-div` always load.
 - **The compiler ships in EVERY profile** for the same reason: FizzyPaint tools, spreadsheet formulas (including
   reloading a saved sheet), `$src` snapshot records and Fizzytiles' LiveCodeLang are all compiled from source strings

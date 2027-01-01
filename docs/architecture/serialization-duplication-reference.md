@@ -94,7 +94,7 @@ Keeping this in one doc is what stops the two walkers from drifting silently.
   `PreferencesAndSettings`) —
   which the serializer *independently* encodes as well-known `{"$wk"}` refs (§4, matched
   by identity, not by this flag) — and immutable value classes (`Point`, `Rectangle`,
-  `ShadowInfo`, `TransformSpec`, `SheetError`), which serialize as ordinary values
+  `ShadowInfo`, `TransformSpec`, `FormulaError`), which serialize as ordinary values
   (sharing round-trips via the identity-keyed object table). See
   `docs/architecture/immutable-value-classes.md` §4.
 - A class's own **prototype** belongs to the PAGE, not to the copy or the file: both walkers

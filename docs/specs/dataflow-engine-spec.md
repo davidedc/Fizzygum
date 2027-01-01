@@ -340,7 +340,7 @@ client's:
   `FrameWdgt` (the `DegreesConverterApp` shape).
 - Columns lettered, rows numbered. **Sparse model**: a dictionary keyed `"A1"`; a cell
   record holds `{source, kind-of-entry metadata}` plus derived state
-  `{compiledFn, value, presenter}` (derived state is rebuildable, never serialized —
+  `{formula, value, presenter}` (derived state is rebuildable, never serialized —
   same philosophy as the engine index). *(The kind-of-entry metadata LANDED as F4's
   persistent `widgetEntry`, 2026-07-17: a dropped desktop widget IS the cell's value — blank
   source, recompute entry-first, lifecycle owned by the drop / edit-commit / drag-out

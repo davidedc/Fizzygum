@@ -4,12 +4,12 @@
 # veneer is pure sugar. Stateless — exposed as class ("static") methods; nothing to instantiate or
 # serialize.
 #
-# HOW A HELPER BECOMES AVAILABLE TO FORMULAS: FormulaCompiler.scanBoundNames iterates
-# `for own name of FormulaHelpers` and binds every helper whose name appears as a bare identifier in
-# the source; SheetCellRecord._resolveBoundName resolves that name to `FormulaHelpers[name]` (the
-# function itself), passed as a bound parameter. So adding a static method here — and nothing else —
-# makes it callable from every cell. Keep this class to helper methods ONLY (each own enumerable
-# property is treated as a bindable helper name).
+# HOW A HELPER BECOMES AVAILABLE TO FORMULAS: Formula iterates `for own name of FormulaHelpers` as it
+# compiles and binds every helper whose name appears as a bare identifier in the source; as the
+# formula computes, that name resolves to `FormulaHelpers[name]` (the function itself), passed as a
+# bound parameter. So adding a static method here — and nothing else — makes it callable from every
+# formula. Keep this class to helper methods ONLY (each own enumerable property is treated as a
+# bindable helper name).
 
 class FormulaHelpers
 

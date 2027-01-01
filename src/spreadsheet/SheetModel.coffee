@@ -6,7 +6,7 @@
 #
 # This class owns the ADDRESS ALGEBRA (letters<->column-index, "A1"<->{col,row}) and the cell
 # store; the CELL's own compute/serialize behaviour lives on SheetCellRecord, and the
-# source->function compile lives on FormulaCompiler. Nothing here is time- or paint-dependent
+# source->function compile lives on Formula (core, src/dataflow). Nothing here is time- or paint-dependent
 # (the model is a pure function of the committed sources) — determinism stays intact.
 
 class SheetModel
@@ -20,7 +20,7 @@ class SheetModel
   # canonical cell-address shape: 1–2 uppercase letters + a 1-based row 1..9999, written ONCE.
   # `looksLikeCellRef` is the ANCHORED full-string test; cellRefScan is the same grammar
   # un-anchored and boundary-guarded, built from this pattern, for finding the references in a
-  # formula's source (FormulaCompiler).
+  # formula's source (the client-name pattern a cell hands its Formula: SheetCellRecord.commitSource).
   @cellAddressPattern: /^[A-Z]{1,2}[1-9][0-9]{0,3}$/
 
   @looksLikeCellRef: (name) -> SheetModel.cellAddressPattern.test name
@@ -85,7 +85,7 @@ class SheetModel
 
   # the EXPORTED value at an address (spec §9.3): what a REFERENCE to the cell yields — a
   # widget-valued cell exports its widget's exportedValue(), everything else exports itself.
-  # References resolve through here (SheetCellRecord._resolveBoundName), keeping @value the raw
+  # References resolve through here (SheetCellRecord.dataflowRecompute, as its formula computes), keeping @value the raw
   # widget for presentation while dependents consume the scalar it exports.
   exportedValueAt: (address) -> @cells.get(address)?.exportedCellValue()
 

@@ -252,15 +252,15 @@ class CellWdgt extends Widget
   # is ALREADY my child (target.add ran); hostNoSettle tolerates that — its _addNoSettle
   # re-add is a safe remove-then-append self-re-add (__add) — and re-places it at the cell rect
   # with the standard host inset. Then the MODEL: the ENTRY kind is set by this gesture
-  # (FormulaCompiler.commit stays pure source machinery): blank-commit first — clears any old
-  # formula's compiledFn AND its edges through the normal path — then record the entry and mark
+  # (SheetCellRecord.commitSource stays pure source machinery): blank-commit first — clears any old
+  # formula AND its edges through the normal path — then record the entry and mark
   # stale; the drain's recompute takes the entry-first branch and RETAINS the mounted instance.
   _reactToChildDropped: (droppedWdgt) ->
     return unless @_sheetWidget?
     @hostNoSettle droppedWdgt
     @wireValueWidget droppedWdgt
     record = @_sheetWidget.model.getOrCreateCellAt @address
-    FormulaCompiler.commit record, ""
+    record.commitSource ""
     record.widgetEntry = droppedWdgt
     world.dataflow?.markStale record
     return
@@ -283,7 +283,7 @@ class CellWdgt extends Widget
     # exactly the wire I made in wireValueWidget and leave any other connection this widget carries
     # alone -- which a blanket removeAllEdgesOf could not do.
     grabbedWdgt.wiring()?.unwireFrom this, "cellInput"
-    FormulaCompiler.commit record, ""
+    record.commitSource ""
     world.dataflow?.markStale record
     @_changed()
     return

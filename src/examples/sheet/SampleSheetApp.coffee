@@ -44,7 +44,7 @@ class SampleSheetApp extends WindowedApp
     sheet = sheetWindow.contents
     for [address, source] in @_entries()
       cell = sheet.model.getOrCreateCellAt address
-      FormulaCompiler.commit cell, source
+      cell.commitSource source
       world.dataflow.markStale cell
     sheet.model.getOrCreateCellAt(@BOLD).format = {bold: true}
     world.openFrameWith sheetWindow, (sheetWindow.extentWrappingPayloadAt sheet.defaultExtent()), (new Point 150, 110)

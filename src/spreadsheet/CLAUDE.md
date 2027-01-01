@@ -109,22 +109,19 @@ part: `src/dataflow/` is core. Reference: `docs/architecture/build-and-packaging
   the address algebra (`colToLetters`/`lettersToCol`, `addressFor`/`colRowFor`, `cellAt`/
   `getOrCreateCellAt`/`valueAt`). A plain class (not a Widget); back-ref `@sheetWidget`.
 - `SheetCellRecord.coffee` (2b) — one cell AND the dataflow node the engine holds by identity.
-  Persistent `{@sheet, @address, @source, @widgetEntry}`; derived `{@compiledFn, @boundNames,
-  @value, @errorFlag}` in `@serializationTransients` and `@copyTransients` (left out of a save
-  and of a copy, rebuilt on load/duplicate by recommitting). Node protocol: `dataflowRecompute` (entry-first — F4 below — else run the
-  formula, cache `@value`) / `dataflowValue` (what refs pull).
-- `FormulaCompiler.coffee` (2b) — stateless (class methods): `commit(cell, source)` scans the
-  source (comments/strings stripped) for the identifiers to bind — cell refs (`A1`), helper
-  names, and the time bindings `seconds`/`frame` (5, `@TIME_SOURCES` — binding → its source, the one table the scan, the edges and `SheetCellRecord`'s resolver read) — builds the
-  `"(names) ->\n  <source>"` wrapper and compiles it ONCE via `compileFGCode` (bare) to
-  `@compiledFn`; a compile failure yields a `#SYNTAX` `SheetError`. `commit` also declares the
-  reactive edges: cell refs (with a cycle check) and time-source edges (`seconds`/`frame` → the
-  world time singletons, no cycle check).
-- `SheetError.coffee` (2b) — a failed computation IS the cell's value (`#SYNTAX`, `#ERR`,
-  `#LOOP`). `{@kind, @message}`, `toString -> "#" + @kind`.
-- `FormulaHelpers.coffee` (3) — the optional free-function veneer (`mix A1, B1`) over the value
-  classes' method algebra (spec §9.5). Static methods only; each own-property name is a bindable
-  helper (the compiler's scan + `SheetCellRecord._resolveBoundName` already resolve it).
+  Persistent `{@sheet, @address, @source, @widgetEntry}`; derived `{@formula, @value,
+  @errorFlag}` in `@serializationTransients` and `@copyTransients` (left out of a save
+  and of a copy, rebuilt on load/duplicate by recommitting). `commitSource(source)` is the one entry
+  every entry of a cell takes: it compiles the source ONCE into the cell's `Formula` and declares
+  the reactive edges, cell refs (with a cycle check) and time-source edges. Node protocol:
+  `dataflowRecompute` (entry-first — F4 below — else compute the formula, cache `@value`) /
+  `dataflowValue` (what refs pull).
+- **The formula itself is CORE, not here**: `Formula`, `FormulaError` and `FormulaHelpers` live in
+  [`../dataflow/`](../dataflow/CLAUDE.md) ("Formulas"), shared with the calculating node. A cell
+  hands its `Formula` the pattern of its own names (`SheetModel.cellRefScan`: cell refs, `A1`) and
+  resolves each as the formula computes (`SheetModel.exportedValueAt`); helper names and the time
+  names `seconds`/`frame` are the formula's own. A failed computation IS the cell's value: a
+  `FormulaError` (`#SYNTAX`, `#ERR`, `#LOOP`).
 - `CellWdgt.coffee` (4/8/F5) — one VISIBLE cell, as a real widget, rendering ALL of its cell's
   view state: its own top+left GRID EDGES (always — the F5 edge-ownership convention, via the
   sheet's `paintGridEdges`; the cell's own pixels — edges + ring — are painted by its
@@ -150,28 +147,28 @@ part: `src/dataflow/` is core. Reference: `docs/architecture/build-and-packaging
 
 ## The evaluation flow (2b)
 
-Committing an edit is the engine's FIRST live client: `FormulaCompiler.commit cell, source`
+Committing an edit is the engine's FIRST live client: `cell.commitSource source`
 compiles once, then `world.dataflow.markStale cell`; the once-per-cycle dataflow drain (between
-stepping and layout in `doOneCycle`) calls `cell.dataflowRecompute()`, which runs
-`@compiledFn.apply sheetWidget, boundValues` and caches `@value`; the grid repaints it — all in
+stepping and layout in `doOneCycle`) calls `cell.dataflowRecompute()`, which computes the cell's
+formula against the sheet (`@formula.valueFor sheetWidget, …`) and caches `@value`; the grid repaints it — all in
 the SAME cycle as the Enter event (deterministic, spec §10). `@` inside a formula is the
 `SimpleSpreadsheetWdgt` (full world access, no sandbox — spec §9.2).
 
 ## References, errors & duplication (2c)
 
-- **Reactive references.** `FormulaCompiler.commit` DECLARES the dataflow edges: it drops the
-  cell's old incoming edges (`engine.removeEdgesInto`), then for each cell-shaped reference adds
+- **Reactive references.** `SheetCellRecord.commitSource` DECLARES the dataflow edges: it drops the
+  edges of the formula the cell held (`engine.removeReferenceEdgesInto`), then for each cell-shaped reference adds
   `engine.addEdge refCell, cell` — so editing an upstream cell marks it stale and the drain
   recomputes the downstream closure in dependency order (a diamond's bottom exactly once).
 - **Cycle rejection (spec §7).** BEFORE wiring, each new edge is checked with
   `engine.wouldCloseCycle refCell, cell` (against the pre-commit graph); a cycle ⇒ the value
-  becomes a `#LOOP` `SheetError`, `@compiledFn` is cleared, NO edges are declared (the drain cannot
+  becomes a `#LOOP` `FormulaError`, the cell holds no formula, NO edges are declared (the drain cannot
   spin). Catches the trivial self-reference too.
 - **Errors are values (spec §9.6).** A formula that THROWS is caught by the engine →
-  `SheetCellRecord.dataflowNoteError` returns a `#ERR`. A cell whose INPUT is a `SheetError` yields
-  that same error, short-circuiting before running its formula — so errors PROPAGATE along
+  `SheetCellRecord.dataflowNoteError` returns a `#ERR`. A cell whose INPUT is a `FormulaError` yields
+  that same error, short-circuiting before running its formula (`Formula.valueFor`) — so errors PROPAGATE along
   references. Error values paint in the error colour.
-- **Deleting a cell (blank commit).** The value is cleared to `undefined` and the cell's incoming edges
+- **Deleting a cell (blank commit).** The value is cleared to `undefined` and the cell's reference edges
   dropped, but the NODE is KEPT — so downstream references reactively see `undefined`. Full
   `removeAllEdgesOf` (node death) is reserved for the sheet's `_destroyNoSettle` (drops every cell's
   edges — the CORE, so bulk teardown reaches it too) and Phase 6 un-wiring; a plain deletion is not
@@ -182,7 +179,7 @@ the SAME cycle as the Enter event (deterministic, spec §10). `@` inside a formu
 - **Exported value (spec §9.3).** `Widget.exportedValue()` is the unified reader a reference uses
   when a cell's value is a Widget: the widget names its PRINCIPAL PIN (`principalPinLabel`) and the
   pin says how to read it (`PinSpec`'s `get`). Its first live CONSUMER is the Phase-4 reference-read
-  site (`SheetCellRecord._resolveBoundName` → `SheetModel.exportedValueAt` →
+  site (`SheetCellRecord.dataflowRecompute`, as its formula computes → `SheetModel.exportedValueAt` →
   `SheetCellRecord.exportedCellValue`): a ref to a widget-valued cell yields the widget's exported
   value (a slider's number), or the widget itself if it exports nothing. ⚠ A widget that declares no
   principal pin exports NOTHING, which is a different answer from "happens to carry a field of that
@@ -258,7 +255,7 @@ the SAME cycle as the Enter event (deterministic, spec §10). `@` inside a formu
   (`@widgetEntry`, F4): a desktop widget DROPPED into the cell IS the cell's value — no
   formula, blank source. `dataflowRecompute` checks the entry FIRST, so the entry kind wins;
   refs flow through `exportedCellValue` unchanged (a dropped slider exports its number).
-- **The GESTURES own the entry lifecycle; `FormulaCompiler.commit` never reads or writes
+- **The GESTURES own the entry lifecycle; `SheetCellRecord.commitSource` never reads or writes
   `widgetEntry`** (pure source machinery). SET by the drop (`CellWdgt._reactToChildDropped`:
   re-host through `hostNoSettle` — which tolerates the already-a-child dropped widget — wire,
   blank-commit the source, set the entry, mark stale). CLEARED by (a) a USER edit-commit on
@@ -294,10 +291,10 @@ the SAME cycle as the Enter event (deterministic, spec §10). `@` inside a formu
 ## Time sources — `seconds` / `frame` (5)
 
 - **A ticking cell is an ordinary node with an edge from a time source** (spec §6) — no volatile
-  concept. `FormulaCompiler.scanBoundNames` reserves `seconds` / `frame` (boundary-guarded, so
-  `secondsElapsed` / `foo.frame` don't match); `commit` declares an edge `world.dataflow.secondsSource()`
-  / `frameSource()` → cell (no cycle check — a source has no inputs). `SheetCellRecord._resolveBoundName`
-  resolves the binding to the source's current `dataflowValue()`. The two sources live in
+  concept. A `Formula` reserves `seconds` / `frame` as it compiles (boundary-guarded, so
+  `secondsElapsed` / `foo.frame` don't match); the cell's commit declares an edge `world.dataflow.secondsSource()`
+  / `frameSource()` → cell (`Formula.declareTimeEdgesInto`; no cycle check — a source has no inputs). As it computes,
+  the formula resolves the name to the source's current `dataflowValue()`. The two sources live in
   `../dataflow/` (`SecondsSource`, `FrameSource`); the subscriber-count lifecycle that makes them tick
   only while a cell depends on them is engine machinery (see `../dataflow/CLAUDE.md`).
 - **Pulled shape is a NUMBER** (decided Phase 5): `seconds` = epoch seconds
@@ -333,7 +330,7 @@ view funnel (`_reDeriveViewNoSettle`): rebuild the chrome + re-home the cells in
 `_reconcileViewportNoSettle` re-establishes the viewport invariant for the RESTORED view
 origin — visible cells re-placed at their slots, an off-viewport HIDDEN rich cell keeping its
 exemption, gaps filled; ONE path serves pre-F5 snapshots, whose cells are
-direct children, and post-F5 ones), then recommit every cell (rebuild `compiledFn`/`value`
+direct children, and post-F5 ones), then recommit every cell (rebuild `formula`/`value`
 AND re-declare edges), mark all stale, one drain — so a restored/duplicated sheet re-declares
 its OWN edges, RETAINS its widget-valued cells' live widgets (class match) and REBUILDS its
 presenters from values (a Color's swatch is DERIVED, spec §9.4; its churn-skip
@@ -343,7 +340,7 @@ grid, but the deserialize/duplicate path SKIPS the constructor (`Object.create`)
 cells ride the snapshot and are adopted by the re-index — never a double grid.** (This replaced Phase 3's
 "sweep every derived child then rebuild" — the cell widget makes widget state survive, which the sweep
 destroyed.) This requires the plain data classes to be
-deep-copyable: `SheetModel`/`SheetCellRecord` ride the `Duplicator`'s generic walk, `SheetError`
+deep-copyable: `SheetModel`/`SheetCellRecord` ride the `Duplicator`'s generic walk, `FormulaError`
 declares `keptByReferenceOnDeepCopy` (immutable), and the `@cells` Map clones through the
 engine's own `Map`/`Set` handlers. A cell record's derived fields are dropped on serialize
 (`@serializationTransients`) and left out of a copy (`@copyTransients`, the Duplicator's Note 5): the

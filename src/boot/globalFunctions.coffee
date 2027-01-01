@@ -555,8 +555,8 @@ boot = ->
   .then ->
     # ⚠ These two are NOT part of the reflective layer and load in EVERY artifact.
     # loading-and-compiling-coffeescript-sources defines compileFGCode, which is PRODUCT machinery,
-    # not a dev affordance: ScriptWdgt, Widget.evaluateString and the spreadsheet's
-    # FormulaCompiler all compile user-written CoffeeScript at runtime (arc 5 PR-D3 -- the compiler
+    # not a dev affordance: ScriptWdgt, Widget.evaluateString and a spreadsheet
+    # cell's Formula all compile user-written CoffeeScript at runtime (arc 5 PR-D3 -- the compiler
     # ships everywhere for the same reason). A build that dropped this would look fine until someone
     # typed a formula.
     Promise.all [

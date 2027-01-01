@@ -24,7 +24,7 @@
 # operates on RECORDS, never widgets, so correctness is independent of what is materialised.
 #
 # The data lives in @model (a SheetModel, sparse Map keyed "A1"); each cell is a SheetCellRecord
-# — a dataflow NODE. Committing an edit compiles the source once (FormulaCompiler) and marks the
+# — a dataflow NODE. Committing an edit compiles the source once (SheetCellRecord.commitSource) and marks the
 # cell stale (world.dataflow.markStale); the once-per-cycle dataflow drain then recomputes it and
 # the cell's CellWdgt repaints — the engine's FIRST live client. This widget is also the formula SCOPE
 # (`@` inside a formula is this SimpleSpreadsheetWdgt: full world access, no sandbox — spec §9.2).
@@ -182,7 +182,7 @@ class SimpleSpreadsheetWdgt extends ScrollIndicatorHostWdgt
     # selection is a single cell (0-based col/row); v1 always has one selected
     @selectedCol = 0
     @selectedRow = 0
-    # the sparse data model — this widget owns it and is its formula scope (see FormulaCompiler)
+    # the sparse data model — this widget owns it and is its formula scope (see Formula)
     @model = new SheetModel @
     # editing state (which cell is being edited; the editor WIDGET lives on the editing
     # cell, and the standard caret types straight into it); undefined / false until an edit begins
@@ -1087,7 +1087,7 @@ class SimpleSpreadsheetWdgt extends ScrollIndicatorHostWdgt
     cell = @model.cellAt address
     return unless cell? and (cell.source isnt "" or cell.widgetEntry?)
     cell.widgetEntry = undefined if cell.widgetEntry?
-    FormulaCompiler.commit cell, ""
+    cell.commitSource ""
     world.dataflow.markStale cell
     @_formulaBar?.syncNoSettle()
     return
@@ -1130,7 +1130,7 @@ class SimpleSpreadsheetWdgt extends ScrollIndicatorHostWdgt
     return undefined unless @_editCol? and @_editRow?
     @_cells.get @model.addressFor @_editCol, @_editRow
 
-  # commit: compile the source ONCE (FormulaCompiler) and mark the cell stale; the once-per-cycle
+  # commit: compile the source ONCE (SheetCellRecord.commitSource) and mark the cell stale; the once-per-cycle
   # dataflow drain (this same doOneCycle) recomputes the value and the grid repaints. The
   # source is what the user typed = the TEXT of the editor holding the caret (there is no
   # separate buffer). A blank text is a legitimate commit (it EMPTIES the cell); an UNREACHABLE
@@ -1164,7 +1164,7 @@ class SimpleSpreadsheetWdgt extends ScrollIndicatorHostWdgt
   _writeSourceNoSettle: (address, source) ->
     cell = @model.getOrCreateCellAt address
     cell.widgetEntry = undefined if cell.widgetEntry?
-    FormulaCompiler.commit cell, source
+    cell.commitSource source
     world.dataflow.markStale cell
     return
 
@@ -1311,10 +1311,10 @@ class SimpleSpreadsheetWdgt extends ScrollIndicatorHostWdgt
     else
       value.toString()
 
-  # PUBLIC: is `value` an error (a SheetError: #SYNTAX, #ERR, #LOOP)? The ONE place that asks, for
+  # PUBLIC: is `value` an error (a FormulaError: #SYNTAX, #ERR, #LOOP)? The ONE place that asks, for
   # my cells' ink and my formula bar's message.
   isErrorValue: (value) ->
-    value instanceof SheetError
+    value instanceof FormulaError
 
   # PUBLIC: the fill a cell's format sets, or undefined (CellAppearance paints it under its edges)
   fillOfAddress: (address) ->
@@ -1424,7 +1424,7 @@ class SimpleSpreadsheetWdgt extends ScrollIndicatorHostWdgt
 
   # PUBLIC: what the cell at `address` computes to — what a reference to it reads (`B3` in another
   # cell's formula): its formula's result, a widget-valued cell's EXPORTED value (a slider's number), its
-  # error (a SheetError) where its formula failed, undefined for a cell holding nothing. As of the world's
+  # error (a FormulaError) where its formula failed, undefined for a cell holding nothing. As of the world's
   # last dataflow drain: an entry is computed at the drain of the cycle it is made in, after the call that
   # made it returns, so a program reads its value from a later cycle (a macro, after a yield).
   # scripting API
@@ -1666,7 +1666,7 @@ class SimpleSpreadsheetWdgt extends ScrollIndicatorHostWdgt
 
   # ── serialization / duplication (spec §2: the engine index is derived + disposable) ──────────
 
-  # Rebuild every cell's DERIVED state (compiledFn / value / edges) from its persisted @source,
+  # Rebuild every cell's DERIVED state (formula / value / edges) from its persisted @source,
   # then mark all stale so the next drain recomputes the whole sheet in dependency order. A
   # RESTORED (deserialize) or DUPLICATED (deep-copy) sheet re-declares its OWN edges here rather
   # than serializing/copying the shared engine — the two hooks below call this.
@@ -1678,7 +1678,7 @@ class SimpleSpreadsheetWdgt extends ScrollIndicatorHostWdgt
   _recommitAllCells: ->
     return unless @model?
     @_reindexCellsNoSettle()
-    @model.forEachCell (cell) -> FormulaCompiler.commit cell, cell.source
+    @model.forEachCell (cell) -> cell.commitSource cell.source
     @model.forEachCell (cell) -> world.dataflow?.markStale cell
     return
 

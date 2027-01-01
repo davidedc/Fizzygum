@@ -312,7 +312,7 @@ class Duplicator
         # world.wallpaper, world.widgetFactory) is NOT part of the sub-structure
         # being copied — exactly as the dispatch core returns a Widget outside the
         # structure as-is; and an immutable value (Point, Rectangle, ShadowInfo,
-        # TransformSpec, SheetError) never changes, so sharing it is invisible.
+        # TransformSpec, FormulaError) never changes, so sharing it is invisible.
         # See docs/architecture/immutable-value-classes.md.
         cloneOfMe[property] = value
       else

@@ -27,7 +27,7 @@
 #                                       route via the target's `_<action>Connector` lane or a
 #                                       bare mutator, never a public self-settling setter.
 #   • dataflowNoteError(error) -> value optional: turn a mid-recompute throw into the node's
-#                                       own error VALUE (a sheet cell -> a SheetError), so the
+#                                       own error VALUE (a sheet cell -> a FormulaError), so the
 #                                       drain cannot spin on it (spec §5/§9.6).
 # A node with neither dataflowRecompute nor dataflowValue is treated as ALWAYS-CHANGED — the
 # conservative default for a source — unless it was seeded only by markNonValueChange. Equality
@@ -191,9 +191,10 @@ class DataflowEngine
     @_notifySubscriberCount producer
     return
 
-  # Remove every edge whose CONSUMER is this node (a cell re-commit drops its old references
-  # before declaring new ones).
-  removeEdgesInto: (consumer) ->
+  # Remove every edge whose CONSUMER is this node: the incoming half of a node's death
+  # (removeAllEdgesOf), wires and subscriptions included. A holder that only changes its formula drops
+  # the formula's own edges (removeReferenceEdgesInto).
+  _removeEdgesInto: (consumer) ->
     producers = @edgesTo.get consumer
     return unless producers?
     producers.forEach (producer) =>
@@ -202,11 +203,36 @@ class DataflowEngine
         outSet.forEach (rec) -> outSet.delete rec if rec.consumer is consumer
         @edgesFrom.delete producer if outSet.size is 0
       # a time SOURCE losing its last subscriber deregisters from the stepping loop (spec §6). Runs
-      # per affected producer, after the removal, so the reported count is current. removeAllEdgesOf
-      # routes a dying node's incoming edges through here too, so a deleted `seconds`/`frame` cell
-      # correctly decrements its source.
+      # per affected producer, after the removal, so the reported count is current: a dying holder
+      # of a `seconds`/`frame` formula decrements its source.
       @_notifySubscriberCount producer
     @edgesTo.delete consumer
+    return
+
+  # Remove the REFERENCE edges into this node: the plain ones, with no action and not `firesOnAnyChange`,
+  # which a formula declares for the names it reads (a cell it references, a time source). Its holder
+  # drops them as it commits a new text, before declaring the new formula's (SheetCellRecord.commitSource).
+  # It spares the WIRES into the node (records with an action: they are their producers' to cut) and
+  # any re-reading subscription (the subscriber's own to revoke, removeAnyChangeEdge). A time source
+  # losing its last subscriber deregisters from the stepping loop, as at a node's death
+  # (_removeEdgesInto).
+  removeReferenceEdgesInto: (consumer) ->
+    producers = @edgesTo.get consumer
+    return unless producers?
+    Array.from(producers).forEach (producer) =>
+      outSet = @edgesFrom.get producer
+      return unless outSet?
+      droppedOne = false
+      outSet.forEach (rec) ->
+        return unless rec.consumer is consumer and not rec.action? and not rec.firesOnAnyChange
+        outSet.delete rec
+        droppedOne = true
+      return unless droppedOne
+      @edgesFrom.delete producer if outSet.size is 0
+      # drop the reverse entry only once NO record at all is left from producer to this consumer
+      producers.delete producer if @_edgeRecords(producer, consumer).length is 0
+      @_notifySubscriberCount producer
+    @edgesTo.delete consumer if producers.size is 0
     return
 
   # Remove this node's outgoing WIRE edges — called by ensureWireEdges to clear the ground before re-declaring
@@ -324,7 +350,7 @@ class DataflowEngine
           inSet.delete node
           @edgesTo.delete rec.consumer if inSet.size is 0
       @edgesFrom.delete node
-    @removeEdgesInto node
+    @_removeEdgesInto node
     @stalePool.delete node
     @forcedPool.delete node
     @valuelessPool.delete node
@@ -388,7 +414,7 @@ class DataflowEngine
   # A time source is a pure dataflow SOURCE (dataflowValue, no dataflowRecompute) that ticks itself
   # stale via the stepping loop while — and only while — a cell depends on it. Built on first
   # subscription and kept for the world's life; the sheet's `seconds`/`frame` bindings are edges
-  # into these (FormulaCompiler.commit). Never serialized (this engine is a $wk singleton; its
+  # into these (Formula.declareTimeEdgesInto). Never serialized (this engine is a $wk singleton; its
   # own-props are never walked — see the class header).
 
   secondsSource: -> @_secondsSource ?= new SecondsSource
@@ -397,8 +423,9 @@ class DataflowEngine
 
   # Tell a producer its current subscriber count IF it cares (a time source registers/deregisters
   # in the stepping loop on the 0↔positive crossing). Count = its out-edge records = its subscriber
-  # cells (each subscribes at most once — boundNames dedup + removeEdgesInto-before-re-add on
-  # recommit). A plain producer has no subscriberCountChanged, so this returns immediately for it.
+  # holders (each subscribes at most once: a formula binds a name once, and its holder drops the old
+  # formula's edges before declaring the new one's, removeReferenceEdgesInto). A plain producer has no
+  # subscriberCountChanged, so this returns immediately for it.
   _notifySubscriberCount: (producer) ->
     return unless producer?.subscriberCountChanged?
     producer.subscriberCountChanged (@edgesFrom.get(producer)?.size ? 0)

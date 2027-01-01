@@ -16,8 +16,8 @@
 # While it has subscriber edges (a `seconds` cell) it registers in world.steppingWdgts at fps:1,
 # and its step() does exactly ONE thing: markStale itself. So about once per second the drain
 # re-runs every dependent cell, each PULLING the current value. NOTIFICATIONS CARRY NO VALUE. The
-# engine's addEdge/removeEdgesInto keep @subscriberCount and call subscriberCountChanged as cells
-# subscribe/unsubscribe, so the per-second tick EXISTS ONLY WHILE something needs it: entering the
+# engine's edge verbs keep @subscriberCount and call subscriberCountChanged as cells
+# subscribe/unsubscribe (DataflowEngine._notifySubscriberCount), so the per-second tick EXISTS ONLY WHILE something needs it: entering the
 # first `seconds` cell makes the ticker exist; deleting the last one makes it cease (spec §6).
 #
 # synchronisedStepping (fps:1, like AnalogClockWdgt): the stepping loop's synchronised branch fires
@@ -42,7 +42,7 @@ class SecondsSource extends DataflowSource
   # DataflowSource base.
 
   # Pulled by the drain (this is a pure source: no dataflowRecompute, so _processNode reads this) and
-  # by a `seconds` cell's SheetCellRecord._resolveBoundName. dateOfCurrentCycleStart is the one
+  # by a formula naming `seconds` as it computes (Formula.valueFor). dateOfCurrentCycleStart is the one
   # timestamp per cycle (cleared only at cycle END, so it is always set during the drain); the
   # dateOfPreviousCycleStart fallback keeps a value should this ever be pulled off-cycle — NEVER a
   # fresh `new Date`, which would break the one-instant-per-batch / determinism contract.

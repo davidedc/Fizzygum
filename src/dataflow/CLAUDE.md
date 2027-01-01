@@ -46,19 +46,47 @@ is core.
   them** (see below). Cadence: `fps:1` synchronised / `fps:0`. The pulled value is a NUMBER:
   `seconds` = epoch seconds from `WorldWdgt.dateOfCurrentCycleStart`; `frame` =
   `WorldWdgt.frameCount`.
+- `Formula.coffee`, `FormulaError.coffee`, `FormulaHelpers.coffee` — a text of CoffeeScript compiled
+  once into what a node computes with, the error that is a value, and the helper names every
+  formula can call ("Formulas" below).
 
 (The spreadsheet client lives in `../spreadsheet/`.)
+
+## Formulas
+
+A `Formula` is a typed text compiled ONCE (`new Formula source, clientNameScan`): the function it
+means and the names it reads, bound as the function's parameters by one scan of the source
+(comments and strings stripped). It is core because it names no client: its HOLDER, the dataflow
+node that computes with it (a sheet's cell, `SheetCellRecord`), states its own names as a pattern (a
+cell: cell addresses) and says what each is worth as the formula computes
+(`valueFor scope, clientValueOf`, `scope` being `@` inside the formula). The other names are the
+formula's own, the same for every holder: each `FormulaHelpers` static (`mix`), and the time names
+`seconds` / `frame` (`Formula.TIME_SOURCES`, one table for the scan, the value and the edge).
+
+- **Immutable and never saved.** A holder whose text changes makes a new one; it names its formula
+  among its `@serializationTransients` and `@copyTransients` (a formula holds a function, which no
+  save carries) and compiles again from its text.
+- **Errors are values** (`FormulaError`, spec §9.6): a text that does not compile makes a formula
+  whose value is a `#SYNTAX` error; a name whose value is an error makes the formula that same
+  error, before it runs; a formula that throws is caught by the engine around the holder's
+  recompute, and the holder's `dataflowNoteError` answers a `#ERR`.
+- **A formula's edges are its holder's to declare, at its commit.** The holder first drops the
+  edges of the formula it held, `removeReferenceEdgesInto` (the plain records into the node, with no
+  action and not `firesOnAnyChange`: wires into the node and re-reading subscriptions are spared),
+  then declares the new ones: its own (a cell: one from each cell it names, cycle-checked) and the
+  time names' (`Formula.declareTimeEdgesInto`).
 
 ## Time sources & the subscriber count (spec §6)
 
 A "ticking" cell is an ORDINARY node with an edge FROM a time source — there is no volatile-cell
 concept (NOMENCLATURE). The engine keeps each source ticking **only while something needs it**:
-`addEdge` / `removeEdgesInto` call `_notifySubscriberCount(producer)`, which — for a producer that
+`addEdge` and the verbs that remove an edge call `_notifySubscriberCount(producer)`, which — for a producer that
 implements `subscriberCountChanged` (a time source does; a cell does not) — reports its current
 out-edge count. The source registers in the stepping loop on the `0 → positive` crossing and
 deregisters on `positive → 0`. So entering the first `seconds` cell makes the per-second ticker
-exist; clearing the last one makes it cease. `removeAllEdgesOf` routes a dying node's incoming
-edges through `removeEdgesInto`, so deleting a `seconds` cell decrements its source too.
+exist; clearing the last one makes it cease (a cell's commit drops its old formula's edges,
+`removeReferenceEdgesInto`). `removeAllEdgesOf` drops a dying node's incoming edges too, so the
+death of a `seconds` cell decrements its source.
 
 ## Connections client (spec §8)
 
@@ -147,7 +175,7 @@ A node is any object held by identity. It MAY implement:
 | `dataflowRecompute() -> value` | a COMPUTING node's thunk (a cell's formula, a calc patch node). Absence = a pure source/sink. |
 | `dataflowValue() -> value` | current value, pulled by consumers and by the cutoff for non-computing nodes (a widget's `exportedValue()`). |
 | `dataflowApply(value)` | a RESERVED sink hook — no node implements it today; wire delivery goes through the engine's own `_deliverWireValue` instead. If ever implemented it must route via the target's `_<action>Connector` lane or a bare mutator, NEVER a public self-settling setter. |
-| `dataflowNoteError(error) -> value` | optional: turn a mid-recompute throw into the node's own error VALUE (a cell → a `SheetError`). |
+| `dataflowNoteError(error) -> value` | optional: turn a mid-recompute throw into the node's own error VALUE (a cell → a `FormulaError`). |
 
 A node with neither `dataflowRecompute` nor `dataflowValue` is treated as **always-changed**
 (the safe default for a source), unless it was seeded only by `markNonValueChange`. Equality for the equal-value cutoff is `_valuesEqual`

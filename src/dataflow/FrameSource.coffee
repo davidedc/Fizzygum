@@ -34,7 +34,7 @@ class FrameSource extends DataflowSource
   # subscriberCountChanged / step / constructor are shared verbatim with SecondsSource — see the
   # DataflowSource base.
 
-  # Pulled by the drain (pure source) and by a `frame` cell's SheetCellRecord._resolveBoundName:
+  # Pulled by the drain (pure source) and by a formula naming `frame` as it computes (Formula.valueFor):
   # the running frame counter (see the header for which frame a formula therefore sees).
   dataflowValue: ->
     WorldWdgt.frameCount

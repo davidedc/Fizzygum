@@ -14,8 +14,8 @@ class DataflowSource
   constructor: ->
     @subscriberCount = 0
 
-  # The engine calls this from addEdge / removeEdgesInto as this source gains or loses subscriber
-  # cells. Register in the stepping loop while depended-upon, deregister at zero — the source ticks
+  # The engine calls this as this source gains or loses a subscriber, the holder of a formula that
+  # names it (DataflowEngine._notifySubscriberCount, from addEdge and the verbs that remove an edge). Register in the stepping loop while depended-upon, deregister at zero — the source ticks
   # ONLY while something needs it (spec §6). Idempotent Set add/delete, so repeated same-count calls
   # are harmless.
   subscriberCountChanged: (n) ->
