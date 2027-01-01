@@ -19,8 +19,8 @@
  * Recognized non-settling families (the FAMILIES table below, per the Topic-3 inventory):
  *   *NoSettle cores · the settle tiers themselves · the private repaint verbs · notification
  *   callbacks (_reactTo* and _before*, settle-neutral by rule [J]) · the immediate geometry
- *   mutators (the apply-2x2 corners, their _apply*Base twins, _commitBounds, and the convenience
- *   movers/setters) · __ leaves (incl. __commit* and __markForRelayout) · the layout machinery
+ *   mutators (the apply-2x2 corners, their _apply*Base twins, _commitBounds and the __commit* bottoms, and
+ *   the convenience movers/setters) · the other __ leaves (__markForRelayout among them) · the layout machinery
  *   (_reLayout*, _positionAndResizeChildren, _invalidateLayout, _reFitContainer*,
  *   _reFitMyTrackingContainer*) · _*Connector entrypoints (the [P] join lane) · *DeferredSettle
  *   twins ([O]). Everything else is a plain _ helper/query, which has its OWN correct name —
@@ -28,8 +28,8 @@
  *
  * WHERE THE NAMES COME FROM. The settle tiers are READ from Widget by lib/settle-tiers.js, the
  * repaint verbs by lib/repaint-verbs.js, and the immediate geometry mutators are the named groups of
- * lib/immediate-mutators.js, which holds them to the compiled sources both ways (every entry names a method
- * defined there; every Widget-own `_apply*`/`_commit*` method is claimed by a group);
+ * lib/immediate-mutators.js, which holds every entry to a method defined in the compiled sources (check-layering.js's
+ * rule [K] holds every `_apply*`/`_commit*`/`__commit*` method, of any class, to a group);
  * each library throws when its names are stale. The rest of FAMILIES is a stated table held to the compiled
  * sources here: every entry must match a method defined there. An entry that matches nothing is a family that
  * moved, and the methods it should recognise would fall to 'plain' with nothing said.
@@ -78,7 +78,7 @@ const FAMILIES = [
   ['invalidation',      REPAINT_VERBS, 'read'],                 // the PRIVATE repaint verbs (invalidation-privacy standing rule) — settle-neutral by design
   ['callback',          [/^_reactTo[A-Z]/, /^_before[A-Z]/]],   // rule [J]/[L]
   ['immediate-mutator', IMMEDIATE_MUTATORS, 'read'],
-  ['leaf',              [/^__/]],                               // the [I] leaves, incl. __commit* and __markForRelayout
+  ['leaf',              [/^__/]],                               // the [I] leaves the row above does not name (__markForRelayout among them)
   ['layout-machinery',  [/^_reLayout/, /^_positionAndResizeChildren/, '_invalidateLayout', /^_reFitContainer/, /^_reFitMyTrackingContainer/]],
   ['connector',         [/^_\w+Connector$/]],                   // rule [P]
   ['deferred-settle',   [/DeferredSettle$/]],                   // rule [O]

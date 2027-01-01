@@ -66,8 +66,9 @@ role") applied to prose, and the same shape as the damage/dirty law in
 
 - **In a private method's name, `_apply…`, `_commit…` and `__commit…` name a geometry corner**: the widget's write
   of its own extent or place, sorted into the families of
-  [`layering-naming-convention.md`](layering-naming-convention.md) §2. `lib/immediate-mutators.js` and the
-  tier-naming gate hold every such method to its family, so a corner cannot go unchecked. A private method that is
+  [`layering-naming-convention.md`](layering-naming-convention.md) §2. The layering gate's rule [K] holds every such method, of any class, to the
+  groups of `lib/immediate-mutators.js` at the build, and the tier-naming gate to its family at run time, so a corner
+  cannot go unchecked and a method that is none cannot take the words. A private method that is
   no corner is named for what it does: a cell edit accepted (`_acceptEditNoSettle`), a pending stamp laid
   (`_layPendingStamp`), a wire value delivered (`_deliverWireValue`), a row's reflection re-read
   (`_rereadReflectionNoSettle`), a saved class record replayed (`SourceEditsRegistry._replayClassRecord`).

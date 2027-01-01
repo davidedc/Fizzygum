@@ -61,10 +61,13 @@ const isImmediateMutator = (name) =>
 ```
 
 `MUTATORS` is `buildSystem/lib/immediate-mutators.js`: the apply 2x2's NAMED groups (`polymorphicApplies`,
-`bypassTwins`, `commitCorners`, `conveniences`), asserted against src both ways — every entry names a method defined in
-src, and every Widget-own `_apply*`/`_commit*` method is claimed by a group (a method that is no corner takes another word:
-`words.md`) — so a
-renamed corner makes the gate exit 2 instead of quietly leaving rule [E]'s subject. The predicate deliberately reads two
+`bypassTwins`, `commitCorners`, `commitLeaves`, `conveniences`), a stated table held three ways. Every entry names a
+method defined in the compiled sources, so a renamed corner makes the gate exit 2 instead of quietly leaving rule
+[E]'s subject. Every method of any class named in a corner's words (`_apply…`, `_commit…`, `__commit…`) is claimed by a
+group: rule [K]'s name half, a finding at the method's header (a method that is no corner takes another word:
+`words.md`). And the tier-naming audit's three families, stated again in its page script because a page script reads
+no module, name the same methods as the groups they are (the library's `AUDIT_FAMILIES`; exit 2 when they differ):
+a corner's name, right or wrong, is settled at the build, never first by that audit's gauntlet leg. The predicate deliberately reads two
 groups: the `_apply*Base` bypass twins and the silent `_commitBounds` are not [E]'s subject (rule [K] reads all three
 corner groups; `census-nosettle-naming.js` reads every group). `isLowLevel ⊃ isImmediateMutator` (every immediate
 mutator is `_`-prefixed). **Prose must POINT at these predicates, never re-define the tiers** — any doc that says
@@ -1051,7 +1054,7 @@ lint works at all (§6).
 | **[H]** *(WARNING, non-fatal)* | a method that self-settles via `@_settleLayoutsAfter` | a GUARD `return` / `return if\|unless …` BEFORE the settle | a public settle-wrapper should be THIN; that early-return guard belongs INSIDE the `_<name>NoSettle` core (else the "already in this state" skip is split across wrapper + core) | — | **`# early-return-sanctioned: <why>`** |
 | **[I]** | a `__` leaf method (HARD-FAIL) | `@`-self-calling the re-fit seam (`_reFitContainer*`/`_announce*`), a react step (`_reLayout*`, or a repaint verb — read from Widget by `lib/repaint-verbs.js`), a schedule/settle (`_invalidateLayout`/`recalculateLayouts`/`_settleLayoutsAfter*`), or a public setter | a `__` leaf is a true bottom — it triggers NO orchestration (the lowest tier of the naming convention, §1) | tier-naming runtime audit | — (DENYLIST; `@`-self-scoped) |
 | **[J]** | a notification callback (`_reactTo*`/`_before*`) | calling `_settleLayoutsAfter` | a callback is a settle-neutral core; the gesture/structural DISPATCHER owns the one settle | notification-settle runtime audit | — |
-| **[K]** | a 2×2 apply CORNER (`_apply<Geom>` polymorphic / `_apply<Geom>Base` override-bypass twin / `_commit<Geom>AndNotify` notify-only) | a `_apply*Base` bypass twin firing the container re-fit seam (`_reFitContainer*`/`_announce*`) or DISPATCHING to its polymorphic `_apply*` sibling; a `_commit*AndNotify` corner reacting (a repaint verb / `_reLayout*`) | post-Tier-B the corners are REACT × DISPATCH: a `_apply*Base` reacts but must BYPASS the override — not fire the seam, not route the arrange apply back through `_apply*`; the notify-only corner must not react. The two statically-sound NEGATIVES; the old positive "*AndNotify reaches the seam" is retired with the seam (deleted 2026-07-01) | tier-naming runtime audit (now vacuous) | — | <!-- narration-ok: the seam's absence is why this positive check is vacuous; without it the row reads as a live check -->
+| **[K]** | a 2×2 apply CORNER (`_apply<Geom>` polymorphic / `_apply<Geom>Base` override-bypass twin / `_commit<Geom>AndNotify` notify-only); and, for its name half, any method DEF | a `_apply*Base` bypass twin firing the container re-fit seam (`_reFitContainer*`/`_announce*`) or DISPATCHING to its polymorphic `_apply*` sibling; a `_commit*AndNotify` corner reacting (a repaint verb / `_reLayout*`); a method of any class named `_apply…`, `_commit…` or `__commit…` that no group of `lib/immediate-mutators.js` claims (`K_UNCLAIMED_CORNER`: the corners' words are theirs alone — Widget defines them, a subclass only overrides one) | post-Tier-B the corners are REACT × DISPATCH: a `_apply*Base` reacts but must BYPASS the override — not fire the seam, not route the arrange apply back through `_apply*`; the notify-only corner must not react. The two statically-sound NEGATIVES; the old positive "*AndNotify reaches the seam" is retired with the seam (deleted 2026-07-01) | tier-naming runtime audit (now vacuous) | — | <!-- narration-ok: the seam's absence is why this positive check is vacuous; without it the row reads as a live check -->
 | **[L]** | a notification callback DEF (`_reactTo*`/`_before*`) | a name not matching `_(reactTo\|before)(Being\|Child\|HolderFrame)<Event>`, a `NoSettle` suffix, or a legacy fragment (`childX`/`justBeen`/`iHaveBeen`/`aboutTo`/`prepareTo`) | callbacks follow the derivable (perspective × phase) scheme | — | — |
 | **[M]** | any method DEF | a retired geometry/structural naming fragment as the name — `raw[A-Z]…` / `^silent[A-Z]` / `^fullRaw`, unconditionally (the harness, which the gate reads like src, defines no `raw*` method either: a `raw*` name that remains is a local or a field) | the `raw*`/`silent*`/`fullRaw*` geometry+structural prefixes were eliminated (§2 of the convention); lock them out — note `full[A-Z]` stays legitimate (`fullBounds`/`fullPaintInto`/…) | — | — |
 | **[N]** | any method DEF | a name matching `/^_announce\w*ToContainer$/` (the retired notify-by-mutation container seam) | the mutation-time re-fit seam was deleted 2026-07-01 and replaced by the settle-time up-edge `_reFitMyTrackingContainerAfterSettle`; this bans reviving the announce-up verbs on the DEF side (the CALL side is already [I]/[K]) | — | — | <!-- narration-ok: this rule exists to stop a deleted seam being revived, so it must name what it bans -->
@@ -1163,8 +1166,8 @@ the tests repo's runtime rigs, the world's collections and drag-embed slots (ser
 (menu sweep), an appearance's wearers (pin sweep), the app battery (census), the classes an audit prelude wraps
 (every own declarer, through `allClassFunctions()`). **Asserted** — a stated table that fails BOTH ways, on an entry
 naming nothing and on a name it should hold: `lib/pointer-handlers.js` against `ActivePointerWdgt`,
-`lib/immediate-mutators.js` against Widget's `_apply*`/`_commit*` methods (§2), the tier-naming families against every
-class's, a `*TestSupport`'s `@staticMembersToInstall` against its own class-side keys (`lib/install-edges.js`),
+`lib/immediate-mutators.js` against every class's `_apply*`/`_commit*`/`__commit*` methods (§2: rule [K]'s name half)
+and against the tier-naming families, which that audit holds to every class's at run time, a `*TestSupport`'s `@staticMembersToInstall` against its own class-side keys (`lib/install-edges.js`),
 `GATE_TOKENS`/`NOT_GATED` against every `console.error "<TOKEN>` (its selftest), and every exclusion table beside a
 derivation (`NOT_POSITIONAL`, the rig's `NOT_EMPTIED_BY_THE_TEARDOWN`, the census's `KNOWN_MOVERS`). Two invariants
 make either shape trustworthy: **a derivation that finds nothing FAILS** (exit 2 / `*_VACUOUS`), because an empty set

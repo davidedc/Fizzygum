@@ -300,6 +300,11 @@ const LEAF_FORBIDDEN = new RegExp('@\\s*(_reFitContainer\\w*|_announce\\w*|_reLa
 // polymorphic box commit _applyGrantedBounds. Scoped to the 2x2 CORNERS only: the convenience movers/setters
 // (_move*/_set*/_resize*) delegate to a polymorphic _apply* corner freely, so they are NOT subjects. The corners are
 // the groups of lib/immediate-mutators.js (asserted against src there), read by membership, never by name shape.
+//   THE NAME HALF: the corners' words are theirs alone. A method of ANY class named `_apply…`, `_commit…` or
+// `__commit…` that no group claims is a finding at its header (K_UNCLAIMED_CORNER, MUTATORS.isUnclaimedCornerName): the
+// rules above and the tier-naming audit judge a method by these names, so a method that takes the words without
+// being a corner is judged by none of them here and refused by that audit at run time, which only the gauntlet plays.
+// It covers the retired `_apply*AndNotify` suffix too: no group claims such a name.
 const BYPASS_TWINS = new Set(MUTATORS.bypassTwins);           // the override-bypass _apply*Base twins
 const COMMIT_CORNERS = new Set(MUTATORS.commitCorners);       // the silent commit corner
 const APPLY_CORNER = new Set([...MUTATORS.polymorphicApplies, ...BYPASS_TWINS, ...COMMIT_CORNERS]);   // the polymorphic applies | the bypass twins | the commit corner
@@ -444,7 +449,6 @@ const LEGACY_CALLBACK_FRAGMENT = /^(child[A-Z]|justBeen|iHaveBeen|aboutTo|prepar
 const FRAGMENT_BANNED = /^(silent[A-Z]|raw[A-Z]|fullRaw)/;
 // (no allowlist: the ban is unconditional over the compiled sources, the harness included; a raw* name that remains
 // there is a local or a field, never a method name.)
-const APPLY_ANDNOTIFY_BANNED = /^_apply\w*AndNotify$/;  // [M] the retired _apply*AndNotify polymorphic-apply suffix (Tier B, 2026-07-02): the corners dropped it to the bare _apply* once the notify seam was deleted (2026-07-01). NB _commit*AndNotify is a DIFFERENT (collapsed) corner, deliberately not caught here.
 
 // [N] the retired notify-by-mutation CONTAINER SEAM must not be re-defined (Opt-4 hygiene guard, 2026-07-01). The two
 // announce-verbs (_announceGeometryChangeToContainer / _announceLayoutPropertyChangeToContainer) were the mutation-time
@@ -668,7 +672,8 @@ function checkFile(file, violations, gCtx, warnings) {
             if (LEGACY_CALLBACK_FRAGMENT.test(tier)) violations.push(rules.fired('L_LEGACY_CALLBACK_FRAGMENT', `[L] legacy callback fragment ${b.method}() — use the _(reactTo|before)(Being|Child|HolderFrame)<Event> scheme (layering/naming convention §3/§4)  — ${rel}:${n + 1}`));
             // [M] retired geometry/structural naming fragments (raw* / silent* / fullRaw — see consts above; raw-pixel accessors allowlisted).
             if (FRAGMENT_BANNED.test(tier)) violations.push(rules.fired('M_RETIRED_FRAGMENT', `[M] retired naming fragment ${b.method}() — the raw*/silent*/fullRaw geometry+structural prefixes were eliminated (§6/§3d); use the _apply*/_commit*/__ tier names. (layering/naming convention §4)  — ${rel}:${n + 1}`));
-            if (APPLY_ANDNOTIFY_BANNED.test(tier)) violations.push(rules.fired('M_RETIRED_ANDNOTIFY', `[M] retired apply-notify suffix ${b.method}() — the _apply*AndNotify corners were renamed to the bare polymorphic _apply* (Tier B, 2026-07-02, docs/archive/layout-optimizations-and-oo-cleanup-plan.md §3); "AndNotify" asserted a notify seam deleted 2026-07-01. Use _apply* (polymorphic) or _apply*Base (override-bypass twin). (layering/naming convention §4)  — ${rel}:${n + 1}`));
+            // [K] a corner's words on a method that is none (the header's [K] paragraph): asked of every header, so of every class.
+            if (MUTATORS.isUnclaimedCornerName(tier)) violations.push(rules.fired('K_UNCLAIMED_CORNER', `[K] ${b.method}() is named as a geometry corner and is none — _apply…, _commit… and __commit… name the corners and their bottoms, which Widget defines and a subclass only overrides; name the method for what it does (docs/architecture/words.md). A corner that IS new joins its group in buildSystem/lib/immediate-mutators.js and its family in the tier-naming audit's table. (layering/naming convention §2)  — ${rel}:${n + 1}`));
             // [N] retired notify-by-mutation container seam (see the SEAM_VERB_BANNED const above): the deleted _announce*ToContainer verbs must not return as a def.
             if (SEAM_VERB_BANNED.test(tier)) violations.push(rules.fired('N_RETIRED_SEAM_VERB', `[N] retired container-seam verb ${b.method}() — the notify-by-mutation re-fit seam (_announce*ToContainer) was deleted 2026-07-01 and replaced by the settle-time up-edge _reFitMyTrackingContainerAfterSettle; do NOT re-introduce a mutation-driven container notification (assessment §4.1 / §6 rulebook rule 2)  — ${rel}:${n + 1}`));
           }
