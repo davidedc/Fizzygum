@@ -1237,6 +1237,25 @@ Added by U3, under a heading for this plan (each one line, pointing here):
 - [ ] **Two tests fail played alone at `--speed=normal`, before the node-as-cell plan too** — `macroSpreadsheetResizeViewport` (a title-bar drag lands its window at 8@8, not 20@10) and `macroInspectorFindsByName` (past the single runner's two-minute bound); green at the suite's speed — a watching browser's default, medium.
 ```
 
+Added after the close, from what the plan and its run had left in prose:
+
+```
+- [ ] ⛔ **The wait between typing a node's formula and seeing its value** — the output box keeps the old value until a click elsewhere or Escape; the owner's look at the built thing, which decides the mark on the formula box too (the plan's §6.2).
+- [ ] **Only the gauntlet holds a private `_apply…`/`_commit…` name outside `Widget` to its family** — a wrong one passes the build and the presuite and costs a whole gauntlet (two arcs met it); the names are in the source, so a build gate could read them (the plan's §5.9) — tooling, medium.
+```
+
+Noted, not queued (a limit by design, a record left as written, or one nobody reaches through the product):
+
+- The two experimental nodes, `RegexSubstitutionPatchNodeWdgt` and `DiffingPatchNodeWdgt`, compute by their own code
+  (item 5, §6.1).
+- `docs/plans/dataflow-engine-implementation-plan.md` names `FormulaCompiler` and `SheetError`: stamp it if it is ever
+  archived (item 6).
+- A node's formula typed as a function shows the function's own text, and a slider it drives reads `NaN`; no badge is
+  built for it (§6.3 item 10). No compatibility is owed to the old form.
+- This plan's `check-new-references.js` counts a Finder `.DS_Store` as an unlisted file, so it can fail in a tree a
+  person has browsed and never in a fresh clone ("As built"). A plan that copies the program skips that name, as the
+  build's readers of the tests repository do (`LEFTOVER_FILES`, `buildSystem/lib/tests-repo-code.js`).
+
 ---
 
 ## 12. References
