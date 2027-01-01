@@ -2408,7 +2408,7 @@ class WorldWdgt extends IconGridPanelWdgt
     # its margin makes it the focus, and selecting it selects its plane, its first such child, as a
     # click on the plane's empty area does.
     while focus.resolvesEditorSelectionToContent?()
-      focus = focus.childrenNotHandlesNorCarets()?[0]
+      focus = focus.childrenInLayout()?[0]
       return undefined unless focus?
     # A list ROW (MenuItemWdgt; a menu's rows are chrome and never selected) is the selectable UNIT, and
     # it is FULL-WIDTH in its list; but a click lands on its tight LABEL child (the deepest widget).
@@ -2573,7 +2573,7 @@ class WorldWdgt extends IconGridPanelWdgt
   _widgetSeenThroughIslands: (aWdgt) ->
     figure = aWdgt
     while figure.resolvesEditorSelectionToContent?()
-      onlyContents = figure.childrenNotHandlesNorCarets()
+      onlyContents = figure.childrenInLayout()
       break unless onlyContents.length is 1
       figure = onlyContents[0]
     figure
@@ -4127,7 +4127,7 @@ class WorldWdgt extends IconGridPanelWdgt
   # scripting API
   desktopWidgets: ->
     widgets = []
-    for child in @childrenNotHandlesNorCarets() by -1
+    for child in @childrenInLayout() by -1
       widget = @_widgetSeenThroughIslands child
       widgets.push widget  unless widget.isTransientPopUp?()
     widgets
@@ -4550,7 +4550,7 @@ class WorldWdgt extends IconGridPanelWdgt
   # scripting API
   binContents: ->
     @storageSorter.drainPendingSort()
-    (@_widgetSeenThroughIslands each for each in @binWdgt.viewport.contents.childrenNotHandlesNorCarets())
+    (@_widgetSeenThroughIslands each for each in @binWdgt.viewport.contents.childrenInLayout())
 
   # WHAT RESTS ON THE SHELF, by data: the widgets closed but still reached (through a shortcut or a
   # wire), each seen through the island that turns it, the pending sort run first, as binContents runs and
@@ -4558,7 +4558,7 @@ class WorldWdgt extends IconGridPanelWdgt
   # scripting API
   shelfContents: ->
     @storageSorter.drainPendingSort()
-    (@_widgetSeenThroughIslands each for each in @shelfWdgt.childrenNotHandlesNorCarets())
+    (@_widgetSeenThroughIslands each for each in @shelfWdgt.childrenInLayout())
 
   # THE BIN'S WINDOW, opened as a press on the bin's icon opens it (BinOpenerWdgt._activateMyTile asks
   # me, `beside` its icon): a bin not on the desktop unfolds in a fresh window at its first place; an

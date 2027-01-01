@@ -47,7 +47,7 @@ class DocumentWdgt extends MakerDocumentWdgt
   # changed = anything but the one starting paragraph, still reading the starting text; read among my
   # page's items a layout counts, so the edit's chrome on it (the caret, each paragraph's grip) is no change
   hasStartingContentBeenChangedByUser: ->
-    items = @contents.contents.childrenNotHandlesNorCarets()
+    items = @contents.contents.childrenInLayout()
     !(
       items.length == 1 and
       items[0] instanceof SimpleTextWdgt and

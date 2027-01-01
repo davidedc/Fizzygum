@@ -114,7 +114,7 @@ class VerticalStackPanelWdgt extends ClippingWdgt
   _indexForDropAt: (positionInPlane) ->
     return undefined unless positionInPlane?
     dropY = Math.round positionInPlane.y
-    for w in @childrenNotHandlesNorCarets()
+    for w in @childrenInLayout()
       return @children.indexOf w if w.center().y > dropY
     undefined
 
@@ -298,7 +298,7 @@ class VerticalStackPanelWdgt extends ClippingWdgt
   # enclosing stack/viewport measuring a nested stack.
   preferredExtentForWidth: (availW) ->
     availForContents = availW - @padding - @_leftPadding()
-    children = @childrenNotHandlesNorCarets()
+    children = @childrenInLayout()
     totalHeight = 0
     for widget, i in children
       if @constrainContentWidth
@@ -324,7 +324,7 @@ class VerticalStackPanelWdgt extends ClippingWdgt
   # preferredExtentForWidth is deliberately NOT applied here -- the viewport does its own viewport grow,
   # and the frame wants the NATURAL children union.
   subWidgetsMergedPreferredBounds: (availW) ->
-    kids = @childrenNotHandlesNorCarets()
+    kids = @childrenInLayout()
     return undefined if kids.length == 0
     avail = (availW ? @width()) - @padding - @_leftPadding()
     merged = undefined
@@ -353,9 +353,9 @@ class VerticalStackPanelWdgt extends ClippingWdgt
     stackHeight = 0
     verticalPadding = 0
 
-    childrenNotHandlesNorCarets = @childrenNotHandlesNorCarets()
+    childrenInLayout = @childrenInLayout()
 
-    childrenNotHandlesNorCarets.forEach (widget) =>
+    childrenInLayout.forEach (widget) =>
       unless widget.layoutSpec?.isStackElementActive?()
         widget.initialiseDefaultVerticalStackLayoutSpec()
         # a kept spec may come from a FRAME-content life — this adoption makes it a stack
@@ -364,7 +364,7 @@ class VerticalStackPanelWdgt extends ClippingWdgt
         widget._contentStackSpec.captureInitialPlacement widget, @
         widget._setLayoutSpec widget._contentStackSpec
 
-    childrenNotHandlesNorCarets.forEach (widget, childIndex) =>
+    childrenInLayout.forEach (widget, childIndex) =>
       # top border above the first element, inter-element gap above the rest
       verticalPadding += if childIndex == 0 then @padding else @interElementGap()
       elementHeight = undefined   # set in the else-branch from the handed-forward resize result; see stackHeight += below
@@ -434,7 +434,7 @@ class VerticalStackPanelWdgt extends ClippingWdgt
 
     newHeight = stackHeight + verticalPadding + @padding
 
-    if !@tight or childrenNotHandlesNorCarets.length == 0
+    if !@tight or childrenInLayout.length == 0
       newHeight = Math.max newHeight, @height()
 
     # Apply my arranged height via the override-bypassing base apply: it commits my frame + repaints WITHOUT

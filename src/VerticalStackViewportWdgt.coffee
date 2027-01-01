@@ -45,9 +45,9 @@ class VerticalStackViewportWdgt extends ViewportWdgt
     super
 
     if @contents?
-      childrenNotHandlesNorCarets = @childrenNotHandlesNorCarets @contents
+      childrenInLayout = @childrenInLayout @contents
 
-    @_addEditingLockMenuEntries menu, childrenNotHandlesNorCarets
+    @_addEditingLockMenuEntries menu, childrenInLayout
     # surface the edit-layout toggle on the DOCUMENT's own menu (what the user right-clicks),
     # targeting the inner stack that owns the scaffold — same reach-into-contents shape as
     # the editing-lock entries above

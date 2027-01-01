@@ -82,9 +82,9 @@ class ToolPanelWdgt extends PanelWdgt
 
       aWdgt = @_cellFor aWdgt, lid  unless aWdgt.standsAsAToolCell?()
 
-      childrenNotHandlesNorCarets = @childrenNotHandlesNorCarets()
+      childrenInLayout = @childrenInLayout()
 
-      dropSlot = @_findDropSlot positionInPlane, childrenNotHandlesNorCarets
+      dropSlot = @_findDropSlot positionInPlane, childrenInLayout
 
       if dropSlot?
         super aWdgt, Object.assign {}, opts, atIndex: dropSlot
@@ -122,7 +122,7 @@ class ToolPanelWdgt extends PanelWdgt
     cell._invalidateLayout()
     cell
 
-  # Where among `children` (a childrenNotHandlesNorCarets list) does a payload dropped at `posInPlane`
+  # Where among `children` (a childrenInLayout list) does a payload dropped at `posInPlane`
   # -- the release point expressed in MY plane (the drop dispatcher maps it, ActivePointerWdgt.drop)
   # -- land? The sibling insertion index (one past a cell whose right half holds the point; a cell
   # reaches the least gap past its right and bottom edges), or undefined when the point is over no
@@ -156,7 +156,7 @@ class ToolPanelWdgt extends PanelWdgt
   # my tool cells, in strip order: every content child except the overflow chevron, which is
   # chrome I place myself rather than a tool the strip offers.
   _toolCells: ->
-    (w for w in @childrenNotHandlesNorCarets() when w isnt @overflowChevron)
+    (w for w in @childrenInLayout() when w isnt @overflowChevron)
 
   # What sits BEHIND the chevron right now: each CELL the arrange hid. The chevron asks me at pop
   # time and builds its remainder menu from the answer, so the menu is DERIVED at open rather than

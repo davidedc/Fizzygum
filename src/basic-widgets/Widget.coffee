@@ -936,8 +936,8 @@ class Widget extends TreeNode
   # containers (StretchableWidgetContainerWdgt, StretchablePanelWdgt,
   # VerticalStackViewportWdgt, DrawingViewportWdgt). The children list varies by
   # container (the viewports source it from @contents), so it is passed in.
-  _addEditingLockMenuEntries: (menu, childrenNotHandlesNorCarets) ->
-    if childrenNotHandlesNorCarets? and childrenNotHandlesNorCarets.length > 0
+  _addEditingLockMenuEntries: (menu, childrenInLayout) ->
+    if childrenInLayout? and childrenInLayout.length > 0
       menu.addLine()
       if !@dragsDropsAndEditingEnabled
         menu.addMenuItem "Enable editing", @, "enableDragsDropsAndEditing", toolTip: "lets you drag content in and out"
@@ -2236,14 +2236,14 @@ class Widget extends TreeNode
       screenPos = @localPointToScreen planePos
       @_applyMoveTo screenPos.round() if screenPos isnt planePos
       return @
-    kids = island.childrenNotHandlesNorCarets()
+    kids = island.childrenInLayout()
     if kids? and kids.length == 1 and kids[0] == @
       # sole content: reuse; climb to the outermost island of the sole-content chain
       figure = island
       loop
         outer = figure._enclosingNonIdentityIsland()
         break if !outer?
-        outerKids = outer.childrenNotHandlesNorCarets()
+        outerKids = outer.childrenInLayout()
         break if !(outerKids? and outerKids.length == 1 and outerKids[0] == figure)
         figure = outer
       # §7.5 Bug G (reparent-transparency, PICK-UP NORMALIZATION): a PINNED anchor (Bug-D
@@ -2388,7 +2388,7 @@ class Widget extends TreeNode
     figure = @
     loop
       break if !figure._materializedBySugar
-      content = figure.childrenNotHandlesNorCarets()?[0]
+      content = figure.childrenInLayout()?[0]
       break if !content?
       figure = content
     figure
@@ -2449,7 +2449,7 @@ class Widget extends TreeNode
   # unchanged (not a sugar island, or still non-identity ⇒ I stay a relative wrapper). Off any island ⇒ me.
   _unwrapIfIdentitySugarNoSettle: ->
     return @ if !(@_materializedBySugar and @transformSpec?.isIdentity())
-    content = @childrenNotHandlesNorCarets()?[0]
+    content = @childrenInLayout()?[0]
     return @ if !content?
     content._dematerializeSugarIslandIfIdentityNoSettle @
     content
@@ -2959,7 +2959,7 @@ class Widget extends TreeNode
   # viewport a level up past my non-tracking @contents PanelWdgt (@parent.parent), and my direct parent
   # (stack/window). _reFitContainer gates on _reLayoutChildren?, so a non-tracking parent is a no-op. OVERLAY
   # CHROME (carets, resize handles -- isLayoutInert) is excluded from every container's content-bounds
-  # (TreeNode.childrenNotHandlesNorCarets), so re-fitting for it would be pure waste -- skip it. (Capability
+  # (TreeNode.childrenInLayout), so re-fitting for it would be pure waste -- skip it. (Capability
   # `?()`, not a Widget base default -- type-test-elimination convention.) docs/archive/proper-layouts-geometry-seam-removal-plan.md.
   _reFitMyTrackingContainerAfterSettle: ->
     return if @isLayoutInert?()
@@ -6179,13 +6179,13 @@ class Widget extends TreeNode
 
     whereToAct.enableDrops()
 
-    childrenNotHandlesNorCarets = @childrenNotHandlesNorCarets whereToAct
+    childrenInLayout = @childrenInLayout whereToAct
 
     # THE EDIT-MODE GRANT: every text item of what I flip is made editable, a label built without it
     # included. Taking it back is no flip's business: in view mode a text refuses typing by asking
     # where it stands (StringWdgt.isTextEntryField), so the flip to view mode writes nothing on it.
-    if childrenNotHandlesNorCarets?
-      for each in childrenNotHandlesNorCarets
+    if childrenInLayout?
+      for each in childrenInLayout
         each._unlockFromPanels()
         each.contrastOutFromPanelColor?()
         if each.isEditable?
@@ -6235,10 +6235,10 @@ class Widget extends TreeNode
 
     whereToAct.dragsDropsAndEditingEnabled = false
 
-    childrenNotHandlesNorCarets = @childrenNotHandlesNorCarets whereToAct
+    childrenInLayout = @childrenInLayout whereToAct
 
-    if childrenNotHandlesNorCarets?
-      for each in childrenNotHandlesNorCarets
+    if childrenInLayout?
+      for each in childrenInLayout
         each.lockToPanels()
         each.blendInWithPanelColor?()
 
@@ -6703,7 +6703,7 @@ class Widget extends TreeNode
       # re-fit (_reFitMyTrackingContainerAfterSettle, §4.3), and climbing in-pass would hit the FLOWRULE throw below.
       return unless (@_reLayoutChildren? and not world?._recalculatingLayouts)
     # INERT-RECEIVER branch: a free-floating + inert overlay (caret / resize handle) has no parent layout to climb
-    # into, and is excluded from every container's content-bounds (childrenNotHandlesNorCarets), so re-running its
+    # into, and is excluded from every container's content-bounds (childrenInLayout), so re-running its
     # _reLayout re-fits NOTHING above it. The climb, the flow-rule throw, and the careless-push audit below are
     # therefore all structurally INAPPLICABLE -- they PASS here, they are not silenced (the worry this resolves:
     # docs/archive/unify-layout-enqueue-primitives-plan.md §2). So enqueue just me, no climb. Gated on BOTH predicates so no

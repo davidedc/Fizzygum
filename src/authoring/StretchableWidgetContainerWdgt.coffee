@@ -234,9 +234,9 @@ class StretchableWidgetContainerWdgt extends Widget
     if @_contentStackSpec?.canSetHeightFreely
       return super  # Path B: propagate the resulting height. See Widget._setWidthSizeHeightAccordingly.
 
-    childrenNotHandlesNorCarets = @childrenNotHandlesNorCarets @contents
+    childrenInLayout = @childrenInLayout @contents
 
-    if childrenNotHandlesNorCarets.length != 0
+    if childrenInLayout.length != 0
       if !@ratio?
         @ratio = @width() / @height()
         unless @_contentStackSpec?.isFrameContentSpec?()
@@ -253,7 +253,7 @@ class StretchableWidgetContainerWdgt extends Widget
   # lazy-init side effect (@ratio + canSetHeightFreely).
   preferredExtentForWidth: (availW) ->
     if @_contentStackSpec?.canSetHeightFreely then return super
-    if (@childrenNotHandlesNorCarets @contents).length != 0
+    if (@childrenInLayout @contents).length != 0
       ratio = @ratio ? (@width() / @height())
       new Point availW, Math.round(availW / ratio)
     else
@@ -293,7 +293,7 @@ class StretchableWidgetContainerWdgt extends Widget
   # (the rows both build: Widget._addEditingLockMenuEntries).
   addWidgetSpecificMenuEntries: (widgetOpeningThePopUp, menu) ->
     super
-    @_addEditingLockMenuEntries menu, @childrenNotHandlesNorCarets()
+    @_addEditingLockMenuEntries menu, @childrenInLayout()
 
   # I coordinate drags/drops/editing for my StretchablePanelWdgt child, which hands its
   # enable/disable to me (its cores ask this query rather than `@parent instanceof

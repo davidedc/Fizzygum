@@ -35,7 +35,7 @@ class ToolFeedbackWdgt extends CanvasWdgt
 
   #: layout
 
-  # the surface's arrange leaves me where the reconcile puts me (TreeNode.childrenNotHandlesNorCarets)
+  # the surface's arrange leaves me where the reconcile puts me (TreeNode.childrenInLayout)
   isLayoutInert: -> true
 
   #: drawing

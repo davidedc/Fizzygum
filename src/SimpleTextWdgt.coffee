@@ -78,11 +78,11 @@ class SimpleTextWdgt extends TextWdgt
     menu.removeConsecutiveLines()
 
   # Am I my viewport's LONE text: directly on its plane, with nothing beside me that a layout counts (the
-  # caret, a handle, a document item's grip are layout-inert: childrenNotHandlesNorCarets)? Then my
+  # caret, a handle, a document item's grip are layout-inert: childrenInLayout)? Then my
   # viewport wraps exactly while I do.
   _isMyViewportsLoneText: ->
     return false unless @_amIDirectlyInsideViewport()
-    @parent.childrenNotHandlesNorCarets().length is 1
+    @parent.childrenInLayout().length is 1
 
   # MY SOFT WRAP, flipped -- what my chain's "Soft wrap" row does. A contained text re-lays its own
   # box as it flips (setSoftWrap), and a viewport's lone text takes its viewport with it.

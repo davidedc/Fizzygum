@@ -440,7 +440,9 @@ class TreeNode
         searchActuallyOngoing = true
     return undefined
 
-  childrenNotHandlesNorCarets: (whereToAct = @) ->
+  # The children a layout places: every child but the layout-inert chrome standing among them
+  # (isLayoutInert: a resize handle, a caret, a tool's feedback).
+  childrenInLayout: (whereToAct = @) ->
     whereToAct.children.filter (w) ->
       !w.isLayoutInert?()
 

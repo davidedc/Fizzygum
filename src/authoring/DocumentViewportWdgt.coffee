@@ -223,9 +223,9 @@ class DocumentViewportWdgt extends VerticalStackViewportWdgt
     @_scheduleRelayoutRespectingPhase()
 
   makeAllContentIntoTemplates: ->
-    childrenNotHandlesNorCarets = @childrenNotHandlesNorCarets @contents
+    childrenInLayout = @childrenInLayout @contents
 
-    for w in childrenNotHandlesNorCarets
+    for w in childrenInLayout
       w.isTemplate = true
 
   addNormalParagraph: (text) ->

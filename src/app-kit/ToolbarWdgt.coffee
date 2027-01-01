@@ -250,7 +250,7 @@ class ToolbarWdgt extends ViewportWdgt
   # ticked by the tool's currentChoice and enabled while it has something to act on.
   # markNonValueChange: what moved is not my value (I have none to deliver).
   noteToolStatesChanged: ->
-    for cell in @contents.childrenNotHandlesNorCarets()
+    for cell in @contents.childrenInLayout()
       cell.noteItemStateChanged?()
     world.dataflow?.markNonValueChange @
     return
@@ -300,7 +300,7 @@ class ToolbarWdgt extends ViewportWdgt
   # MY KEYED CELLS, in my strip's order, each with its key: each cell whose tool stands for a key of my
   # roster (_rosterKeyOf), never a cell of no key (an undo's), which my reconcile leaves as it is.
   _keyedCells: ->
-    ({key, cell} for cell in @contents.childrenNotHandlesNorCarets() when (key = @_rosterKeyOf cell.glassBoxItem?())?)
+    ({key, cell} for cell in @contents.childrenInLayout() when (key = @_rosterKeyOf cell.glassBoxItem?())?)
 
   # THE CELLS THAT STAY, of my keyed cells `held` (in my strip's order) against `keys`: each cell whose key
   # `keys` lacks is destroyed, and the cells of the keys that stay are kept while they stand in the keys'

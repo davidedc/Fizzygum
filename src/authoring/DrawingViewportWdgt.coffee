@@ -57,7 +57,7 @@ class DrawingViewportWdgt extends ViewportWdgt
   # (StretchableWidgetContainerWdgt._paneShowingMeAsItsPage).
   drawingPage: ->
     return undefined unless @contents?
-    for figure in @contents.childrenNotHandlesNorCarets()
+    for figure in @contents.childrenInLayout()
       page = @pageInFigure figure
       return page  if page?
     undefined
@@ -144,6 +144,6 @@ class DrawingViewportWdgt extends ViewportWdgt
     super
 
     if @contents?
-      childrenNotHandlesNorCarets = @childrenNotHandlesNorCarets @contents
+      childrenInLayout = @childrenInLayout @contents
 
-    @_addEditingLockMenuEntries menu, childrenNotHandlesNorCarets
+    @_addEditingLockMenuEntries menu, childrenInLayout

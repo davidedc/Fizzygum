@@ -74,7 +74,7 @@ class StretchablePanelWdgt extends PanelWdgt
   # see _reLayout below) -- my COMPLETE child rule, asked by the __add seed, the world's
   # drain stations and my arrange (see Widget.consumesFractionalGeometryOf): layout-inert
   # chrome (handles / carets) is never a reflow subject, exactly as my
-  # arrange's childrenNotHandlesNorCarets excludes it, and a child whose spec OWNS its
+  # arrange's childrenInLayout excludes it, and a child whose spec OWNS its
   # placement (a division cell, a corner knob: Widget.isFreeFloating) keeps no record -- the
   # base pass my _reLayout's trailing super runs places it from its own spec (the division
   # arrange, the corner pass), as the desktop's corner pass places its furniture.
@@ -107,7 +107,7 @@ class StretchablePanelWdgt extends PanelWdgt
   # an empty page takes any shape, and its next first widget crystallizes the shape it then has.
   _giveUpProportionsIfEmpty: ->
     return  unless @parent?.setRatio? and @parent.ratio?
-    @parent.resetRatio()  if @childrenNotHandlesNorCarets().length is 0
+    @parent.resetRatio()  if @childrenInLayout().length is 0
 
   # no super: the notification hook is ?.-dispatched with no base implementation — the
   # scroll-holder relay lives on ScrolledPaneWdgt, a plane role a stretchable never plays
@@ -115,9 +115,9 @@ class StretchablePanelWdgt extends PanelWdgt
     # only set ratio with the first added child
     # the following ones don't change it
     if @parent?.setRatio? and !@parent.ratio?
-      childrenNotHandlesNorCarets = @childrenNotHandlesNorCarets()
+      childrenInLayout = @childrenInLayout()
 
-      if childrenNotHandlesNorCarets.length != 0
+      if childrenInLayout.length != 0
         @parent.setRatio @width() / @height()
 
 
@@ -130,7 +130,7 @@ class StretchablePanelWdgt extends PanelWdgt
 
     @_repaintAsOneUnit =>
 
-      childrenNotHandlesNorCarets = @childrenNotHandlesNorCarets()
+      childrenInLayout = @childrenInLayout()
 
       # The engine-standard GRANT-BOUNDS arrange (spec-unification arc, closing the founding
       # "antipattern" TODO): each consumed child is granted the integer box its
@@ -142,7 +142,7 @@ class StretchablePanelWdgt extends PanelWdgt
       # _applyExtent's schedule-valve gives a resized composite interior (wrapping text,
       # nested scroll) its deferred second re-lay. Base _reLayout provides exactly those on
       # the granted path — see the imposer comment in Widget._moveInDesktopToFractionalPosition.
-      for w in childrenNotHandlesNorCarets
+      for w in childrenInLayout
         # the SAME membership rule the __add seed and the world drains ask (D10): a
         # child whose spec owns its placement is placed by the base pass below (super) —
         # skip it, don't undefined-deref
@@ -187,7 +187,7 @@ class StretchablePanelWdgt extends PanelWdgt
 
   addWidgetSpecificMenuEntries: (widgetOpeningThePopUp, menu) ->
     super
-    @_addEditingLockMenuEntries menu, @childrenNotHandlesNorCarets()
+    @_addEditingLockMenuEntries menu, @childrenInLayout()
 
   # THE EDIT-MODE RELAY. A container that coordinates editing for its children
   # (coordinatesDragsDropsAndEditingForChildren?() -- a slide's, a dashboard's StretchableWidgetContainerWdgt)

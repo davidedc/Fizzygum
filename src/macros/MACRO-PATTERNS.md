@@ -387,7 +387,7 @@ Run a new test both ways before calling it done: `node scripts/run-macro-test-he
   repositions the contents so `world.caret` sits in the viewport; it is called from `CaretWdgt.gotoSlot` (`:147`, gated on the caret
   being directly inside a scrollable panel), which fires on a click-placement or an arrow key — not on a wheel. Fixture: a small `new
   DocumentViewportWdgt` + `doc.addNormalParagraph lorem` ×N so it OVERFLOWS; place the caret in the default (editable) paragraph
-  (`@moveToAndClickAtFractionOf_InputEvents (doc.contents.childrenNotHandlesNorCarets())[0], [fx,fy]`), then `@wheelOn_InputEvents doc,
+  (`@moveToAndClickAtFractionOf_InputEvents (doc.contents.childrenInLayout())[0], [fx,fy]`), then `@wheelOn_InputEvents doc,
   bigDelta` scrolls the caret OUT of view (it STAYS out — the scroll did not recall it), and `@syntheticEventsShortcutsAndSpecialKeys_InputEvents
   "ArrowRight"` MOVES it → the document scrolls back to reveal it. First caret-auto-scroll test.
 - **Caret stays visible while EDITING in a scroll panel** (`macroEditingStringInScrollablePanelCaretAlwaysVisible`): the bare-`ViewportWdgt`
@@ -526,7 +526,7 @@ Run a new test both ways before calling it done: `node scripts/run-macro-test-he
   button"`: the end of its last line), never `openMenuOf` the text.
 - **Add an indented paragraph to a document via its layout menu** (`macroSimpleDocumentCanAddIndentedParagraph`): a
   `DocumentViewportWdgt` ships ONE editable default paragraph ("A small string … here another.") as its first content child
-  (`(doc.contents.childrenNotHandlesNorCarets())[0]`) — reformat THAT (add a Lorem paragraph below for reflow context). Drive its
+  (`(doc.contents.childrenInLayout())[0]`) — reformat THAT (add a Lorem paragraph below for reflow context). Drive its
   own row of the hierarchy menu, found by the widget (`@moveToRowOfMenuStandingForAndClick_InputEvents menu, target`; it reads
   "Text") → `"Layout in stack"` submenu (`VerticalStackLayoutSpec.coffee:42-53`): `"Base width…"` opens a PromptWdgt
   (narrows the box), `"Align right"` (setAlignmentToRight) moves the box to the document's right edge; then click in, `Meta+a`, and type
@@ -1076,7 +1076,7 @@ Run a new test both ways before calling it done: `node scripts/run-macro-test-he
   strip BACKGROUND, clear of the collapse button) re-expands it.
 - **The toolbar grid: packed while it fits, spread only while full, a grid in a box**
   (`macroToolbarGridPacksAndSpreadsOnlyWhenFull`, decision record `docs/archive/toolbar-grid-and-bar-run.md`): read a toolbar's
-  cells from its grid, `toolbar.contents.childrenNotHandlesNorCarets()` less `toolbar.contents.overflowChevron` and less any
+  cells from its grid, `toolbar.contents.childrenInLayout()` less `toolbar.contents.overflowChevron` and less any
   hidden cell (`cell.isVisible`), in strip order. Two Docs Maker windows of different widths give both docked cases at once
   (900 wide fits all ten text tools; 370 overflows): assert the packed band by its pitch
   (`theme.toolThumbnailSize + theme.toolInternalPadding` between neighbours, `theme.toolAlongPadding` in from the strip's start)
@@ -2756,7 +2756,7 @@ Run a new test both ways before calling it done: `node scripts/run-macro-test-he
   `StretchableWidgetContainerWdgt` letterboxes the panel at wide sizes — expected, and it gives the fractions a second
   imposition size for free. To reach a CHILD window inside the panel, walk from the returned window:
   `panel = win.topWdgtSuchThat (w) -> w.constructor.name is "StretchablePanelWdgt"` then filter
-  `childrenNotHandlesNorCarets()` by class name (⚠ NOT `firstChildSuchThat`, which scans DIRECT children only —
+  `childrenInLayout()` by class name (⚠ NOT `firstChildSuchThat`, which scans DIRECT children only —
   the panel is nested at `win.contents.contents`). A child's OWN corner resizer IS drivable as real input
   (`@resizeWindowBy_InputEvents child, (new Point dW, dH)`); the release re-records
   the child's spec (`HandleWdgt.pressEnded` → the world's post-flush re-record drain), so a later holder resize
@@ -2920,7 +2920,7 @@ Run a new test both ways before calling it done: `node scripts/run-macro-test-he
 - **Stack loose when empty, tight when filled — via the resize HANDLE** (`macroStackPanelLooseWhenEmptyTightWhenFilled`): a
   width-constraining `VerticalStackPanelWdgt` resizes COMPLETELY FREELY (both dims) while EMPTY but only in WIDTH once
   filled (HEIGHT fixed to the wrapped text). `_positionAndResizeChildren` (`:73`) sums child heights, then `if !@tight or
-  childrenNotHandlesNorCarets.length == 0: newHeight = Math.max newHeight, @height()` (`:130-131`) keeps the dragged height ONLY
+  childrenInLayout.length == 0: newHeight = Math.max newHeight, @height()` (`:130-131`) keeps the dragged height ONLY
   when loose or EMPTY. Resize via the real HANDLE: `@openMenuOf_InputEvents panel` → "Resize/move…" →
   `@dragResizeMoveHandleTo_InputEvents "resizeBothDimensionsHandle", dest`. KEY: once filled the text COVERS the panel, so bring up
   its handles via the panel's row of the text's hierarchy menu, found by the panel (it reads "Stack"). Screenshot WITH the handles showing, then click
@@ -3109,7 +3109,7 @@ What a drawing is and how it is painted: `docs/architecture/paint.md`; whom a to
   542 × 441 shown one to one, the toolbox docked left, the colour band along the bottom). The drawing is
   `canvas = win.contents.drawingCanvas()` (a press on it with a tool in reach is the hand's stroke; its children are only
   what stands on it for a while: an open stroke's mark, a pending text it holds and the tool's feedback), the toolbox `win.edgeDocks().framesAt("left")[0]?.contents`. Read the toolbox's tools as
-  `toolbox.contents.childrenNotHandlesNorCarets().map (cell) -> cell.glassBoxItem?()` (the overflow chevron holds
+  `toolbox.contents.childrenInLayout().map (cell) -> cell.glassBoxItem?()` (the overflow chevron holds
   none); a paint tool is the one whose `drawingPiece is "tool"` and `drawingChoice` its class's name (`"PencilMarkWdgt"`), Undo and Redo by their
   command (`tool.commandName is "undo"`). Give the drawing a size with the
   prompt's own answer, `canvas.setDrawingExtentFromText "1000 x 900"`.

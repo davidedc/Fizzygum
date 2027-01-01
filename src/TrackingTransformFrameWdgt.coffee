@@ -77,7 +77,7 @@ class TrackingTransformFrameWdgt extends TransformFrameWdgt
   # by (I − sR)(A − c) (probe leg E: 14.7px drift). Clearing it re-glues the render to the slot and
   # converges. See §9.3/§9.4 for the algebra and why undefined (not Bug-G normalize) is the locked choice.
   _reLayoutChildren: (arrangeDriven = false) ->
-    content = @childrenNotHandlesNorCarets()?[0]
+    content = @childrenInLayout()?[0]
     return if !content?
     newSlot = @_slotRound content
     return if newSlot.equals @bounds

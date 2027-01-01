@@ -501,7 +501,7 @@ class MarkWdgt extends CanvasWdgt
 
   # NO CONTENT OF MY SURFACE'S WHILE MY STROKE IS OPEN: what a drawing holds is its painting, which my stroke
   # touches only at its release, so its page's arrange, content bounds and re-fit leave me alone
-  # (TreeNode.childrenNotHandlesNorCarets) -- a page re-laid under a held stroke does not lock its ratio to a
+  # (TreeNode.childrenInLayout) -- a page re-laid under a held stroke does not lock its ratio to a
   # drawing still blank -- and I stand where my stroke puts me, as the tool's feedback in front of me does. A mark
   # kept becomes content as my stroke closes (finishAt)
   isLayoutInert: ->

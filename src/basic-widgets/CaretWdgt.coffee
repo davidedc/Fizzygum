@@ -44,7 +44,7 @@ class CaretWdgt extends BlinkerWdgt
 
   # CaretWdgt is overlay chrome (the text-editing caret), not a content child, so
   # it is excluded from content-bounds and real-children calculations (see
-  # Widget.fullBounds and TreeNode.childrenNotHandlesNorCarets).
+  # Widget.fullBounds and TreeNode.childrenInLayout).
   isLayoutInert: -> true
 
   # I am a transient overlay, nothing material, so I cast no shadow wherever I stand

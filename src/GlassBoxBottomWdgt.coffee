@@ -219,7 +219,7 @@ class GlassBoxBottomWdgt extends BoxWdgt
       markSide = WorldWdgt.theme.toolMarkSize
       target = @thumbnailClickReceiver()
 
-      for w in @childrenNotHandlesNorCarets()
+      for w in @childrenInLayout()
 
         # a menu item is sized to its text
         # (instead of `w instanceof MenuItemWdgt`; type-test-elimination campaign)

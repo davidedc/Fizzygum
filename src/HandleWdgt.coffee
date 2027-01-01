@@ -112,7 +112,7 @@ class HandleWdgt extends Widget
 
   # HandleWdgt is overlay chrome (a resize/move handle), not a content child, so
   # it is excluded from content-bounds and real-children calculations (see
-  # Widget.fullBounds and TreeNode.childrenNotHandlesNorCarets). Answered via
+  # Widget.fullBounds and TreeNode.childrenInLayout). Answered via
   # `?()` at the call sites, so no default lands on the Widget base.
   isLayoutInert: -> true
 

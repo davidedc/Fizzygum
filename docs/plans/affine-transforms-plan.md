@@ -1437,7 +1437,7 @@ cold-executable. **R1, R2, R3, R4 COMPLETE 2026-07-10.**
 > (`_fleshOutDamage` already runs island-interior damage through `mapRectToScreen`). Off any island ⇒ world
 > parent ⇒ BYTE-IDENTICAL dormant (verified). Three edits + one lifecycle fix + one hardening:
 > - the highlight widget gains `isLayoutInert: -> true` (it is layout-inert chrome exactly like `HandleWdgt`/
->   `CaretWdgt`). This excludes it from `childrenNotHandlesNorCarets` / `subWidgetsMergedFullBounds`, so it can
+>   `CaretWdgt`). This excludes it from `childrenInLayout` / `subWidgetsMergedFullBounds`, so it can
 >   never disturb a size-tracking container's content bounds — in particular it can NEVER count as the single
 >   content child of a sugar island. **This flushed a latent bug that existed regardless of R2:** without it, a
 >   highlighted sugar island fails the `TrackingTransformFrameWdgt` single-child check and a second
@@ -1980,7 +1980,7 @@ See §7. None of these block declaring the feature shipped.
    re-attempt it for pinout:** (a) a label at right()+10 sits OUTSIDE the island's slot box, and islands clip
    descendants to the slot (§4.11) — the label would be clipped away entirely; (b) the label (unlike
    the highlight widget of the time, which declared `isLayoutInert`) is a plain StringWdgt — as an island child it would break
-   the sugar island's sole-content predicate (`childrenNotHandlesNorCarets`) and grow a tracking island's slot.
+   the sugar island's sole-content predicate (`childrenInLayout`) and grow a tracking island's slot.
    The R2 pattern is right only for overlays that COVER the target's box. **Shipped fix: SCREEN-anchoring** —
    `peekThroughBox = target.mapRectToScreen target.clippedThroughBounds()` in both reconciler branches (the same
    composition the paint lane uses at `_recordDrawnAreaForNextDamageRects`); identity ⇒ mapRectToScreen returns

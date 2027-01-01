@@ -172,7 +172,7 @@ class TransformFrameWdgt extends PanelWdgt
   _frameClassifyingThroughMe: ->
     figure = @
     loop
-      onlyChildren = figure.childrenNotHandlesNorCarets()
+      onlyChildren = figure.childrenInLayout()
       break unless onlyChildren.length is 1
       figure = onlyChildren[0]
     return undefined unless figure instanceof FrameWdgt and figure._enclosingIslandFigure().isAncestorOf @
@@ -252,13 +252,13 @@ class TransformFrameWdgt extends PanelWdgt
   # my single wrapped content subtree (handles/carets are chrome, never content). Public: a holder that offers
   # what I show reads it through me (a tool cell: GlassBoxBottomWdgt.glassBoxItem)
   soleContent: ->
-    @childrenNotHandlesNorCarets()?[0]
+    @childrenInLayout()?[0]
 
   # Am I an island round `aWidget` alone -- is it all I hold, handles and carets aside? At identity too:
   # a sole-content island is transform plumbing round ONE figure whoever authored it, which is what a
   # re-home moves and what a classification looks through (Widget._enclosingSoleContentIsland).
   isSoleContentIslandOf: (aWidget) ->
-    kids = @childrenNotHandlesNorCarets()
+    kids = @childrenInLayout()
     kids.length == 1 and kids[0] == aWidget
 
   # Affine transforms (§6 Phase 4D-2b): RE-EXPRESS a dropped SUGAR FIGURE relative to the plane it lands in.

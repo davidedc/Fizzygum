@@ -1611,9 +1611,9 @@ class ViewportWdgt extends ScrollIndicatorHostWdgt
   addWidgetSpecificMenuEntries: (widgetOpeningThePopUp, menu) ->
     if @takesOverAndMergesChildrensMenus
       if @contents
-        childrenNotHandlesNorCarets = @childrenNotHandlesNorCarets @contents
-      if childrenNotHandlesNorCarets? and childrenNotHandlesNorCarets.length == 1
-        childrenNotHandlesNorCarets[0].addWidgetSpecificMenuEntries widgetOpeningThePopUp, menu
+        childrenInLayout = @childrenInLayout @contents
+      if childrenInLayout? and childrenInLayout.length == 1
+        childrenInLayout[0].addWidgetSpecificMenuEntries widgetOpeningThePopUp, menu
     else
       super
       if @offersScrollPolicyToggle
