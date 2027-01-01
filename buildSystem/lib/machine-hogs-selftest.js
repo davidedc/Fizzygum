@@ -9,6 +9,8 @@ const t = require('./selftest-verdict').cases('machine-hogs');
 const SL = '/System/Library/Frameworks/CoreServices.framework/Frameworks/Metadata.framework/Versions/A/Support/';
 const UVFS = '/System/Library/PrivateFrameworks/UVFSXPCService.framework/Versions/A/XPCServices/UVFSService.xpc/Contents/MacOS/UVFSService';
 const SAVER = '/System/Library/Frameworks/ScreenSaver.framework/PlugIns/legacyScreenSaver-x86_64.appex/Contents/MacOS/legacyScreenSaver-x86_64';
+const SHEET = '/System/Library/Frameworks/PassKit.framework/PlugIns/com.apple.PassKit.PaymentAuthorizationUIExtension.appex/Contents/MacOS/com.apple.PassKit.PaymentAuthorizationUIExtension';
+const CONTACTSD = '/System/Library/Frameworks/Contacts.framework/Support/contactsd';
 const ps = (rows) => rows.map(([pid, cpu, comm]) => `${String(pid).padStart(6)} ${String(cpu).padStart(5)} ${comm}`).join('\n') + '\n';
 const QUIET_PS = ps([[1, 0.3, '/sbin/launchd'], [98016, 0.0, SL + 'mds'], [98018, 0.4, SL + 'mds_stores'], [1182, 21.6, UVFS],
   [500, 310.2, '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome']]);
@@ -66,6 +68,22 @@ f = findHogs(ps([[4242, 0, SAVER], [4243, 0.1, SAVER.replace('-x86_64', '')]]), 
 t.check(names(f) === 'screensaver,screensaver' && f.every((x) => x.blocks), 'the screensaver at 0 %, and the native one beside it: each process a blocking finding, whatever its CPU', names(f));
 f = findHogs(BUSY_PS, STUCK_MD);
 t.check(f.length === 3 && f.every((x) => !x.blocks), 'a Spotlight finding never blocks: it is named, with its fix', JSON.stringify(f.map((x) => x.blocks)));
+
+// 2027-01-01: an Apple Pay sheet left running for thirteen days at 57 %, the contacts daemon answering it at 44 %
+f = findHogs(ps([[1308, 44.0, CONTACTSD], [10267, 56.5, SHEET]]), QUIET_MD);
+t.check(names(f) === 'applepay-sheet,contacts' && f.every((x) => !x.blocks) &&
+  f[0].line === 'an Apple Pay sheet is using 57 % of a core (com.apple.PassKit.PaymentAuthorizationUIExtension, pid 10267)' && f[0].fix.startsWith('kill 10267') &&
+  f[1].line === 'the contacts daemon is using 44 % of a core (contactsd, pid 1308)' && /^the Apple Pay sheet above is the likely cause: kill it first, then `kill 1308`/.test(f[1].fix),
+  'the 2027-01-01 machine: the sheet with its kill, then the contacts daemon pointing at the sheet; neither blocks', JSON.stringify(f));
+f = findHogs(ps([[1308, 44.0, CONTACTSD]]), QUIET_MD);
+t.check(names(f) === 'contacts' && f[0].fix.startsWith('kill 1308') && /lib\/machine-hogs\.js/.test(f[0].fix),
+  'the contacts daemon busy with no sheet beside it: named with its own kill, and where the why is', f[0] && f[0].fix);
+f = findHogs(ps([[69408, 0.2, CONTACTSD], [70001, 24.4, SHEET]]), QUIET_MD);
+t.check(f.length === 0, 'after the kills (contactsd at 0.2 %), and a sheet under a quarter of a core: no finding', names(f));
+f = findHogs(ps([[69408, 25, CONTACTSD], [70001, 25, SHEET]]), QUIET_MD);
+t.check(names(f) === 'applepay-sheet,contacts', 'each at a quarter of a core: named', names(f));
+f = findHogs(ps([[4242, 0, SAVER], [10267, 56.5, SHEET]]), QUIET_MD);
+t.check(names(f) === 'screensaver,applepay-sheet' && f[0].blocks === true && !f[1].blocks, 'the sheet beside the screensaver: both named, only the screensaver blocks', names(f));
 
 // this machine: the real readings, whatever they hold, never throw and come back as findings
 let real, threw;

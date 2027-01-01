@@ -27,6 +27,14 @@
 //   whenever it is seen, and no run starts beside it (2026-12-14). So it is a finding whenever its process exists, at
 //   any CPU, and it BLOCKS: a long operation never starts while it runs. (While fg runs, its `caffeinate -d` holds the
 //   display awake, which keeps a screensaver from starting.)
+// AN APPLE PAY SHEET LEFT RUNNING, AND THE CONTACTS DAEMON BEHIND IT (2027-01-01): the sheet a payment shows,
+//   `com.apple.PassKit.PaymentAuthorizationUIExtension`, was still running thirteen days after it was opened, at 55–69 %
+//   of a core: `sample <pid> 2` showed its main thread in 1229 of 1230 samples under
+//   `-[PKPaymentPreferenceContact mergeRecentsAndMeCard]`, merging the recent addresses with the owner's contact card
+//   without pause, each round asking the contacts store for that card — which kept `contactsd` at 44 %. About a core
+//   between the two, through every run of those days. `kill` of the sheet, then of contactsd (launchd starts it again
+//   by itself; macOS starts a fresh sheet at the next payment), took both to 0 %. Each is named past a quarter of a
+//   core: a sheet in use and a contacts sync are short, and at rest each reads about 0 %.
 //
 // findHogs(psText, mdutilText) is pure (its cases: machine-hogs-selftest.js); readHogs() asks this machine (ps, and
 // mdutil where there is one: a machine with no Spotlight has nothing stuck), each bounded at 5 s, and a reading that
@@ -37,6 +45,9 @@ const { execFileSync } = require('child_process');
 const SPOTLIGHT = new Set(['mds', 'mds_stores', 'mdworker', 'mdworker_shared', 'mdsync', 'corespotlightd']);
 const SPOTLIGHT_CORES = 100;     // % of one core, the family's sum
 const SCREENSAVER = /legacyScreenSaver/;
+const PAY_SHEET = 'com.apple.PassKit.PaymentAuthorizationUIExtension';
+const CONTACTS = 'contactsd';
+const LEFT_RUNNING = 25;         // % of one core, for the sheet and for the contacts daemon: met at 44–69 %, 0 at rest
 const STUCK = /kMDConfigSearchLevelTransitioning|^Error:/;
 const BOOT_VOLUME = /^\/$|^\/System\/Volumes\//;
 const WHY = ' (why: Fizzygum/buildSystem/lib/machine-hogs.js)';
@@ -85,6 +96,16 @@ function findHogs(psText, mdutilText) {
   for (const r of rows.filter((x) => SCREENSAVER.test(x.name))) {
     found.push({ name: 'screensaver', blocks: true, line: `the legacy screensaver is running at ${pct(r.cpu)} (${r.name}, pid ${r.pid})`,
       fix: `kill ${r.pid}   (the owner's standing wish: kill it whenever it is seen; no run starts beside it)${WHY}` });
+  }
+  const sheets = rows.filter((r) => r.name === PAY_SHEET && r.cpu >= LEFT_RUNNING);
+  for (const r of sheets) {
+    found.push({ name: 'applepay-sheet', line: `an Apple Pay sheet is using ${pct(r.cpu)} of a core (${r.name}, pid ${r.pid})`,
+      fix: `kill ${r.pid}   (a sheet left running asks the contacts store for one card without pause; macOS starts a fresh one at the next payment)${WHY}` });
+  }
+  for (const r of rows.filter((x) => x.name === CONTACTS && x.cpu >= LEFT_RUNNING)) {
+    found.push({ name: 'contacts', line: `the contacts daemon is using ${pct(r.cpu)} of a core (${r.name}, pid ${r.pid})`,
+      fix: (sheets.length ? `the Apple Pay sheet above is the likely cause: kill it first, then \`kill ${r.pid}\` if this stays busy (launchd starts it again by itself)`
+        : `kill ${r.pid}   (launchd starts it again by itself; busy again at once, another process is asking it without pause)`) + WHY });
   }
   return found;
 }

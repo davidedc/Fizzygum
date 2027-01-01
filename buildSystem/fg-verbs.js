@@ -519,7 +519,7 @@ async function status() {
   for (const h of b ? b.held : []) say(`    in use: ${h.browsers.length} by pid ${h.pid}, ${h.command.slice(0, 120)}`);
   // the machine's known CPU hogs, each with its fix (lib/machine-hogs.js; fg's PRE-FLIGHT names them too)
   const hogs = C.machineHogs();
-  if (!hogs.length) say('  machine: no known CPU hog (a Spotlight volume stuck indexing, Spotlight past a core, the legacy screensaver)');
+  if (!hogs.length) say('  machine: no known CPU hog (a Spotlight volume stuck indexing, Spotlight past a core, the legacy screensaver, an Apple Pay sheet left running, the contacts daemon busy)');
   for (const h of hogs) { say(`  machine: ⚠ ${h.line}${h.blocks ? ' — no long operation starts beside it' : ''}`); say(`           fix: ${h.fix}`); }
   say('  fg verdicts:');
   let names = [];
