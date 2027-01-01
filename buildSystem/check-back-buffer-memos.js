@@ -68,6 +68,7 @@ const fs = require('fs');
 const path = require('path');
 const { methodSpans, unseenMethodHeaders } = require('./lib/coffee-method-header.js');
 const { coffeeMask, isCommentOnly } = require('./lib/coffee-mask');
+const { ownSaveTransients } = require('./lib/save-transients');
 
 const { rejectUnknownArgs, rejectPositionalArgs } = require('./lib/cli-args');
 const { compiledFiles, sourceRoots, sourceName, SOURCE_RAILS } = require('./lib/source-files');
@@ -82,27 +83,6 @@ const ROOTS = sourceRoots(ARGV, 'check-back-buffer-memos');
 const SRC = ROOTS.src;
 const BUILDER = '_createRefreshOrGetBackBuffer';
 const CONTENT_MARKER = /#\s*saved-content:\s*\S/;
-
-// The names a class-level list declaration holds — `@serializationTransients: [ … ]` — read through to
-// its closing bracket.
-// The brackets are found in the line's bare code (a `]` inside a string closes nothing) and the names read from
-// its code (comment blanked), so a quoted word in a comment is not taken for a name.
-function listDeclaration(lines, masked, key) {
-  const head = new RegExp('^  ' + key + ':\\s*\\[');
-  const start = lines.findIndex((l) => head.test(l));
-  if (start < 0) return [];
-  const out = [];
-  for (let j = start; j < lines.length; j++) {
-    const { bare, code } = masked[j];
-    const close = bare.indexOf(']', j === start ? bare.indexOf('[') + 1 : 0);
-    const span = code.slice(j === start ? bare.indexOf('[') + 1 : 0, close >= 0 ? close : code.length);
-    const re = /"([^"]+)"|'([^']+)'/g;
-    let m;
-    while ((m = re.exec(span))) out.push(m[1] || m[2]);
-    if (close >= 0) break;
-  }
-  return out;
-}
 
 // Declared fields carrying the saved-content marker: a 2-space class field whose own line, or the
 // contiguous comment block directly above it, holds it.
@@ -151,7 +131,7 @@ for (const p of compiledFiles(ROOTS)) {
   if (cm) {
     classes[cm[1]] = {
       file, lines, masked, spans, sup: cm[2],
-      transients: new Set(listDeclaration(lines, masked, '@serializationTransients')),
+      transients: new Set(ownSaveTransients(lines, masked)),
       content: contentFields(lines, masked),
     };
   }

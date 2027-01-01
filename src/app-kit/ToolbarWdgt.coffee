@@ -375,10 +375,10 @@ class ToolbarWdgt extends ViewportWdgt
     # nothing itself, and it cannot be a settling wrapper over a core of its own, the shape this rule
     # otherwise asks for. Run once here, it is how I meet the tools as I come to be, and each
     # of my callers runs it where what it changes is laid out: my build inside its own settle, on the
-    # orphan I am as I am constructed (_buildAndConnectChildren); a copy (_reactToBeingCopied) and a
-    # widget file's restore (_afterDeserialization) on an orphan, laid out as it is attached; a world
-    # load's restore (_afterDeserialization) inside step 3's declared deferral, laid out by step 7's
-    # settle in the same call (WorldWdgt.loadWorldSnapshot).
+    # orphan I am as I am constructed (_buildAndConnectChildren); a copy and a widget file's restore
+    # (_afterCopyOrRestore) on an orphan, laid out as it is attached; a world load's restore (the same
+    # hook) inside step 3's declared deferral, laid out by step 7's settle in the same call
+    # (WorldWdgt.loadWorldSnapshot).
     @noteDrawingChoicesOrToolsChanged()
     return
 
@@ -396,12 +396,9 @@ class ToolbarWdgt extends ViewportWdgt
 
   #: copying and serialization
 
-  _afterDeserialization: ->
-    super
-    @_subscribeToWhatMyToolsShow()
-
-  _reactToBeingCopied: ->
-    super
+  # What my tools show reaches me by the engine's edges, which are derived and never saved or copied: a
+  # copy or a restore of me makes them again (after the viewport's own hook of each walker, which stand).
+  _afterCopyOrRestore: ->
     @_subscribeToWhatMyToolsShow()
 
   #: docking

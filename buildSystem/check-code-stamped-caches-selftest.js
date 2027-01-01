@@ -1,8 +1,8 @@
 'use strict';
 // check-code-stamped-caches-selftest.js — check-code-stamped-caches.js proved able to BITE, by running the REAL gate on a
 // planted copy of src/ and of the tests repo's harness (lib/planted-src.js): each way of filling a never-saved store
-// where it is empty fails unstamped (a field, by `?=`, under a guard, below an early return; a class's own Map; an
-// object by key; a harness file's), and so does each untrue `falls-with:` (a store let go without the field; a store no
+// where it is empty fails unstamped (a field, by `?=`, under a guard, below an early return; a field a class leaves
+// out of a save by its @copyTransients; a class's own Map; an object by key; a harness file's), and so does each untrue `falls-with:` (a store let go without the field; a store no
 // version is read with). Every way of answering it passes: stamped, an LRUCache, a true `falls-with:`, a declared
 // record; and so does what is no cache: a part widget, a saved field, a value the method was handed.
 // Run by buildSystem/run-selftests.js on every build.
@@ -39,10 +39,13 @@ proveGate({
         '  bpAskC: ->', '    return @bpC if @bpC?', '    @bpC = @bpWork()', '', '  bpAskD: (key) ->', '    @bpD[key] ?= @bpWork()', '',
         '  @bpKeyed: (key) ->', '    @bpMade.set key, @bpWorkOut key  unless @bpMade.has key', '    @bpMade.get key'),
       'harness/BiteProofHarnessCacheWdgt.coffee': cls('BiteProofHarnessCacheWdgt', '  @bpOnce: ->', '    @bpKeptOnce ?= @bpWork()'),
+      // never saved by the other list: what a copy leaves out a save does (lib/save-transients.js)
+      'BiteProofCopyListWdgt.coffee': cls('BiteProofCopyListWdgt', '  @copyTransients: ["bpE"]', '', '  bpAskE: ->', '    @bpE ?= @bpWork()'),
     },
     expect: { UNSTAMPED_CACHE: /^  BiteProofUnstampedWdgt\.bpA  \(BiteProofUnstampedWdgt\.coffee:\d+, in bpAskA\)$/m },
     lines: [/^  BiteProofUnstampedWdgt\.bpB  /m, /^  BiteProofUnstampedWdgt\.bpC  /m, /^  BiteProofUnstampedWdgt\.bpD  /m,
-      /^  BiteProofUnstampedWdgt\.bpMade  /m, /^  BiteProofHarnessCacheWdgt\.bpKeptOnce  \(harness\//m],
+      /^  BiteProofUnstampedWdgt\.bpMade  /m, /^  BiteProofHarnessCacheWdgt\.bpKeptOnce  \(harness\//m,
+      /^  BiteProofCopyListWdgt\.bpE  \(BiteProofCopyListWdgt\.coffee:\d+, in bpAskE\)$/m],
     absent: [/BiteProofStampedWdgt/],
     advised: ['UNSTAMPED_CACHE'],
   }, {

@@ -255,7 +255,7 @@ and what belongs there. A name is never bent to fit the list, and the list never
 | menus | the menus it builds and the rows it adds (`addWidgetSpecificMenuEntries`, `buildContextMenu`) |
 | pins and dataflow | the pins it advertises, a getter or setter that exists FOR a pin (`ViewportWdgt.getScrollX`, `SliderWdgt.getValue`), wires and their firing, its part in the dataflow engine (`pins`) |
 | evaluating code | running code a person typed against its receiver, and reporting what that code did (`Widget.evaluateString`, `TextWdgt.runSelection`, a code receiver) |
-| copying and serialization | duplication, saving and restoring (`fullCopy`, `_reactToBeingCopied`, `_afterDeserialization`) |
+| copying and serialization | duplication, saving and restoring (`fullCopy`, `_afterCopyOrRestore`, `_reactToBeingCopied`, `_afterDeserialization`) |
 | printing | the text that names or describes it (`toString`, `colloquialName`) |
 | private | a helper with no topical home — NOT every underscored name: the underscore already says private, and a `_setXNoSettle` core stands with the `setX` it serves |
 | comparing | on a value class: equality and order (`equals`, `lt`) |

@@ -28,12 +28,14 @@
 # the root. A copy that is not refused builds no path.
 # Note 5: a field a class names in its @copyTransients (merged up the chain, as @serializationTransients is) is LEFT
 # OUT of the copy -- the clone holds none of its own -- because the copy rebuilds it: a sheet's cell records' derived
-# fields, which the copied sheet recommits (SimpleSpreadsheetWdgt._reactToBeingCopied marks every cell stale, and the
+# fields, which the copied sheet recommits (SimpleSpreadsheetWdgt._afterCopyOrRestore marks every cell stale, and the
 # next drain computes each value). The walk never meets their values, so a value of a type it does not carry, there,
 # refuses nothing. It is the class's statement, field by field, never a blanket "a copy leaves out what a save leaves
 # out": a save's transients are rebuilt by a LOAD's paths (_afterDeserialization, the stepping loop's re-seed), and a
 # copy runs other hooks, so a field joins only where its class's copy rebuilds it. (A record copied WITHOUT its sheet --
-# an inspector on a sheet's model, duplicated -- has nothing to rebuild them, and holds none.)
+# an inspector on a sheet's model, duplicated -- has nothing to rebuild them, and holds none.) The other way round is
+# the rule: what a copy leaves out a save leaves out too, so the Serializer skips these fields as it skips a class's
+# @serializationTransients (Serializer.transientsForClass), and a class names such a field in this list alone.
 # Note 6: a widget the WORLD keeps in a tree -- an ephemeral overlay, the text caret -- stands under a parent for its
 # place, plane and clip and is no part of that parent (Widget.isLeftOutOfCopiesAndSaves): a copy of anything it stands
 # in leaves it out, as a save does. It is not in the in-structure set (Widget.allWidgetsInStructureForCopy), and a
@@ -111,7 +113,7 @@ class Duplicator
     return @_copySet value if NativeValueKinds.isSet value
     return @_copyDate value if NativeValueKinds.isDate value
     # an element the page loads (an image, a video) is a PAGE FACT derived from its holder's own path,
-    # and the holder re-makes it, with its load handlers, in _reactToBeingCopied: nothing is copied and
+    # and the holder re-makes it, with its load handlers, in its _afterCopyOrRestore: nothing is copied and
     # the clone's field is left undefined -- the treatment a derived value gets. A copied element
     # would carry none of the original's handlers, so a copy could claim a load it never made.
     return undefined if NativeValueKinds.isImage(value) or NativeValueKinds.isVideo(value)
@@ -228,12 +230,16 @@ class Duplicator
 
     # once the whole copy is built (Note 3): align the copy into the world-level trackers the original
     # was in (Note 2), then give it a last chance to do other cleanup, for example a viewport ends a
-    # scroll step that is still bound to the original (ViewportWdgt._reactToBeingCopied)
+    # scroll step that is still bound to the original (ViewportWdgt._reactToBeingCopied), and then to
+    # build again what its class builds the same way after a copy and after a restore
+    # (_afterCopyOrRestore, which the Deserializer's fixup pass calls too, after its own
+    # _afterDeserialization): a class whose two rebuilds are one states that one
     @_finishings.push =>
       obj.alignCopiedWidgetToDamageInfoDataStructures? cloneOfMe
       obj.alignCopiedWidgetToSteppingStructures? cloneOfMe
       obj.alignCopiedWidgetToReferenceTracker? cloneOfMe
       cloneOfMe._reactToBeingCopied?()
+      cloneOfMe._afterCopyOrRestore?()
 
     cloneOfMe
 

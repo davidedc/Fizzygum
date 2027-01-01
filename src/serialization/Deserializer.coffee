@@ -3,7 +3,7 @@
 # widget is DETACHED (the caller attaches it — a menu action, drop handler, or snapshot loader);
 # whenReady is a promise that resolves once the async work the restore started has landed: every
 # canvas's decode (via <img> onload, on both backends), and every load a restored widget's
-# _afterDeserialization started for an element it re-makes from its own path.
+# hook (_afterCopyOrRestore, _afterDeserialization) started for an element it re-makes from its own path.
 #
 # Five passes over the envelope:
 #   1. instantiate  — a shell per record (constructor NOT run), or the native-type factory
@@ -11,7 +11,7 @@
 #   3. register     — identity (fresh id for kind:"widget", restored iid for kind:"world")
 #                     + registerThisInstance so Class.instances / GC / class-edit see it
 #   4. fixups       — compile $src functions, re-register world-set memberships, run the
-#                     per-class _afterDeserialization hook (a derived value -- a canvas context --
+#                     per-class hooks, _afterDeserialization then _afterCopyOrRestore (a derived value -- a canvas context --
 #                     is in no record: its holder rebuilds it, lazily, as a fresh widget does)
 #   5. deliver      — return { widget, whenReady, resolve }
 class Deserializer
@@ -134,14 +134,23 @@ class Deserializer
     if world?
       for record, i in records when record.memberships?
         world[Serializer.WORLD_SET_MEMBERSHIPS[marker]]?.add shells[i] for marker in record.memberships
-    # (c) per-class post-restore hook (absorbs ad-hoc deserialization guards). A hook that re-makes
-    # an element the page loads from its holder's path (an image) answers that load's promise, and
-    # whenReady waits for it: the restore is ready when what it re-made has arrived, not merely when
-    # its own records have decoded. Any other answer is ignored -- so a hook that is NOT reporting a
-    # load must not end on an expression that yields a thenable (CoffeeScript returns the last one).
+    # (c) the per-class hooks of a widget made without its constructor
+    @_runRestoreHooks shells, asyncPromises
+    return
+
+  # Pass 4(c): each restored widget's hooks, in two calls -- _afterDeserialization, what its class
+  # owes a restore alone (absorbs ad-hoc deserialization guards), then _afterCopyOrRestore, what its
+  # class builds again the same way after a restore and after a copy (the Duplicator calls it too,
+  # after its own _reactToBeingCopied): a class whose two rebuilds are one states that one. A hook
+  # that re-makes an element the page loads from its holder's path (an image) answers that load's
+  # promise, and whenReady waits for it: the restore is ready when what it re-made has arrived, not
+  # merely when its own records have decoded. Any other answer is ignored -- so a hook that is NOT
+  # reporting a load must not end on an expression that yields a thenable (CoffeeScript returns the
+  # last one).
+  @_runRestoreHooks: (shells, asyncPromises) ->
     for shell in shells when shell instanceof Widget
-      reloading = shell._afterDeserialization?()
-      asyncPromises.push reloading if typeof reloading?.then is "function"
+      for reloading in [shell._afterDeserialization?(), shell._afterCopyOrRestore?()]
+        asyncPromises.push reloading if typeof reloading?.then is "function"
     return
 
   # WHY THIS BUILD CAN NEVER RESTORE THIS ENVELOPE, as a clause to follow "cannot be loaded here: "

@@ -934,17 +934,13 @@ class InspectorWdgt extends Widget
 
   #: copying and serialization
 
-  # The two notifications a widget built without its constructor gets (Duplicator, Deserializer: both
-  # ask them through ?(), and no class above me answers either): a copy of me, or a restore of me,
+  # The notification a widget built without its constructor gets from either walker (the Duplicator
+  # after a copy, the Deserializer after a restore: each asks it through ?()): a copy of me, or a restore of me,
   # stands where it stands -- alone, it is in no row and sheds a split button it was copied or saved
   # with; inside a copied or restored row, or as the body of a copied or restored browser, its holder's
   # structure gives back what it had, the divider before it joined to its button again. My view is
   # rebuilt by neither: it shows what it was copied or saved showing, and an object list, which carries
   # no object, derives its objects at its first press (ObjectListWdgt.chooseRow).
-  _reactToBeingCopied: ->
-    @_reconcileSplitGripNoSettle()
-    return
-
-  _afterDeserialization: ->
+  _afterCopyOrRestore: ->
     @_reconcileSplitGripNoSettle()
     return

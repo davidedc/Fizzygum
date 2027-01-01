@@ -14,11 +14,13 @@
 // THE RULE. Every `@field` a class ASSIGNS an element the page loads — `new Image`, `new Audio` (with or
 // without `window.` and parentheses), `document.createElement` of an "img", "video" or "audio" (with or
 // without parentheses, either quote) — must be
-//   (a) a serialization transient of the class chain: the class's own `@serializationTransients` plus
-//       every ancestor's, walked up `extends` (the source-level twin of boot's
-//       classStaticListMergedUpTheChain, which reads each class's OWN list and walks on past it); and
-//   (b) re-made by the class chain: it defines BOTH `_afterDeserialization` (a restore) and
-//       `_reactToBeingCopied` (a copy) as instance methods — on the class or an ancestor.
+//   (a) a field the class chain leaves out of a save: named in the class's own `@copyTransients` (no walker
+//       carries it) or `@serializationTransients`, or in an ancestor's, walked up `extends` (lib/save-transients.js,
+//       the source-level twin of Serializer.transientsForClass; boot's classStaticListMergedUpTheChain reads each
+//       class's OWN list and walks on past it); and
+//   (b) re-made by the class chain after a restore AND after a copy: it defines `_afterCopyOrRestore`, the one
+//       hook both walkers call, or BOTH `_afterDeserialization` (a restore's own) and `_reactToBeingCopied` (a
+//       copy's own), as instance methods — on the class or an ancestor.
 // An element constructed on a line that assigns it to no field is not attributable to a field, and is
 // refused unless the line, or the contiguous comment block directly above it, says why no widget holds it:
 //     # page-element-not-held: <reason>
@@ -39,7 +41,7 @@
 //   - an element stored INTO a field's contents (`@a.b = new Image`, `@a[i] = …`, a Map/Set) rather than
 //     into a field: neither walker sees the field itself as the element, and this scanner does not
 //     follow the write.
-//   - a hook that exists but does not re-make the element: (b) asks that the chain DEFINES both hooks,
+//   - a hook that exists but does not re-make the element: (b) asks that the chain DEFINES the hooks,
 //     not what their bodies do.
 // One shape it refuses LOUDLY rather than skipping: a hook header written in a spelling the shared matcher
 // cannot see (unseenMethodHeaders) — a gate blind to a method reports nothing about it, so blindness is
@@ -58,6 +60,7 @@ const fs = require('fs');
 const path = require('path');
 const { methodSpans, unseenMethodHeaders } = require('./lib/coffee-method-header.js');
 const { coffeeMask, isCommentOnly } = require('./lib/coffee-mask');
+const { ownSaveTransients } = require('./lib/save-transients');
 
 const { rejectUnknownArgs, rejectPositionalArgs } = require('./lib/cli-args');
 const { coffeeFilesIn, compiledFiles, sourceRoots, sourceName, SOURCE_RAILS } = require('./lib/source-files');
@@ -71,35 +74,17 @@ rejectPositionalArgs(ARGV, 'check-page-loaded-elements', 'a src tree is named wi
 const ROOTS = sourceRoots(ARGV, 'check-page-loaded-elements');
 const SRC = ROOTS.src;
 // hand-list-sanctioned: check-page-loaded-elements.js — a hook renamed in its holders fails each as
-// "the class chain defines no <hook>"; one renamed at its walker's call site fails as "neither walker calls"
+// "the class chain defines no <hook>"; one renamed at its walker's call site fails as "neither walker calls", and
+// the shared one as "is not called under <a walker>"
 const HOOKS = ['_afterDeserialization', '_reactToBeingCopied'];
+// the hook BOTH walkers call, each after its own: a chain defining it is re-made after a restore and after a copy
+const SHARED_HOOK = '_afterCopyOrRestore';
 const NOT_HELD_MARKER = /#\s*page-element-not-held:\s*\S/;
 const ELEMENT = String.raw`(?:new\s+(?:window\.)?(?:Image|Audio)\b|document\.createElement\s*\(?\s*['"](?:img|video|audio)['"])`;
 const ELEMENT_RE = new RegExp(ELEMENT, 'i');
 // a field written with an element: `@f = <element>`, or one link of a chained assignment that ends in one
 // (`img = @f = new Image()`)
 const FIELD_WRITE_RE = new RegExp(String.raw`@([A-Za-z_]\w*)\s*=(?!=)\s*(?:@?[A-Za-z_][\w.]*\s*=(?!=)\s*)*` + ELEMENT, 'gi');
-
-// The names a class-level list declaration holds — `@serializationTransients: [ … ]` — read through to its
-// closing bracket. The brackets are found in the line's bare code (a `]` inside a string closes nothing) and the names read from its code
-// (comment blanked), so a quoted word in a comment is not taken for a name.
-function listDeclaration(lines, masked, key) {
-  const head = new RegExp('^\\s*' + key + ':\\s*\\[');
-  const start = lines.findIndex((l) => head.test(l));
-  if (start < 0) return [];
-  const out = [];
-  for (let j = start; j < lines.length; j++) {
-    const { bare, code } = masked[j];
-    const from = j === start ? bare.indexOf('[') + 1 : 0;
-    const close = bare.indexOf(']', from);
-    const span = code.slice(from, close >= 0 ? close : code.length);
-    const re = /"([^"]+)"|'([^']+)'/g;
-    let m;
-    while ((m = re.exec(span))) out.push(m[1] || m[2]);
-    if (close >= 0) break;
-  }
-  return out;
-}
 
 // the line, or the contiguous comment block directly above it, carries the not-held marker
 function markedNotHeld(masked, i) {
@@ -124,7 +109,7 @@ for (const p of compiledFiles(ROOTS)) {
   maskedFiles.set(p, masked);
   const spans = methodSpans(lines);
   for (const u of unseenMethodHeaders(lines, masked)) {
-    if (HOOKS.some((h) => u.text.startsWith(h))) problems.push(rules.fired('UNSEEN_HOOK_HEADER', `  ${file}:${u.line}  a hook header in a spelling the shared matcher cannot see — this gate would be blind to it: ${u.text}`));
+    if ([...HOOKS, SHARED_HOOK].some((h) => u.text.startsWith(h))) problems.push(rules.fired('UNSEEN_HOOK_HEADER', `  ${file}:${u.line}  a hook header in a spelling the shared matcher cannot see — this gate would be blind to it: ${u.text}`));
   }
   // every element construction in the file, attributed to the field it is written to (or to none)
   const writes = [];
@@ -147,7 +132,7 @@ for (const p of compiledFiles(ROOTS)) {
   if (cm) {
     classes[cm[1]] = {
       file, sup: cm[2],
-      transients: new Set(listDeclaration(lines, masked, '@serializationTransients')),
+      transients: new Set(ownSaveTransients(lines, masked)),
       methods: new Set(spans.filter((s) => !s.static).map((s) => s.name)),
       fields: writes,
     };
@@ -171,24 +156,30 @@ const holders = new Set();
 for (const [name, k] of Object.entries(classes)) {
   if (!k.fields.length) continue;
   const { transients, methods } = chainSets(name);
-  const missingHooks = HOOKS.filter((h) => !methods.has(h));
+  const missingHooks = methods.has(SHARED_HOOK) ? [] : HOOKS.filter((h) => !methods.has(h));
   for (const w of k.fields) {
     holders.add(`${name}.${w.field}`);
     const why = [];
     if (!transients.has(w.field)) why.push(`not a serialization transient of the class chain`);
-    if (missingHooks.length) why.push(`the class chain defines no ${missingHooks.join(' and no ')}`);
+    if (missingHooks.length) why.push(`the class chain defines no ${missingHooks.join(' and no ')} (nor the ${SHARED_HOOK} both walkers call)`);
     if (why.length) violations.push({ name, field: w.field, at: w.at, text: w.text, why,
       notTransient: !transients.has(w.field), noRestore: missingHooks.includes(HOOKS[0]), noCopy: missingHooks.includes(HOOKS[1]) });
   }
 }
 
 // EACH HOOK IS ONE A WALKER CALLS — the Deserializer after a restore, the Duplicator after a copy — so a
-// hook renamed at its call site, which would leave every holder's re-make uncalled, fails here too
+// hook renamed at its call site, which would leave every holder's re-make uncalled, fails here too; and the
+// shared hook is one BOTH call, since a holder defining it alone is re-made only where each walker calls it
 const WALKERS = [path.join(SRC, 'serialization'), path.join(SRC, 'duplication')];
-for (const h of HOOKS) {
+const calledUnder = (d, h) => {
   const call = new RegExp(String.raw`\.${h}\??\(`);
-  const called = WALKERS.some((d) => fs.existsSync(d) && coffeeFilesIn(d).some((f) => maskedFiles.get(f).some((l) => call.test(l.code))));
-  if (!called) problems.push(rules.fired('HOOK_NOT_CALLED', `  HOOKS names ${h}, which neither walker (src/serialization, src/duplication) calls — a holder defining it re-makes nothing`));
+  return fs.existsSync(d) && coffeeFilesIn(d).some((f) => maskedFiles.get(f).some((l) => call.test(l.code)));
+};
+for (const h of HOOKS) {
+  if (!WALKERS.some((d) => calledUnder(d, h))) problems.push(rules.fired('HOOK_NOT_CALLED', `  HOOKS names ${h}, which neither walker (src/serialization, src/duplication) calls — a holder defining it re-makes nothing`));
+}
+for (const d of WALKERS) {
+  if (!calledUnder(d, SHARED_HOOK)) problems.push(rules.fired('HOOK_NOT_CALLED', `  ${SHARED_HOOK} is not called under src/${path.basename(d)} — a holder defining it alone is not re-made by that walker`));
 }
 
 if (problems.length) {

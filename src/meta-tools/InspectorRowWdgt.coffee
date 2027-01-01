@@ -70,7 +70,6 @@ class InspectorRowWdgt extends Widget
   # them: a restored or copied set stands at its own measure.
   _heldScrollOffset: undefined
   _heldAtViewWidth: undefined
-  @serializationTransients: ["_heldScrollOffset", "_heldAtViewWidth"]
   @copyTransients: ["_heldScrollOffset", "_heldAtViewWidth"]
 
   #: drawing

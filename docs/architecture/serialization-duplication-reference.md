@@ -77,11 +77,11 @@ Keeping this in one doc is what stops the two walkers from drifting silently.
 - A property whose value is **DERIVED where it stands** (`NativeValueKinds.isDerivedAt`, the one
   predicate both walkers ask: a value answering **`rebuildDerivedValue`**, where its holder rebuilds
   it — a canvas 2D context beside the canvas it is drawn from, any other in a field its holder's class
-  declares in `@serializationTransients` — §5) is skipped by BOTH walkers. Only
+  declares a save's transient — §5) is skipped by BOTH walkers. Only
   DUPLICATION regenerates it (`Duplicator._rebuildDerivedValues` asks the ORIGINAL's value to
   rebuild onto the clone). SERIALIZATION drops it and does not restore it — the field comes back
   `undefined`, so a derived value a restored widget still needs is rebuilt by that class (lazily,
-  or in its `_afterDeserialization`). Canvas 2D contexts define `rebuildDerivedValue` on their
+  or in a restore's hook, §2's last paragraph). Canvas 2D contexts define `rebuildDerivedValue` on their
   prototype (they rebuild from their sibling canvas, `<name>Context` beside `<name>`) — and a
   rebuilt context is fresh and UNSCALED, so a primitive that draws through a context it holds
   lays the pixel ratio again itself (`CanvasWdgt.drawLine`); a class may also STAMP a no-op one
@@ -141,7 +141,7 @@ Keeping this in one doc is what stops the two walkers from drifting silently.
   cached while the walk links its widgets (`root()`, which caches on every ancestor it climbs) would
   otherwise be read again, stale, once the copy is whole (the settle leg's
   `CACHED_DERIVATION_DIVERGED` rider catches exactly that). The per-widget hooks
-  (`alignCopiedWidgetTo*`, `_reactToBeingCopied`) run once the WHOLE copy is built — every widget
+  (`alignCopiedWidgetTo*`, `_reactToBeingCopied`, `_afterCopyOrRestore`) run once the WHOLE copy is built — every widget
   linked, before the caller places the copy — in the order the walk finished the objects (a child
   before its parent), and each shell joins its classes' instance sets only then too (the
   Duplicator's Note 3), so a copy refused part-way leaves no half-built widget registered or
@@ -202,8 +202,19 @@ Keeping this in one doc is what stops the two walkers from drifting silently.
 - `instanceNumericID` is never copied (clones get fresh identity — §7).
 
 The constructor is **never re-run** on a clone/restored shell (`Object.create` of the
-prototype). Classes needing post-construction fixup use hooks (`_reactToBeingCopied` on
-duplication; `_afterDeserialization` on restore).
+prototype). A class needing a fixup afterwards answers a hook, three of them, each asked through `?()`:
+`_afterCopyOrRestore`, which BOTH walkers call, for what the class builds again the same way however
+it was re-made (the dataflow edges a toolbar, a menu row or a sheet subscribes, an inspector's split
+grip); `_reactToBeingCopied`, the Duplicator's own, for what only a copy owes (a viewport ends a scroll
+step bound to the original; an island drops the buffer it was copied with); `_afterDeserialization`,
+the Deserializer's own, for what only a restore owes (a viewport's re-layout in a world that is
+otherwise settled; a content icon homing its referent). Each walker calls its own hook, then the
+shared one. A class whose two rebuilds are one states the shared hook and neither of the others: two
+hooks with one body are how one of them gets forgotten. Each of the four classes' hooks is held on both
+sides: its copy by a suite test of a copied inspector, toolbar, menu or sheet, its restore by the rig
+(`world.inspector.*`, `spreadsheet.roundtrip.*`, and, asked of the engine since a restored widget that
+subscribed nothing still answers a read rightly, `world.toolbar.subscribedAfterSnapshot` and
+`world.pinnedTextMenu.rowSubscribedAfterSnapshot`).
 
 ---
 
@@ -392,8 +403,17 @@ inherited (merged up the chain like the codebase's other class-body conventions)
 
 ```coffee
 class Widget extends TreeNode
-  @serializationTransients: ["lastTime", "backBuffer", …]  # skipped at serialize
+  @serializationTransients: ["lastTime", "backBuffer", …]  # skipped at serialize; a copy carries it
+class PanelWdgt extends ClippingWdgt
+  @copyTransients: ["_history"]                            # skipped by a copy, and so at serialize
 ```
+
+TWO lists, by how far a field travels, and a class names a field in ONE of them. `@copyTransients` is
+the field no walker carries: a copy leaves it out and its class rebuilds it (or it is a moment that
+means nothing on another widget), and what a copy, made in the page beside its original, cannot
+carry, no file can, so the Serializer skips it too. `@serializationTransients` is the field only a
+save leaves out: a copy carries it (deep-copied, or rebuilt by the Duplicator's own mechanisms, below).
+The Duplicator never reads the second list to skip a field, which is why the first exists.
 
 DERIVED STATE needs no declaration: the serializer also skips every field `Widget.isDerivedStateField`
 names — the version-keyed cache pairs (`cached<X>` + `check<X>Cache`), `childrenBoundsUpdatedAt` and the
@@ -402,8 +422,10 @@ island a widget's last-painted records are on, `_islandBufferSource*` — the ON
 NAMED like one.
 
 - **The reader** is `Serializer.transientsForClass(klass)` — a Set over boot's
-  `classStaticListMergedUpTheChain klass, "serializationTransients"` (`src/boot/globalFunctions.coffee`),
-  THE one merge of a class-level list declaration up the class chain. **A
+  `classStaticListMergedUpTheChain` of BOTH lists (`src/boot/globalFunctions.coffee`),
+  THE one merge of a class-level list declaration up the class chain; the build's gates read the same
+  two lists off the source through `buildSystem/lib/save-transients.js`, whose self-test holds it to
+  the Serializer. **A
   subclass declares its OWN fields and nothing else**: the merge is the rule, so re-stating an
   ancestor's entry is duplication, and a subclass can never drop one.
   ⚠ **The chain to walk is `__super__`, not `Object.getPrototypeOf`** (boot's `superclassOf`). This
@@ -430,8 +452,8 @@ NAMED like one.
   (`_openStep`, `_openStepDamage`), its undo history (`_history`, the `UndoHistory` every panel keeps, here of
   steps of pixels: [`paint.md`](paint.md) §9) and the two flags on what it
   shows (`_shownIsStale`, and `_paintingMayStillArrive`, which its `_afterDeserialization` sets because the
-  painting's `$Canvas` decode lands after the restore and tells it nothing: [`paint.md`](paint.md) §1) are in both
-  its `@serializationTransients` and its `@copyTransients`, so a loaded or copied drawing has no step open and
+  painting's `$Canvas` decode lands after the restore and tells it nothing: [`paint.md`](paint.md) §1) are in
+  its `@copyTransients`, so a loaded or copied drawing has no step open and
   nothing to undo, and redraws what it shows from its painting (a loaded one at every paint until its painting
   next changes, the rig's `stretchable.showsItsPaintingOnceDecoded`), while the original keeps its history (the rig's
   `stretchable.historyLeftOutOfSaveAndCopy`, and `SystemTest_macroAReloadedDrawingHasNothingToUndo`). The
@@ -449,11 +471,11 @@ NAMED like one.
   release point, seed, the ink of its press, its pen's size as made, its made box and grid, what
   its reads answered it (`pixelAt`'s colours and a fill's runs) and the paper it read: [`paint.md`](paint.md) §3, "What a kept mark keeps").
   Its raster, the reach mask read off it and every field of a stroke being laid or laid again are in
-  both its `@serializationTransients` and its `@copyTransients`, and it never writes `drawnRaster`, so a
+  its `@copyTransients`, and it never writes `drawnRaster`, so a
   loaded or copied mark lays its stroke again at its first paint or hit test, at its box as it stands
   and with the paper of what holds it then. Rig check: `mark.strokeKeptAfterSaveAndCopy`
   (`serialization-roundtrip-headless.js`); test `SystemTest_macroAMarkSurvivesASaveAndACopy`.
-- **A history is left out.** Every keeper of an `UndoHistory` names it in both its `@serializationTransients` and
+- **A history is left out.** Every keeper of an `UndoHistory` names it in
   its `@copyTransients`, so a loaded or a copied keeper has nothing to undo and the original keeps its own. A
   surface's, `PanelWdgt._history` (the steps a
   person took on the surface, each naming a widget made, placed again, moved or deleted there and the place an undo
@@ -480,8 +502,8 @@ NAMED like one.
   absolute `file://` path, a `blob:` URL that dies with its session), which is nowhere the loading page
   need be. So no file carries one and no copy shares one: the holder keeps the path in a field (the truth),
   declares the element (and any flag about
-  its load, `imageLoaded`) in `@serializationTransients`, and re-makes the element from the path — with its
-  load handlers — after a restore (`_afterDeserialization`) and after a copy (`_reactToBeingCopied`). The
+  its load, `imageLoaded`) in `@copyTransients`, and re-makes the element from the path — with its
+  load handlers — after a restore and after a copy (`_afterCopyOrRestore`, the hook both walkers call). The
   Serializer has no element encoder and REFUSES an element in a field that is not a declared transient,
   with a remediation stating this rule; the Duplicator leaves such a field `undefined` for the holder's
   hook (§6). A restore that re-makes an element completes when it has arrived: a hook that starts a load
@@ -504,12 +526,12 @@ NAMED like one.
 - **Derived values** keep the `rebuildDerivedValue` protocol (canvas 2D contexts, and the
   runtime objects a class stamps with a no-op rebuild): both walkers SKIP a value DERIVED where
   it stands, and only duplication rebuilds it on the copy; after a restore its holder rebuilds
-  it, lazily, as a fresh widget builds it (or in its class's `_afterDeserialization`). Whether a
+  it, lazily, as a fresh widget builds it (or in a restore's hook). Whether a
   value is derived is asked of its PLACE, in one predicate both walkers share
   (`NativeValueKinds.isDerivedAt`): where its holder rebuilds it — a canvas context beside the
   canvas it is drawn from, held as `<name>Context` next to that canvas `<name>` on the same holder
   (where its rebuild reads the canvas from — the SWCanvas context holds no `.canvas` to ask); a
-  stamped runtime object in a field its holder's class declares in `@serializationTransients` (a 3D
+  stamped runtime object in a field its holder's class declares a save's transient (a 3D
   pane's runtime, `FridgeMagnets3DCanvasWdgt._keepTransient`, which names the field it fills and
   reports one where the value is not derived — `TRANSIENT_FIELD_UNDECLARED`, a gate token: kept there,
   the object would be shared by every copy). Anywhere else such a value is a page
@@ -525,10 +547,10 @@ NAMED like one.
     comes from eight mechanisms of its own:
     a class's `@copyTransients` (merged up the chain like `@serializationTransients`): the fields
     LEFT OUT of the copy (the clone holds none of its own), each coming back its class's own way — a sheet's cell
-    records' four derived fields, which the copied sheet recommits (`_reactToBeingCopied` marks every cell
+    records' four derived fields, which the copied sheet recommits (`_afterCopyOrRestore` marks every cell
     stale; the next drain computes each value), so a formula's value of a type no copy carries (a
     RegExp, an Error) never meets the copier (the Duplicator's Note 5); an inspector's object list's objects
-    (`ObjectListWdgt.objects`, transient for both walkers: what it lists is never its own),
+    (`ObjectListWdgt.objects`: what it lists is never its own),
     which no hook rebuilds: a copy, as a restore, derives them at its first press and honours a row only while it is
     true (`ObjectListWdgt.chooseRow`; the rig's `inspector.childrenViewCopiesNoListedObject` and
     `world.inspector.childrenViewSurvivesSnapshot`). It is the class's statement,
@@ -541,7 +563,7 @@ NAMED like one.
     answering `rebuildDerivedValue` standing anywhere but where its holder rebuilds it kept by
     reference (`_duplicate`), the
     `alignCopiedWidgetTo*` world-set aligners, a widget's injected method compiled afresh on the copy
-    (`_compileInjectedMethods`), and the per-class `_reactToBeingCopied` hook. A property covered by none of these gets
+    (`_compileInjectedMethods`), and the per-class hooks (`_reactToBeingCopied`, then `_afterCopyOrRestore`). A property covered by none of these gets
     deep-copied — and a runtime-only object there is REFUSED by the Duplicator's closed set, as the
     save's refuses it: the walkers' one refusal (`SerializationError`, direction "copy": "Cannot copy: a
     value of an unrecognized type (…) cannot be copied", naming its root and the path to the field holding
@@ -684,7 +706,7 @@ could not restore it and a copy would hold an object that throws on use:
 |---|---|---|
 | `Array` | `$Array` `items` | element-wise; own table slot; can be shared between properties |
 | `Date` | `$Date` `ms` | the tagged record is what keeps it restorable — a raw `Date` stringifies to a bare ISO string and cannot be deserialized back; an invalid date's `ms` is `{"$num":"NaN"}` (§3), so it restores invalid, not as the epoch |
-| `Image` | *(no encoder)* | an element the page loads (§5): the SERIALIZER refuses it in any field that is not a declared transient, with the element remediation; DUPLICATION leaves the field `undefined` and the holder's `_reactToBeingCopied` re-makes it from its path |
+| `Image` | *(no encoder)* | an element the page loads (§5): the SERIALIZER refuses it in any field that is not a declared transient, with the element remediation; DUPLICATION leaves the field `undefined` and the holder's hook (`_afterCopyOrRestore`) re-makes it from its path |
 | `HTMLCanvasElement` | `$Canvas` `w`/`h`/`pr`/`data`(dataURL) | SWCanvas decode is async → `whenReady`; factory yields the SWCanvas variant when `FIZZYGUM_USE_SWCANVAS`. The data is PHYSICAL pixels made at the saving page's `ceilPixelRatio`, which rides as `pr`. Every canvas that rides a save is its widget's logical size × that ratio (a drawn canvas's `drawnRaster`, FizzyPaint's `behindTheScenesBackBuffer`, a pinned menu row's `InertIconHolderWdgt.raster`), so at another ratio the builder makes the canvas at `w·cpr/pr × h·cpr/pr` and draws the decoded image into it: smoothing on when it shrinks (at 2 → 1 a box of four pixels), off when it enlarges (pixel replication — so 1 → 2 → 1 gives back the very pixels it started from, and no edge pixel is left part-transparent, which a smoothed SWCanvas enlargement does); 2 → 1 → 2 is lossy. Equal ratios take the unscaled draw, byte for byte, and a record without `pr` is taken at the loading page's ratio. The resample happens at the DECODE, never in the adopting widget: the canvas exists at its final size before its pixels arrive, and the file opener attaches the widget before the decode lands — an adopter that copied a canvas still waiting for its pixels into a resized raster would lose the drawing outright under SWCanvas. The decode draws at the IDENTITY transform under save/restore: it lands after the restore has handed the canvas to its widget, and a canvas has one context, which that widget may already have scaled (its `_afterDeserialization`, its first paint); the save/restore keeps the smoothing setting off that context too. A resample is not what drawing at the new ratio would give, pixel for pixel — a cross-ratio restore has no reference to match. SWCanvas's `toDataURL` is its own deterministic encoder (per-row PNG filters + fixed-Huffman deflate, alpha kept): identical pixels give identical bytes on every engine, at ~1.2× the browser's own size on a drawn canvas |
 | `HTMLVideoElement` | *(no encoder)* | the same as `Image`: refused by a save, left `undefined` by a copy, re-made by its holder |
 | `CanvasGradient` | *(no encoder)* | DUPLICATION clones it as `undefined` (`Duplicator._copyGradient`, via `NativeValueKinds.isGradientLike` — its one caller) and consumers rebuild. The SERIALIZER has no gradient branch: a gradient in an own property raises the unrecognized-type `SerializationError` under both backends (under native the closed-set guard refuses it: `classNamed` answers no class for a browser-native one). Keep gradients out of serialized own properties, or declare the property transient (§5). |
@@ -746,7 +768,7 @@ native-type factories; (2) populate & link, resolving `$r`/`$wk`/`$ext`/`$num` a
 nesting depth and setting each `$src` property aside; (3) identity & registration
 (`registerThisInstance`); (4) fixups (compile each `$src` with its holder's own `injectProperty`,
 decode async assets into one `whenReady` promise,
-re-register `memberships`, per-class `_afterDeserialization` hook — whose answer, when it is a
+re-register `memberships`, the per-class hooks, `_afterDeserialization` then `_afterCopyOrRestore` — whose answer, when it is a
 thenable (an element load the hook started), `whenReady` awaits too); (5) deliver a detached
 `{ widget, whenReady }` for the caller to attach, with `resolve` — the one reader of the
 reference forms, which the world loader resolves its section's references with. `Widget.deserialize` /

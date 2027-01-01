@@ -253,10 +253,14 @@ same sentence in two places.
 ### 4.2 Declare what must not be serialized, and how it comes back
 
 **[convention; caught only by the production snapshot round-trip]** Anything derived — a compiled
-function, a canvas context, a back-reference, a per-frame cache — goes in `@serializationTransients`,
-and the class recomputes it. Post-restore and post-duplicate fixups have named hooks:
-`_reactToBeingCopied` (duplication) and `_afterDeserialization` (restore). The constructor is
-**never** re-run on a clone or a restored shell.
+function, a canvas context, a back-reference, a per-frame cache — is named in ONE of two class-level
+lists, and the class recomputes it: `@copyTransients` for a field neither a copy nor a save carries
+(the Serializer skips it too), `@serializationTransients` for one only a save leaves out and a copy
+carries. The fixups after a restore and a duplicate have named hooks: `_afterCopyOrRestore`, which
+both walkers call, for what the class builds again the same way after either (write this one where
+the two rebuilds are one); `_reactToBeingCopied` and `_afterDeserialization` for what only a copy or
+only a restore owes ([`serialization-duplication-reference.md`](serialization-duplication-reference.md)
+§2, §5). The constructor is **never** re-run on a clone or a restored shell.
 
 An undeclared derived field is not a warning — it makes every snapshot containing the widget fail to
 save.
@@ -667,7 +671,7 @@ mark after `add` + `setExtent` adds nothing.
   widgets stand (what was made or moved on a panel, which leaves it and comes back through generic writes) no
   history can tell: the world reads the two subjects' answers once a cycle instead
   (`WorldWdgt._keepEditingOnScreenNoSettle`), so `undoStamp` and `redoStamp` read no place and cannot throw.
-  A history is in both `@serializationTransients` and `@copyTransients`, so a loaded or a copied
+  A history is in `@copyTransients` (which a save leaves out too), so a loaded or a copied
   widget has nothing to undo and the original keeps its own (`PanelWdgt._history`, a drawing's with it; a text's
   `StringWdgt._history`, with the state it stands at). A widget whose parts take the press answers `focusesAsAWhole: -> true`, so a press anywhere on it makes it
   the focus the cells act on. The protocol and its keepers: [`toolbars.md`](toolbars.md) §5.4; the keys:
@@ -1229,7 +1233,7 @@ right for inclusion and wrong for laziness — it silently swallows the user's c
 
 **State**
 - [ ] Every instance field declared at class level
-- [ ] Derived state in `@serializationTransients`, rebuilt in `_afterDeserialization` / `_reactToBeingCopied`
+- [ ] Derived state in `@copyTransients` or `@serializationTransients` (one of them), rebuilt in `_afterCopyOrRestore` (or the hook of the one walker that owes it)
 - [ ] No installed function properties as mode
 
 **Presentation**

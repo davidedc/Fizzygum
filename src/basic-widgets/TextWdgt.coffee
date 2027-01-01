@@ -43,9 +43,8 @@ class TextWdgt extends StringWdgt
   # imposed on me (a page's re-lay at another size, a handle) restates my set size as the size my letters show in it
   # (_applyExtent). Otherwise I am the text box I am made as (TextWdgt.textBox): my letters fit my box. Left out of a
   # copy and a save, which carry no caret, so no edit of the copy or of the loaded text could end it: each arrives
-  # an ordinary text box. A subclass's transient lists add to these (classStaticListMergedUpTheChain).
+  # an ordinary text box. A subclass's list adds to this one (classStaticListMergedUpTheChain).
   boxFollowsItsLetters: false
-  @serializationTransients: ["boxFollowsItsLetters"]
   @copyTransients: ["boxFollowsItsLetters"]
 
   heightOfPossiblyCroppedText: undefined

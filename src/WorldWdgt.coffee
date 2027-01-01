@@ -3441,7 +3441,7 @@ class WorldWdgt extends IconGridPanelWdgt
       #    such (_deferredSettleDeclare): each desktop child comes back with the world as its parent, so
       #    what a restored widget lays out at the next settle as it is made (a viewport's own layout,
       #    ViewportWdgt._afterDeserialization; a toolbar meeting the tool classes that stand -- the file's,
-      #    its class edits replayed above -- ToolbarWdgt._afterDeserialization) is pushed on a widget that reads as attached, and step 7's
+      #    its class edits replayed above -- ToolbarWdgt._afterCopyOrRestore) is pushed on a widget that reads as attached, and step 7's
       #    settle, in this call, lays it out (a load that throws before it leaves it to the world's next
       #    layout pass).
       result = @_deferredSettleDeclare => Deserializer.deserialize envelope

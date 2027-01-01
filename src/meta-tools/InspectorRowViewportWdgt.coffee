@@ -51,7 +51,6 @@ class InspectorRowViewportWdgt extends ViewportWdgt
   # my set's hold at that ending, never on its way (_scrollX). Set as the press reaches me and cleared
   # at its ending: a moment of one press, which neither a copy nor a save carries.
   _offsetWhenPressed: undefined
-  @serializationTransients: ["_offsetWhenPressed"]
   @copyTransients: ["_offsetWhenPressed"]
 
   #: initialization

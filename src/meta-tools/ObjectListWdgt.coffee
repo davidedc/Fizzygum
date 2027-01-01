@@ -95,7 +95,6 @@ class ObjectListWdgt extends Widget
 
   # my objects, in the array parallel to my labels: derived, never carried (my header says why); and
   # the moments of my opening (_loneChoiceUnasked) and of a code change (_followedChoiceUnrevealed)
-  @serializationTransients: ["objects", "_loneChoiceUnasked", "_followedChoiceUnrevealed"]
   @copyTransients: ["objects", "_loneChoiceUnasked", "_followedChoiceUnrevealed"]
 
   #: initialization

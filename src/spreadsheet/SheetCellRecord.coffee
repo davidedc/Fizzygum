@@ -16,7 +16,7 @@
 # (SimpleSpreadsheetWdgt._acceptEditNoSettle — typed content of any kind replaces the widget) and by
 # the drag-out (CellWdgt._reactToChildGrabbed).
 # Derived (rebuilt on load and on duplicate, so neither a save nor a copy carries them — declared in
-# @serializationTransients and @copyTransients):
+# @copyTransients, which a save leaves out too):
 #   @formula      my source compiled, once, at my commit (commitSource): a Formula, the function with
 #                 the names bound as its parameters (cell refs / helpers / time). Held only while it
 #                 RUNS: a cell that is blank, whose source does not compile or whose commit a loop
@@ -47,13 +47,12 @@
 class SheetCellRecord
 
   # deep-copied per sheet (a duplicated sheet gets its OWN records). The three derived fields are left
-  # out of a copy as they are left out of a save, and rebuilt the same way: the copied sheet recommits
-  # every cell (SimpleSpreadsheetWdgt._reactToBeingCopied marks each stale; the next drain computes its
-  # value), as a loaded one does (_afterDeserialization). Until then the copy's records hold none of
-  # them. So a formula's value of any kind -- a RegExp, an Error, a DOMRect, which no copy carries --
-  # never meets the copier (Duplicator's Note 5).
+  # out of a copy, so out of a save too (what a copy leaves out a save does: Serializer.transientsForClass),
+  # and rebuilt the same way: the copied sheet recommits every cell, as a loaded one does
+  # (SimpleSpreadsheetWdgt._afterCopyOrRestore marks each stale; the next drain computes its value).
+  # Until then the copy's records hold none of them. So a formula's value of any kind -- a RegExp, an
+  # Error, a DOMRect, which no copy carries -- never meets the copier (Duplicator's Note 5).
 
-  @serializationTransients: ["formula", "value", "errorFlag"]
   @copyTransients: ["formula", "value", "errorFlag"]
 
   # F4 widget-entry kind (see the header): a DROPPED desktop widget as the cell's value.

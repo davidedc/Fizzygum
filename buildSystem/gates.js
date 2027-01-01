@@ -344,7 +344,8 @@ const GATES = [
   // --- build-time PAGE-LOADED-ELEMENTS gate ----------------------------------------------
   // An element the page loads (an image, a video) is a page fact derived from its holder's own path: every
   // field a class assigns one (new Image / new Audio / document.createElement of an img, video or audio) must
-  // be a serialization transient of the class chain, and the chain must define both _afterDeserialization and
+  // be a field the class chain leaves out of a save (@copyTransients, @serializationTransients), and the chain must
+  // define _afterCopyOrRestore, the hook both walkers call, or both _afterDeserialization and
   // _reactToBeingCopied, the hooks that re-make it after a restore and after a copy -- neither walker carries
   // an element. An element constructed into no field says why with `# page-element-not-held: <reason>`. Reads
   // ALL of src/ -- every part, shipped in the profile being built or not. (buildSystem/

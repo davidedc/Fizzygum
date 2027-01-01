@@ -25,7 +25,6 @@ class CalculatingPatchNodeWdgt extends PatchNodeWdgt
   # MY FORMULA, the text of my formula box COMPILED (Formula). DERIVED: the text is the truth, so a
   # save and a copy leave it out (it holds a function, which no save carries) and a loaded or copied
   # node compiles its own from its text the first time it is asked (formulaInForce).
-  @serializationTransients: ["_formula"]
   @copyTransients: ["_formula"]
   _formula: undefined
 

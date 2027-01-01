@@ -88,7 +88,6 @@ class MemberListWdgt extends Widget
   _followedChoiceUnrevealed: false
 
   # the moment of a code change (_followedChoiceUnrevealed), never carried
-  @serializationTransients: ["_followedChoiceUnrevealed"]
   @copyTransients: ["_followedChoiceUnrevealed"]
 
   # At most this many ITEMS of an indexed subject are listed, and at most this many objects in an

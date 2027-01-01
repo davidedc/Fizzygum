@@ -215,13 +215,10 @@ class MenuItemWdgt extends LabelButtonWdgt
       world.dataflow.addEdge (@rowEnablement.announcer ? @rowEnablement.source), @, action: "refreshRowEnablement", firesOnAnyChange: true
     return
 
-  # the two notifications a row built without its constructor gets (Deserializer, Duplicator: both
-  # ask them through ?(), and no class above me answers either): the engine's edges are derived and
-  # never saved or copied, so I make mine again
-  _afterDeserialization: ->
-    @_subscribeToWhatIShow()
-
-  _reactToBeingCopied: ->
+  # the notification a row built without its constructor gets from either walker (the Deserializer
+  # after a restore, the Duplicator after a copy: each asks it through ?()): the engine's edges are
+  # derived and never saved or copied, so I make mine again
+  _afterCopyOrRestore: ->
     @_subscribeToWhatIShow()
 
   # AM I DISABLED -- does my enablement not hold right now? Read LIVE, as I paint (my look, my label's

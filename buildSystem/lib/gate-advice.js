@@ -314,7 +314,7 @@ const ROWS = {
   'check-back-buffer-memos': {
     MEMO_RIDES_A_SAVE: { class: 'A',
       head: 'a field written while the back buffer is built rides a save: a memo of a cache, which the restored widget trusts.',
-      body: "Quiet fix: `# saved-content:` on a field that is a memo, which declares a cache to be the picture. Right: keep no memo (ask the raster, or paint unconditionally), or declare the field in the class's `@serializationTransients`. `# saved-content: <what makes it content>` on the field's declaration says what the field IS — the saved picture itself (`CanvasWdgt.drawnRaster`) — and is never a sanction." },
+      body: "Quiet fix: `# saved-content:` on a field that is a memo, which declares a cache to be the picture. Right: keep no memo (ask the raster, or paint unconditionally), or declare the field in the class's `@copyTransients` (no walker carries it) or `@serializationTransients` (a copy carries it). `# saved-content: <what makes it content>` on the field's declaration says what the field IS — the saved picture itself (`CanvasWdgt.drawnRaster`) — and is never a sanction." },
   },
   'check-code-stamped-caches': {
     'UNSTAMPED_CACHE FALLS_WITH_UNTRUE': { class: 'A',
@@ -324,7 +324,7 @@ const ROWS = {
   'check-page-loaded-elements': {
     'NOT_TRANSIENT NO_RESTORE_HOOK NO_COPY_HOOK UNATTRIBUTED_ELEMENT': { class: 'A',
       head: 'an element the page loads that a save or a copy carries, or loses.',
-      body: 'Quiet fixes: `# page-element-not-held:` on an element a widget does hold; a hook defined only so it exists, which re-makes nothing. Right: keep the path in a field, declare the field holding the element in `@serializationTransients`, and re-make the element from the path in `_afterDeserialization` and `_reactToBeingCopied`. The marker, on the line, says why no widget holds an element (a decoder image, dropped once its pixels are in the canvas).' },
+      body: 'Quiet fixes: `# page-element-not-held:` on an element a widget does hold; a hook defined only so it exists, which re-makes nothing. Right: keep the path in a field, declare the field holding the element in `@copyTransients` (no walker carries it), and re-make the element from the path in `_afterCopyOrRestore`, the hook both walkers call. The marker, on the line, says why no widget holds an element (a decoder image, dropped once its pixels are in the canvas).' },
   },
   'check-raw-pointer-reads': {
     RAW_READ: { class: 'A',

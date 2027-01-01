@@ -464,8 +464,8 @@ act on ("Nothing to undo", "Nothing to redo") and while a stroke is open on the 
 lists comes to hold a step or to hold none (`UndoHistory._changing`); what the surface answers follows also where the
 widgets of its steps stand, and they leave it and come back through writes no teller could list (the bin emptied, a
 program's add elsewhere), so the world reads the answers of the undo and the redo subject no window names once a cycle
-and announces a flip (`WorldWdgt._keepEditingOnScreenNoSettle`, [`toolbars.md`](toolbars.md) §7). The history is in memory only, in both the
-surface's `@serializationTransients` and its `@copyTransients`: a loaded or copied surface has nothing to undo, the
+and announces a flip (`WorldWdgt._keepEditingOnScreenNoSettle`, [`toolbars.md`](toolbars.md) §7). The history is in memory only, in the
+surface's `@copyTransients` (which a save leaves out too): a loaded or copied surface has nothing to undo, the
 original keeps its own, and a world's teardown lets the desktop's go
 ([`serialization-duplication-reference.md`](serialization-duplication-reference.md)). Each surface keeps its own
 steps, and a person's undo takes the newest in the REACH of the focus: the page it stands on with every surface and
@@ -700,7 +700,7 @@ an undo acts on, the cells, the keys): its own cores (`_undoNoSettle`, `_redoNoS
 undo of what is made, moved and deleted on a surface").
 
 - **A drawing's history** (`PanelWdgt._history`, the `UndoHistory` every panel keeps its steps in, made at the first
-  step and in both `@serializationTransients` and `@copyTransients`: a loaded or copied drawing has nothing to undo,
+  step and in `@copyTransients`, which a save leaves out too: a loaded or copied drawing has nothing to undo,
   and the original keeps its history) holds two lists of steps, linear (a new step drops the redo list) and capped, at
   each step recorded, at 32 MB of step pixels (`StretchableCanvasWdgt.MAXIMUM_STEP_BYTES`, the budget it states,
   `_historyBudget`; a step weighs the bytes it holds, `_weightOfStep`), the oldest dropped first, the newest

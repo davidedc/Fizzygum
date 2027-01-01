@@ -38,15 +38,22 @@ class Serializer
     referenceTracker: "widgetsReferencingOtherWidgets"
     openPopUp:        "openPopUps"
 
-  # The `@serializationTransients` declarations merged up a class's chain, as one Set of
-  # property names the serializer must SKIP. A subclass's declaration ADDS to (never shadows)
-  # its ancestors' -- the merge is boot's classStaticListMergedUpTheChain
-  # (src/boot/globalFunctions.coffee), the one class-chain merge every class-level list
-  # declaration shares, which also says why the walk follows `__super__` and reads each class by
-  # hasOwnProperty. Pure function of its class argument, so it works for any serializable type
-  # (Widget subclasses and the plain non-Widget data classes alike).
+  # The property names the serializer must SKIP on an instance of `klass`, as one Set: the two
+  # class-level lists a class states a field no walker carries in, each merged up its chain.
+  #   @serializationTransients  a save leaves the field out; a copy carries it
+  #   @copyTransients           a copy leaves the field out (Duplicator's Note 5), and so a save does
+  #                             too: what a copy, made in the page beside its original, cannot
+  #                             carry, no file can
+  # So a class states each such field ONCE, in the list that says how far it travels. A subclass's
+  # declaration ADDS to (never shadows) its ancestors' -- the merge is boot's
+  # classStaticListMergedUpTheChain (src/boot/globalFunctions.coffee), the one class-chain merge
+  # every class-level list declaration shares, which also says why the walk follows `__super__`
+  # and reads each class by hasOwnProperty. Pure function of its class argument, so it works for
+  # any serializable type (Widget subclasses and the plain non-Widget data classes alike). The
+  # build's gates read the same two lists off the source (buildSystem/lib/save-transients.js).
   @transientsForClass: (klass) ->
-    new Set classStaticListMergedUpTheChain klass, "serializationTransients"
+    names = classStaticListMergedUpTheChain klass, "serializationTransients"
+    new Set names.concat classStaticListMergedUpTheChain klass, "copyTransients"
 
   # Can an instance of `klass` carry a {"$src"}, a method injected into it? Only a class whose
   # instances answer injectProperty (Widget.injectProperty, the instance edit protocol): the load
@@ -466,7 +473,7 @@ class Serializer
       className = obj.constructor.name
       if classNamed(className) isnt obj.constructor
         remediation = if NativeValueKinds.isImage(obj) or NativeValueKinds.isVideo(obj)
-          "An element the page loads is derived from its holder's path: keep the path in a field, declare the property holding the element in @serializationTransients, and re-make the element from the path in _afterDeserialization and _reactToBeingCopied."
+          "An element the page loads is derived from its holder's path: keep the path in a field, declare the property holding the element in @copyTransients, and re-make the element from the path in _afterCopyOrRestore."
         else
           SerializationError.UNRECOGNIZED_TYPE_REMEDY
         fail ("a value of an unrecognized type (" + className + ") cannot be serialized"),

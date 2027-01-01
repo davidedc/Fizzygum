@@ -299,14 +299,13 @@ class StringWdgt extends Widget
   # as the newest push found them; undefined before a first push). My undo section says what a step holds. Both kept
   # in memory only: a copy and a save carry my text as it stands and nothing to undo, so a copied or a loaded text
   # starts with no history.
-  # A subclass's transient lists add to these (classStaticListMergedUpTheChain).
+  # A subclass's list adds to this one (classStaticListMergedUpTheChain).
   _history: undefined
   _stateKept: undefined
   # THE EDIT MY NEXT STEP IS RECORDED IN, a count: one more as each edit of me begins (noteEditBegins), and at each
   # step recorded with no caret editing me, which is an edit of its own (pushUndoState). A step keeps the count it
   # was recorded at, so the steps of one edit are told from the next one's.
   _edit: 0
-  @serializationTransients: ["_history", "_stateKept", "_edit"]
   @copyTransients: ["_history", "_stateKept", "_edit"]
 
   # the most bytes of step letters my history keeps (its budget, UndoHistory): 32 MB, as a drawing's of its pixels

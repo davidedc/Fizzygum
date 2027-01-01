@@ -23,9 +23,8 @@ class PanelWdgt extends ClippingWdgt
   # the tree or the bin keeps those. A subclass keeping steps of another kind keeps them here too (a drawing, its
   # pixels: StretchableCanvasWdgt). Kept in memory only: a copy and a save carry the widgets standing on me and
   # nothing to undo, so a copied or a loaded surface starts with no history.
-  # A subclass's transient lists add to these (classStaticListMergedUpTheChain).
+  # A subclass's list adds to this one (classStaticListMergedUpTheChain).
   _history: undefined
-  @serializationTransients: ["_history"]
   @copyTransients: ["_history"]
 
   # the most steps my history keeps (its budget, UndoHistory: each step of mine weighs one)

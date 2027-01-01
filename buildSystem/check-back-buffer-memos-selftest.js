@@ -3,8 +3,8 @@
 // planted copy of src/ and of the tests repo's harness (lib/planted-src.js): a back-buffer builder recording a memo of
 // what it painted fails, naming the class and the field, also when a regex holding a quote comes first on its line, and
 // also in a harness file (named harness/<path>); a builder header spelled so the shared matcher cannot see it is
-// refused (the gate would be blind there). The memo field declared either way the rule accepts — a serialization
-// transient, or saved content — passes. A memo prints its advice once (lib/gate-advice.js), a refused header none. Run
+// refused (the gate would be blind there). The memo field declared any way the rule accepts — a serialization
+// transient, a copy transient (which a save leaves out too), or saved content — passes. A memo prints its advice once (lib/gate-advice.js), a refused header none. Run
 // by buildSystem/run-selftests.js on every build.
 
 const path = require('path');
@@ -21,6 +21,7 @@ proveGate({
   control: {
     plants: {
       'BiteProofMemoTransientWdgt.coffee': builder('BiteProofMemoTransientWdgt', '  @serializationTransients: ["bpLastPaintedSize"]'),
+      'BiteProofMemoCopyTransientWdgt.coffee': builder('BiteProofMemoCopyTransientWdgt', '  @copyTransients: ["bpLastPaintedSize"]'),
       'BiteProofMemoContentWdgt.coffee': builder('BiteProofMemoContentWdgt', '  # saved-content: the bite-proof fixture of check-back-buffer-memos-selftest.js', '  bpLastPaintedSize: undefined'),
     },
   },
@@ -37,7 +38,7 @@ proveGate({
       UNSEEN_BUILDER_HEADER: /^  BiteProofUnseenBuilderWdgt\.coffee:2  a _createRefreshOrGetBackBuffer header in a spelling the shared matcher cannot see/m,
     },
     lines: [/^  BiteProofMemoAfterRegexWdgt\.bpMemoAfterRegex  \(BiteProofMemoAfterRegexWdgt\.coffee:3, in _createRefreshOrGetBackBuffer\)$/m],
-    absent: [/BiteProofMemoTransientWdgt|BiteProofMemoContentWdgt/],
+    absent: [/BiteProofMemoTransientWdgt|BiteProofMemoCopyTransientWdgt|BiteProofMemoContentWdgt/],
     // the memo prints its advice; the refused header's own line says what to do with it
     advised: ['MEMO_RIDES_A_SAVE'],
   }, {

@@ -118,7 +118,6 @@ class StretchableCanvasWdgt extends CanvasWdgt
   # MY HISTORY is the one every surface keeps (PanelWdgt._history, a UndoHistory), and my steps in it are of my own
   # kinds, pixels only (my undo section): a copy and a save carry my picture as it stands and nothing to undo (a
   # save refuses an ImageData), so a copied or a loaded drawing starts with no history.
-  @serializationTransients: ["_openStep", "_openStepDamage", "_shownIsStale", "_shownCodeVersion", "_paintingMayStillArrive"]
   @copyTransients: ["_openStep", "_openStepDamage", "_shownIsStale", "_shownCodeVersion", "_paintingMayStillArrive"]
 
   # the most bytes of step pixels my history keeps (its budget, UndoHistory): 32 MB

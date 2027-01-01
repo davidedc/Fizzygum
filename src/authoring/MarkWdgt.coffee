@@ -188,7 +188,6 @@ class MarkWdgt extends CanvasWdgt
   # A stroke's moment: neither a copy nor a save carries it (an open mark is left out of both whole:
   # isLeftOutOfCopiesAndSaves), and a kept mark's raster is no content of it: a copy or a loaded mark lays its kept
   # stroke again at its first paint (_createRefreshOrGetBackBuffer)
-  @serializationTransients: ["_surface", "_previousPoint", "_strokeStart", "_strokeLength", "_strokeTrail", "_random", "_hoverPoint", "_strokeOpen", "_laidBox", "_raster", "_rasterCodeVersion", "_rasterContext", "_rasterBox", "_shownIsStale", "_paperLaidWith", "_phaseLaidAt", "_relaying", "_hookPlace", "_readsInThisHook", "_sizeMeasured", "_gridCarried", "_scaleCarried", "_inkNow", "_reachMask"]
   @copyTransients: ["_surface", "_previousPoint", "_strokeStart", "_strokeLength", "_strokeTrail", "_random", "_hoverPoint", "_strokeOpen", "_laidBox", "_raster", "_rasterCodeVersion", "_rasterContext", "_rasterBox", "_shownIsStale", "_paperLaidWith", "_phaseLaidAt", "_relaying", "_hookPlace", "_readsInThisHook", "_sizeMeasured", "_gridCarried", "_scaleCarried", "_inkNow", "_reachMask"]
 
   # THE CHUNK MY RASTER GROWS BY, in grid pixels a side: a raster made again at each pixel a stroke reaches would be

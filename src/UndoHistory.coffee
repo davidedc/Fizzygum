@@ -31,7 +31,7 @@
 # redo (endRedosAround), as it drops its own: within a reach the steps are one line, whoever holds each.
 #   I TELL THE WORLD WHEN MY ANSWERS FLIP (_changing): whenever my undo list, or my redo list, comes to hold a step or
 # to hold none, so the Undo and Redo cells read their subject again (WorldWdgt.noteUndoAnswersChanged).
-#   In memory only: every keeper leaves me out of its copies and its saves (its transient lists), so a copied or a
+#   In memory only: every keeper leaves me out of its copies and its saves (its @copyTransients), so a copied or a
 # loaded keeper has nothing to undo.
 
 class UndoHistory

@@ -43,10 +43,9 @@ class LayoutChromeWdgt extends Widget
   # stays held, though painted alone, until either event, or until the reconcile introduces the
   # divider to the fresh button that replaces it.) Never in a file nor in a copy: a save or a copy of
   # the inspector a button leads joins the two again as it is restored or copied (the same reconcile,
-  # from its _afterDeserialization and _reactToBeingCopied), and a part saved or copied without the
+  # from its _afterCopyOrRestore), and a part saved or copied without the
   # other has nothing to join.
   joinedPiece: undefined
-  @serializationTransients: ["joinedPiece"]
   @copyTransients: ["joinedPiece"]
 
   #: initialization

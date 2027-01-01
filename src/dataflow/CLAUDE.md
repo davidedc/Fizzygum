@@ -66,8 +66,8 @@ formula's own, the same for every holder: each `FormulaHelpers` static (`mix`), 
 `seconds` / `frame` (`Formula.TIME_SOURCES`, one table for the scan, the value and the edge).
 
 - **Immutable and never saved.** A holder whose text changes makes a new one; it names its formula
-  among its `@serializationTransients` and `@copyTransients` (a formula holds a function, which no
-  save carries) and compiles again from its text.
+  among its `@copyTransients` (a formula holds a function, which no copy and so no save carries)
+  and compiles again from its text.
 - **Errors are values** (`FormulaError`, spec §9.6): a text that does not compile makes a formula
   whose value is a `#SYNTAX` error; a name whose value is an error makes the formula that same
   error, before it runs; a formula that throws is caught by the engine around the holder's

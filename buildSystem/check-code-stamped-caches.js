@@ -44,6 +44,7 @@ const fs = require('fs');
 const path = require('path');
 const { methodSpans } = require('./lib/coffee-method-header.js');
 const { coffeeMask, isCommentOnly } = require('./lib/coffee-mask');
+const { ownSaveTransients } = require('./lib/save-transients');
 const { rejectUnknownArgs, rejectPositionalArgs } = require('./lib/cli-args');
 const { compiledFiles, sourceRoots, sourceName, SOURCE_RAILS } = require('./lib/source-files');
 const rules = require('./lib/gate-rules').forGate(__filename);
@@ -64,11 +65,7 @@ for (const p of compiledFiles(ROOTS)) {
   if (!head) continue;
   const file = sourceName(p, ROOTS);
   const masked = coffeeMask(text, file);
-  const transients = new Set();
-  for (let i = lines.findIndex((l) => /^  @serializationTransients:/.test(l)); i >= 0 && i < lines.length; i++) {
-    for (const q of masked[i].code.matchAll(/["'](\w+)["']/g)) transients.add(q[1]);
-    if (masked[i].bare.includes(']')) break;
-  }
+  const transients = new Set(ownSaveTransients(lines, masked));
   // a declaration's marks: on its own line, or in the contiguous comment block directly above it
   const marks = {};
   lines.forEach((l, i) => {

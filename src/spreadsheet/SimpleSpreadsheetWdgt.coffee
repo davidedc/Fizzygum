@@ -1741,11 +1741,8 @@ class SimpleSpreadsheetWdgt extends ScrollIndicatorHostWdgt
   # after a deep-copy (the duplicate gesture → fullCopy → deepCopy): the copier runs this once the
   # whole subtree — model + records — is cloned, so the copy's fresh records wire THEIR OWN edges
   # (independent of the original's), and a subsequent edit to the original leaves the copy alone.
-  _reactToBeingCopied: ->
-    @_recommitAllCells()
-
-  # after deserialize (loading a saved world/sheet): the same source-driven rebuild.
-  _afterDeserialization: ->
+  # After a deserialize (loading a saved world/sheet): the same source-driven rebuild.
+  _afterCopyOrRestore: ->
     @_recommitAllCells()
 
   # NODE DEATH on every cell: drop its edges from the shared engine (the Phase-1 removeAllEdgesOf

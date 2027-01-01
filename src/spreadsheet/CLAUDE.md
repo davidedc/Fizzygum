@@ -71,7 +71,7 @@ part: `src/dataflow/` is core. Reference: `docs/architecture/build-and-packaging
   (`Theme.spreadsheetFormulaBarHeight`, 44) and never zoomed. Built, placed and synced by the sheet
   (`syncNoSettle`), and ADOPTED on restore and duplicate like the cells (re-attached, kept by the
   re-index sweep): rebuilding it there would build its zoom button, which settles, inside the
-  `_reactToBeingCopied` / `_afterDeserialization` notifications (the notification-settle gate).
+  `_afterCopyOrRestore` notification (the notification-settle gate).
 - `SheetAppearance.coffee` — the sheet's paint of its own: under its cells, the theme's
   `contentEditingFill` while its window shows its extent (`Widget.showsExtentInWindow`: the room kept,
   the window edited), else nothing; and, off a window, the page edge, 1 px of `stretchablePageEdge` on all
@@ -319,8 +319,8 @@ the SAME cycle as the Enter event (deterministic, spec §10). `@` inside a formu
 
 The SHEET serializes its model + cell SOURCES + geometry (and, Phase 4/8/F5, its widget
 children: the cells panel with the `CellWdgt`s + their hosted value-widgets inside, and the
-header cells); the engine's edges are NOT serialized or deep-copied. On **restore**
-(`_afterDeserialization`) and **duplicate** (`_reactToBeingCopied`) the sheet calls
+header cells); the engine's edges are NOT serialized or deep-copied. On **restore** and on
+**duplicate** (`_afterCopyOrRestore`, the one hook both walkers call) the sheet calls
 `_recommitAllCells` — first `_reindexCellsNoSettle` (rescue the `CellWdgt`s out of the
 snapshot's chrome, DESTROY the derived chrome — panel, header cells — plus any stray such as
 what a mid-edit save carries under a cell (the overlay editor and the hidden scalar text; the caret
