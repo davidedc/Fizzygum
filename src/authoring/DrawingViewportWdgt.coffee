@@ -1,4 +1,4 @@
-# THE DRAW MAKER'S PANE (ImageWdgt's payload): the viewport a Drawings Maker holds as its content,
+# THE DRAW MAKER'S PANE (DrawingWdgt's payload): the viewport a Drawings Maker holds as its content,
 # showing its one PAGE -- the drawing's stretchable container and its canvas -- at
 # the drawing's own size. A window smaller than the drawing scrolls it, one larger shows it whole with
 # my fill around it: the window's size never scales the picture. The page stands drawingPaneMargin in
@@ -53,7 +53,7 @@ class DrawingViewportWdgt extends ViewportWdgt
       @_scrollAxisOverflows(@hBar) and @_scrollAxisOverflows(@vBar)
 
   # MY PAGE: the page one of my plane's figures shows (pageInFigure), or undefined while I hold none.
-  # PUBLIC: my Maker asks it (ImageWdgt), and so does my page, to know that I am the pane showing it
+  # PUBLIC: my Maker asks it (DrawingWdgt), and so does my page, to know that I am the pane showing it
   # (StretchableWidgetContainerWdgt._paneShowingMeAsItsPage).
   drawingPage: ->
     return undefined unless @contents?
@@ -67,18 +67,18 @@ class DrawingViewportWdgt extends ViewportWdgt
   # wrapping it where it stands (a rotation's, Widget._materializeSugarIslandNoSettle), seen through them
   # the way a policy question sees a figure's real class (Widget._dropPolicyProxy); else undefined.
   # PUBLIC: my Maker asks it of the figure that leaves my plane, whether that figure is my page or holds
-  # it (ImageWdgt._reactToChildRemovedInViewport).
+  # it (DrawingWdgt._reactToChildRemovedInViewport).
   pageInFigure: (figure) ->
     content = figure._dropPolicyProxy()
     content  if content.setRatio?
 
   # MY DRAWING: my page's canvas, the one whose painting my Maker's close asks about. A program reaches it by my
-  # window's workpiece (FrameWdgt.workpiece, through ImageWdgt._myWorkpiece), which reads it here.
+  # window's workpiece (FrameWdgt.workpiece, through DrawingWdgt._myWorkpiece), which reads it here.
   drawingCanvas: ->
     @drawingPage()?.contents
 
   # A FRESH PAGE PUT INTO ME inside a settle already open: my Maker's, as the page I held leaves me
-  # (ImageWdgt._reactToChildRemovedInViewport). It takes each step setContents takes for the content it
+  # (DrawingWdgt._reactToChildRemovedInViewport). It takes each step setContents takes for the content it
   # is handed: my plane moves to my top left, my scroll goes back to the origin, and the page stands my
   # margin and my extra padding in from my top left; the add rides the open settle, which re-fits me
   # (the invalidation standing for setContents' own re-fit). Two of setContents' steps do not apply:

@@ -1224,10 +1224,10 @@ class Theme
     @documentItemVerticalPadding = 6
 
     # a DRAWING's margin in its Drawings Maker's pane: how far in from the pane's plane its page stands,
-    # on every side (the content padding ImageWdgt sets it into its DrawingViewportWdgt with), so the
+    # on every side (the content padding DrawingWdgt sets it into its DrawingViewportWdgt with), so the
     # margin scrolls with the drawing. The pane stands in its window's room (windowPageGutter) besides,
     # so a docked toolbar stands the two together from the drawing, and a fresh drawing fits its
-    # window at the window's first size with no scroll bar (ImageWdgt.windowExtent).
+    # window at the window's first size with no scroll bar (DrawingWdgt.windowExtent).
     @drawingPaneMargin = 8
 
     # a DESKTOP ICON (WidgetHolderWithCaptionWdgt and its family, on the desktop and in a folder):

@@ -30,7 +30,7 @@ at device pixel ratio (dpr) 1 and 2.
 
 The **apps** are "Makers": a window whose content is a document of one kind, with that kind's toolbar docked on
 it. Docs (`DocumentWdgt`), Sheets (`SpreadsheetWdgt`), Slides (`SlideWdgt`), Dashboards, Patch programming, and
-Draw (`ImageWdgt`, called "Drawings Maker" in the UI).
+Draw (`DrawingWdgt`, called "Drawings Maker" in the UI).
 
 ### 0.2 What Draw is today, and why it is like that
 
@@ -132,9 +132,9 @@ pictures (`Fizzygum-tests/.scratch/paint-app/review/index.html`). **All are made
 ### 1.1 The Draw window
 
 - Two openers open it, both at a hard-coded 460 × 400: `authoring/FizzyPaintApp.coffee:12`
-  (`world.openFrameWith (new ImageWdgt), (new Point 460, 400), (new Point 174, 114)`) and
-  `demos/DemoMenus.coffee:70` (`createImageWdgt`, the dev menu's "Fizzypaint" row).
-- `authoring/ImageWdgt.coffee`: `class ImageWdgt extends GenericPanelWdgt` (which extends `MakerDocumentWdgt`,
+  (`world.openFrameWith (new DrawingWdgt), (new Point 460, 400), (new Point 174, 114)`) and
+  `demos/DemoMenus.coffee:70` (`createDrawingWdgt`, the dev menu's "Fizzypaint" row).
+- `authoring/DrawingWdgt.coffee`: `class DrawingWdgt extends GenericPanelWdgt` (which extends `MakerDocumentWdgt`,
   a `FrameWdgt`). `colloquialName` "Drawings Maker". `representativeIcon` `SprayCanIconWdgt`.
   `_buildToolbar: -> new PaintToolbarWdgt`. `_makeStartingPayload` builds
   `StretchableWidgetContainerWdgt` → `StretchableCanvasWdgt` (the painting) → `CanvasGlassTopWdgt` (the glass,
@@ -233,7 +233,7 @@ pictures (`Fizzygum-tests/.scratch/paint-app/review/index.html`). **All are made
   re-reads on every announce either makes.
 - The grid itself takes cells added and removed at run time, docked or floating (measured, §6 S4): people already
   drop widgets into a toolbar.
-- A Maker declares ONE toolbar through `_buildToolbar` (six implementors: `SpreadsheetWdgt`, `ImageWdgt`,
+- A Maker declares ONE toolbar through `_buildToolbar` (six implementors: `SpreadsheetWdgt`, `DrawingWdgt`,
   `DashboardWdgt`, `SlideWdgt`, `DocumentWdgt`, `PatchProgrammingWdgt`); `FrameWdgt._buildDockedToolbarNoSettle`
   (line 1885) wraps it in a band frame and docks it at `toolbar.dockSide`, marking it `broughtByContent`. A side can
   hold several bands (built 2026-11-24). The frame's "Toolbar" menu row is offered while no band the content
@@ -337,7 +337,7 @@ pictures (`Fizzygum-tests/.scratch/paint-app/review/index.html`). **All are made
 ### 1.12 Tests that touch paint
 
 33 SystemTests name a paint identifier (grep of `Fizzygum-tests/tests` for
-`PaintToolbarWdgt|toothpaste|DrawingTool|EditableMark|ImageWdgt|Drawings Maker|armDrawingTool|CanvasGlassTop|StretchableCanvas`,
+`PaintToolbarWdgt|toothpaste|DrawingTool|EditableMark|DrawingWdgt|Drawings Maker|armDrawingTool|CanvasGlassTop|StretchableCanvas`,
 2026-12-02). Among them: `macroPencilPaintsStrokeOnLeftDrag`, `macroPaletteDockUndockKeepsTheTool`,
 `macroTwoDrawingsKeepTheirOwnTools`, `macroDrawingToolReachesEveryDrawingOfItsHolder`,
 `macroEditMarkAndMenuRowOpenTheSameMember`, `macroToolCodeSaveRefusesCodeThatDoesNotCompile`,
@@ -392,7 +392,7 @@ Other readers of the names this plan changes, outside `tests/`: `Fizzygum-tests/
   key serialises trivially.
 - **The stretchable canvas**: the image widget was designed to sit in documents and stacks and keep its look when
   resized; painting was its edit mode ("the paint program and the image widget use the same editing pattern as the
-  text editor and the text widget", `ImageWdgt` header).
+  text editor and the text widget", `DrawingWdgt` header).
 
 Those reasons still hold, and the plan keeps them: recipes stay text, edits stay the person's, holders keep
 holding keys and surfaces keep reading them at use, a drawing placed in a document still stretches. What changes
@@ -651,7 +651,7 @@ meaning (its members) is the tool's class's.
   seeded with the holder's ink and writes the chosen colour as the holder's ink; it is active while the holder's
   ink is none of the twelve. It stores nothing: the size dots show the ink.
 - **A Maker with several toolbars** (N4): the hook is `_buildToolbars`, answering a list (the six Makers'
-  `_buildToolbar` are renamed, each answering a one-item list; `ImageWdgt` answers the toolbox and the colour
+  `_buildToolbar` are renamed, each answering a one-item list; `DrawingWdgt` answers the toolbox and the colour
   band). `FrameWdgt._buildDockedToolbarNoSettle` docks each at its own `dockSide`. The frame's "Toolbar" row is
   offered while a declared toolbar's class is not among the bands the content brought, and brings back the
   missing ones.
@@ -671,7 +671,7 @@ meaning (its members) is the tool's class's.
   A whole focus shows no selection ring (§1.5): a focused drawing loses the ring it shows today.
 - **A window's own subject** (N3, D6): `WorldWdgt.editableEditorFocus(hostWindow)`, when the focus is outside the
   host's reach, answers `hostWindow.subjectForToolsWithNoFocusInReach?()` under the same view-mode and on-screen
-  refusals. `FrameWdgt` answers nothing; `ImageWdgt` answers its drawing. One line, so every property tool docked
+  refusals. `FrameWdgt` answers nothing; `DrawingWdgt` answers its drawing. One line, so every property tool docked
   on a Draw window has the rule, and Undo needs no exception.
 - **The cells**: `UndoButtonWdgt`, `RedoButtonWdgt` (`authoring/`, beside `BoldButtonWdgt`: the family's home),
   property tools with `verb: "undo"` / `"redo"` whose subject is `world.undoSubject host` when it can
@@ -789,7 +789,7 @@ other gate applies as always.
   `Fizzygum-tests/.scratch/paint-app/spikes/`.
 
 - **U1 — K2: the drawing at its own size** (§4.1 first line, §4.2).
-  - Build: `DrawingViewportWdgt`; `ImageWdgt._makeStartingPayload` and its default drawing extent;
+  - Build: `DrawingViewportWdgt`; `DrawingWdgt._makeStartingPayload` and its default drawing extent;
     `Theme.drawingPaneMargin`; the glass's `pressBegan` and `ownsDragsStartingOnMe`; the one opener at 680 × 640;
     `_setDrawingExtent` and the "Canvas size…" row.
   - Research first, each a named check (the spike measured painting, scrolling and view mode, not these):
@@ -812,12 +812,12 @@ other gate applies as always.
     window's saved shape: update the rigs' expectations where they name the payload, what each rig JUDGES
     unchanged); `finger`; the raw-pointer gate (the glass consumes `pos`). A viewport-contract finding
     (`NON_INTEGER_GEOMETRY`, a settle re-visit) is class A: fix the cause.
-  - **Landed** (2026-12-02; Fizzygum `e596a5f8`, tests `a99e81e99`). The one funnel is the class side `ImageWdgt.openInWindowAt(position)`, the window at
-    680 × 640 and the fresh drawing at 542 × 415 stated beside it (`ImageWdgt.windowExtent`,
-    `freshDrawingExtent`); `FizzyPaintApp.buildWindow` and `DemoMenus.createImageWdgt` call it. The payload is a
+  - **Landed** (2026-12-02; Fizzygum `e596a5f8`, tests `a99e81e99`). The one funnel is the class side `DrawingWdgt.openInWindowAt(position)`, the window at
+    680 × 640 and the fresh drawing at 542 × 415 stated beside it (`DrawingWdgt.windowExtent`,
+    `freshDrawingExtent`); `FizzyPaintApp.buildWindow` and `DemoMenus.createDrawingWdgt` call it. The payload is a
     `DrawingViewportWdgt` named "drawing" (`colloquialName`), its margin the content padding
     `theme.drawingPaneMargin`; it finds its page by meaning (`drawingPage`, `pageInFigure`, through a rotation's
-    transform island), and holds a fresh page when its page leaves (`ImageWdgt._reactToChildRemovedInViewport`,
+    transform island), and holds a fresh page when its page leaves (`DrawingWdgt._reactToChildRemovedInViewport`,
     `_holdPageNoSettle`). The research's answers: the close-ask reads the drawing (`anythingPaintedYet`); drops
     around the drawing stamp it (`DrawingViewportWdgt.receiverOfDropsAroundMe`, asked for the pane's own body by
     `DrawingViewportWdgt.dropReceiverForPointsOnMyBody` and for its plane's by
@@ -830,7 +830,7 @@ other gate applies as always.
     the page (`StretchableWidgetContainerWdgt.setRatio`); a copy (`fullCopy`) and a saved and loaded window each hold
     their own pane, page and ink (measured), and both serialization rigs pass, their expectations unchanged (none
     names the payload); the window's reset (`MakerDocumentWdgt._resetToDefaultContents`, when its content leaves)
-    builds a fresh pane through `ImageWdgt._makeStartingPayload`. "Canvas size…" as §4.2 says, with the owner's user-mode
+    builds a fresh pane through `DrawingWdgt._makeStartingPayload`. "Canvas size…" as §4.2 says, with the owner's user-mode
     opener. A focused drawing's selection ring stands inside its own box (no host: the pane hosts its plane's ring
     alone); a ring in the window gutter is U4's (a whole focus). Eight new tests: the six above (the stroke
     test also drags the pane's scroll bar with a tool in reach: it scrolls and lays no ink, D16), and
@@ -983,7 +983,7 @@ other gate applies as always.
     `keepsAStateToBringBack`, and the canvas for its picture. `WorldWdgt.undoSubject(hostWindow)` says what they act
     on: the live caret when its text stands in the host's reach, else `editableEditorFocus(hostWindow)` when it offers
     `undo`. N3 sits in `editableEditorFocus`: the window's own subject (`subjectForToolsWithNoFocusInReach`, which
-    `ImageWdgt` answers with its drawing) comes first, then the view-mode and on-screen refusals. A drawing's
+    `DrawingWdgt` answers with its drawing) comes first, then the view-mode and on-screen refusals. A drawing's
     `DrawingHistory` (`_history`, left out of saves and copies) holds two linear lists of steps, capped at each step
     recorded at 32 MB of step pixels, the oldest dropped first: a paint step is the rectangle of physical pixels a
     press or a stamp changed, a size step the painting, grid and extent a "Canvas size…" change replaced. An undo or a
@@ -1265,9 +1265,9 @@ approximates a unit; each unit re-measures with its own before it recaptures.
     glass that has no back buffer yet (§1.2).
   - `macroToolMemberThatCannotBeMadeErrsOnce` (a missed aim, an assertion).
 
-The stand-in turned EVERY `openFrameWith(ImageWdgt, 460 × 400)` into 680 × 640, while six tests open Draw at
+The stand-in turned EVERY `openFrameWith(DrawingWdgt, 460 × 400)` into 680 × 640, while six tests open Draw at
 460 × 400 by copying `FizzyPaintApp.buildWindow`; under the real shape five of them open through the one funnel
-(`ImageWdgt.openInWindowAt`; `macroToolCodeSaveRefusesCodeThatDoesNotCompile` fails until so ported), and the sixth,
+(`DrawingWdgt.openInWindowAt`; `macroToolCodeSaveRefusesCodeThatDoesNotCompile` fails until so ported), and the sixth,
 `macroPageSelectionRingInWindowGutter`, judges its page-in-the-gutter ring on a Generic panel, a Maker that keeps
 its page in its window's gutter. U1's own measurement (its build, dpr 1, the mouse and the finger alike): 15 tests
 fail by their pictures alone, exactly the set U1 predicted: K's 8, and seven of K's nine findings once each was

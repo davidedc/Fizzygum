@@ -1,4 +1,4 @@
-# The PAINT palette (Frame-model plan §5.D): the tool strip that occupies an ImageWdgt's
+# The PAINT palette (Frame-model plan §5.D): the tool strip that occupies an DrawingWdgt's
 # toolbar-slot (docked left), or floats like any toolbar. It is the PALETTE VARIANT of the ONE
 # toolbar construction (ToolbarWdgt), and like every variant it is an ITEM LIST -- a toolbox of
 # cells in the shared tool grid, each holding a tool that answers its own tap: Undo and Redo

@@ -2193,7 +2193,7 @@ class WorldWdgt extends IconGridPanelWdgt
 
   # WHAT AN UNDO WOULD DO HAS CHANGED: told by a history when its undo list, or its redo list, comes to hold a step or
   # to hold none (UndoHistory._changing: a text's, a drawing's, a surface's),
-  # by a window whose own subject is replaced (ImageWdgt, as its page or its payload is rebuilt; the holder of its
+  # by a window whose own subject is replaced (DrawingWdgt, as its page or its payload is rebuilt; the holder of its
   # page, StretchableWidgetContainerWdgt._reactToChildRemoved, as a fresh page takes the page's place), and by me
   # where a caret is built or torn down (_editTearingAndAddingCaretWith, _stopEditingTearingCaretDownWith): the
   # subject of the undo cells and keys (undoSubject) changes there while the focus stands. A surface whose answers

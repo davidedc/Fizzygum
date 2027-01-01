@@ -1,6 +1,6 @@
 # MakerDocumentWdgt — the shared base of the DOCUMENTS the desktop's Makers make: a text document
 # (DocumentWdgt), a panel and its kinds (GenericPanelWdgt, and through it SlideWdgt, DashboardWdgt,
-# PatchProgrammingWdgt and ImageWdgt) and a spreadsheet (SpreadsheetWdgt). Each one IS its window, a
+# PatchProgrammingWdgt and DrawingWdgt) and a spreadsheet (SpreadsheetWdgt). Each one IS its window, a
 # framed citizen (Frame-model plan §5.B, owner decision D2): the frame does the chrome, and the
 # subclass builds its payload and states its kind.
 #   What every such document does the same way lives HERE, so a kind cannot be left without it:

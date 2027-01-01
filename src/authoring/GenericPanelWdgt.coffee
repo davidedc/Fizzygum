@@ -4,8 +4,8 @@
 # and the payload rebuild every such document shares): this class builds the
 # family's shared naked payload -- a StretchableWidgetContainerWdgt -- and states
 # what counts as the user having changed it. SlideWdgt / DashboardWdgt /
-# PatchProgrammingWdgt / ImageWdgt are thin subclasses (kind name + icon +
-# toolbar variant, and ImageWdgt its own payload) -- the same two-role shape the
+# PatchProgrammingWdgt / DrawingWdgt are thin subclasses (kind name + icon +
+# toolbar variant, and DrawingWdgt its own payload) -- the same two-role shape the
 # retired StretchableEditableWdgt family had, minus the editor middle layer,
 # whose coordination relays dissolved into the frame<->payload protocols (§5.B
 # B-iii): the CONTAINER owns the edit mode + ratio behaviour, the frame does
@@ -17,7 +17,7 @@ class GenericPanelWdgt extends MakerDocumentWdgt
 
   # the family's payload hook (the DocumentWdgt shape): the ctor AND the reset
   # build through it (MakerDocumentWdgt), so a subclass with a richer apparatus
-  # (ImageWdgt's pane over a page and its canvas) overrides ONE method.
+  # (DrawingWdgt's pane over a page and its canvas) overrides ONE method.
   _makeStartingPayload: ->
     new StretchableWidgetContainerWdgt
 

@@ -690,7 +690,7 @@ mode, and which keep their gesture there and why, is "Drive mode" above. The fam
 ## Authoring gotchas (fixture + menu)
 
 - **A press on a drawing with a tool in reach is the hand's stroke.** A Draw window opens through
-  `ImageWdgt.openInWindowAt`; a primary press on its drawing while a tool is in reach is that tool's stroke, booked on
+  `DrawingWdgt.openInWindowAt`; a primary press on its drawing while a tool is in reach is that tool's stroke, booked on
   no widget (its release is no click, a finger's hold opens no menu) and arming a finger at once, so a stroke is a
   plain press-drag on the drawing under both pointers, and its painting is read in device pixels — `MACRO-PATTERNS.md`,
   "Paint".

@@ -131,7 +131,7 @@ they show a lock cue, and a release near them lands the payload visibly OFFSET w
 | Tier | Members | Window payload | Plain payload | Visual while hovered (drag in progress) |
 |---|---|---|---|---|
 | **Eager** | empty `FrameWdgt` (placeholder showing), `SimpleDropletWdgt`, `LayoutElementAdderOrDropletWdgt` | dwell-to-arm (no exception — empty windows are exactly where accidental window-nesting happens) | instant accept | bright invite highlight, immediate |
-| **Willing** | edit-mode framed-citizen containers (slides, dashboards, patch, the Drawings Maker `ImageWdgt` — their `StretchableWidgetContainerWdgt` payload), edit-mode `DocumentWdgt` scroll panel, edit-mode `PanelWdgt`/stacks/scroll panels (anything whose `wantsDropOfChild` is true) | dwell-to-arm | instant accept | candidate highlight; ring while charging (window payload only) |
+| **Willing** | edit-mode framed-citizen containers (slides, dashboards, patch, the Drawings Maker `DrawingWdgt` — their `StretchableWidgetContainerWdgt` payload), edit-mode `DocumentWdgt` scroll panel, edit-mode `PanelWdgt`/stacks/scroll panels (anything whose `wantsDropOfChild` is true) | dwell-to-arm | instant accept | candidate highlight; ring while charging (window payload only) |
 | **Reluctant** | the same widgets in VIEW mode (`providesAmenitiesForEditing` true, `isInEditMode()` false — a window answers its content's mode) | never accepts mid-drag → lock cue; land-and-offer on release (§8) | same | neutral outline + "view-only" badge |
 | **Refusing** | inspector panes, plot glass, full windows' chrome, anything `_acceptsDrops` false without editing amenities | inert (no cue) | inert | none |
 

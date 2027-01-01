@@ -388,7 +388,7 @@ const METHOD_CEILINGS = {
   // the one statement of whether that close asks, which the prompt's three sites ask too; and its per-kind say
   // Raised 191 -> 192 on 2026-12-12 (the words-and-api follow-up's Q8, the owner's ruling of 11:52: ONE marked reader
   // on the window, under one name for every app): workpiece, what the app a window holds works on, answered by every
-  // window and overridden by the Makers whose payload only wraps it (GenericPanelWdgt, ImageWdgt).
+  // window and overridden by the Makers whose payload only wraps it (GenericPanelWdgt, DrawingWdgt).
   // Raised 192 -> 193 on 2026-12-12 (the words-and-api follow-up's F3, under the standing ruling of 2026-11-16, the
   // right shape over the count): _myWorkpiece, what a window holds that its app works on, which the Makers override
   // in place of workpiece, so the one marked reader refuses a workpiece destroyed while its window stands in ONE place

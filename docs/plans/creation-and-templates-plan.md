@@ -93,7 +93,7 @@ template/script). Document the contract: *create = duplicate-template | run-asse
 
 ### 4.2 Redefine "App" as a Factory over an empty framed `*Wdgt` in edit mode.
 Re-express `WindowedApp` as a **Factory** whose template is an empty framed `*Wdgt`
-(`DocumentWdgt`/`ImageWdgt`/`SlideWdgt`/…) and whose post-create step is "open in edit mode." The 14 `*App`
+(`DocumentWdgt`/`DrawingWdgt`/`SlideWdgt`/…) and whose post-create step is "open in edit mode." The 14 `*App`
 subclasses become thin Factory declarations (template + icon + title). This ties the Frame model's
 "App = launcher" definition to a real mechanism.
 

@@ -1137,7 +1137,7 @@ class Widget extends TreeNode
   # fresh part in place of one that left it, alive or destroyed -- asked of the widget the part LEFT: the holder
   # itself for a child of its own (FrameWdgt its content, StretchableWidgetContainerWdgt its page,
   # the inspector, its row and its browser their parts), the pane's plane for a
-  # Drawings Maker's page (ImageWdgt._reactToChildRemovedInViewport). Yes, and it builds nothing: a part built
+  # Drawings Maker's page (DrawingWdgt._reactToChildRemovedInViewport). Yes, and it builds nothing: a part built
   # inside a destroy-until-empty loop is destroyed in turn, and the next one with it, so the loop never ends, and
   # one built into a destroyed widget would be pinned forever by the instances registry. A teardown enters every
   # holder before it destroys what that holder holds, so the widget a part left answers for every teardown above

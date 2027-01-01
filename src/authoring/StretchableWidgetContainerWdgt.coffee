@@ -51,7 +51,7 @@ class StretchableWidgetContainerWdgt extends Widget
   # hears, once for the departure, that what an undo would do has changed (WorldWdgt.noteUndoAnswersChanged). That
   # is for a window naming my page as its own subject, which the world's station does not read: the Draw window,
   # whose docked tools act on its drawing while the focus stands outside its reach
-  # (ImageWdgt.subjectForToolsWithNoFocusInReach). The fresh page holds MY mode,
+  # (DrawingWdgt.subjectForToolsWithNoFocusInReach). The fresh page holds MY mode,
   # taken through its own mode core while it still stands alone, the core every page flips by: once in
   # me it would hand the flip to me (StretchablePanelWdgt's relay), and I already hold the mode. It is
   # empty, so the ratio the departed page crystallized goes (resetRatio), and it takes my box, as my

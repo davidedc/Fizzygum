@@ -680,10 +680,10 @@ mark after `add` + `setExtent` adds nothing.
   [convention] A tool docked on a window acts on the editor focus while the focus stands in the window's content;
   otherwise on what the window answers to `subjectForToolsWithNoFocusInReach`, asked `?()` by
   `WorldWdgt.editableEditorFocus`, which then applies the refusals a focus meets (view-mode content, nothing on
-  screen). A plain `FrameWdgt` answers none; a Drawings Maker (`ImageWdgt`) answers its drawing's canvas, so its Undo
+  screen). A plain `FrameWdgt` answers none; a Drawings Maker (`DrawingWdgt`) answers its drawing's canvas, so its Undo
   and Redo act on its drawing whichever window holds the focus. Answer from the window's current content, never a
   stored pointer, and call `world.noteUndoAnswersChanged()` wherever that answer can change while the focus stands,
-  so every toolbar re-reads its tools (`ImageWdgt`: a page leaving its pane, `_reactToChildRemovedInViewport`; a
+  so every toolbar re-reads its tools (`DrawingWdgt`: a page leaving its pane, `_reactToChildRemovedInViewport`; a
   payload rebuilt, `_resetToDefaultContents`). The funnel: [`toolbars.md`](toolbars.md) §5.1.
 - **A text that must take typing in view mode is DECLARED an input** (`takesTypingInViewMode = true`, written by
   its app, as the °C↔°F converter writes it on its two number fields). Every other text in view-mode content
@@ -1121,7 +1121,7 @@ entry of its teardown, `_fullDestroyNoSettle`, and for the length of an emptying
 destroying it until it is empty never meets a fresh part; a teardown enters a holder before it destroys what the
 holder holds, so a part destroyed alone finds it unmarked. The holders: `FrameWdgt` (a window's content, keeping the
 window's size and, for a Maker, its mode), `StretchableWidgetContainerWdgt` (a page), and a Drawings Maker, which hears its page leave its pane's plane through the plane's relay
-(`ImageWdgt._reactToChildRemovedInViewport`) and asks the plane. A holder whose parts are DERIVED from its other children re-derives them
+(`DrawingWdgt._reactToChildRemovedInViewport`) and asks the plane. A holder whose parts are DERIVED from its other children re-derives them
 in the same seat, under the same flag: an inspector browser's set its column dividers, one between two inspectors and
 none elsewhere (`InspectorRowWdgt._reconcileSplittersNoSettle`), and the browser itself its body's place — an empty body
 when no body stands, exactly one divider right before the body, the body's tab — and its trail

@@ -69,7 +69,7 @@ class User
   # holds a pencil, not one particular palette's pencil button, and a name survives the death of every
   # palette that ever showed it. A name that names no tool is an empty hand too.
   #   Born with an empty hand, so nothing that follows my hand leaves marks until a tool is picked from a toolbox; a
-  # Draw window holds the pencil if it holds none (ImageWdgt._buildDockedToolbarsNoSettle), so its drawing is born
+  # Draw window holds the pencil if it holds none (DrawingWdgt._buildDockedToolbarsNoSettle), so its drawing is born
   # ready to draw.
   armedDrawingTool: undefined
 

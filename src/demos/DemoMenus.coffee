@@ -57,7 +57,7 @@ class DemoMenus
 
   # ⚠ THE PARTS THIS BUILDS FROM ARE NOT THIS PART, and parts.json states that ONCE instead of every
   # action restating it: 'demos' REQUIRES 'authoring' and 'maps', so PartsRegistry loads both fully
-  # before any class in here exists, and these actions can name ImageWdgt / SlideWdgt / DocumentWdgt
+  # before any class in here exists, and these actions can name DrawingWdgt / SlideWdgt / DocumentWdgt
   # / SimpleWorldMapIconWdgt outright. That declaration is forced rather than convenient: 14 widgets
   # in src/demos-icons reach their appearance through `createAppearance`, whose value the
   # CreatorButtonWdgt constructor consumes synchronously, so those 14 sites have no seam to await
@@ -67,8 +67,8 @@ class DemoMenus
   # with a real seam, so its six actions await individually and opening a demo menu does not drag
   # the charting part in. Both edges ARE checked -- check-part-edges.js covers a lazy part against
   # the parts it does not declare in `requires`.
-  createImageWdgt: ->
-    ImageWdgt.openInWindowAt world.hand.position()
+  createDrawingWdgt: ->
+    DrawingWdgt.openInWindowAt world.hand.position()
 
   createSlideWdgt: ->
     world.openFrameWith (new SlideWdgt), (new Point 460, 400), world.hand.position()
@@ -752,7 +752,7 @@ class DemoMenus
     menu.addMenuItem "Analog clock", demoMenus, "analogClock"
     menu.addMenuItem "Dev tools", menusHelper, "popUpDevToolsMenu", closesUnpinnedPopUps: false, opensSubmenu: true, toolTip: "icons"
     menu.addMenuItem "Fizzytiles", demoMenus, "createFridgeMagnets"
-    menu.addMenuItem "Fizzypaint", demoMenus, "createImageWdgt"
+    menu.addMenuItem "Fizzypaint", demoMenus, "createDrawingWdgt"
     menu.addMenuItem "Simple button", demoMenus, "createSimpleButton"
     menu.addMenuItem "Switch button", demoMenus, "createSwitchButtonWdgt"
     menu.addMenuItem "Clipping box", demoMenus, "createNewClippingBoxWdgt"

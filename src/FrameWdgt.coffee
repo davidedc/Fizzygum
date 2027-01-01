@@ -1698,7 +1698,7 @@ class FrameWdgt extends ClippingWdgt
   # a Sheets window holds, the document a Docs window holds, the widget a window was opened with (openFrameWith). Read
   # afresh at each ask, so it follows a payload a Maker rebuilt after losing one (MakerDocumentWdgt
   # ._resetToDefaultContents). An empty window works on nothing: undefined (my placeholder text is my own chrome). A
-  # Maker whose payload only wraps what it works on answers that (_myWorkpiece: GenericPanelWdgt its panel, ImageWdgt
+  # Maker whose payload only wraps what it works on answers that (_myWorkpiece: GenericPanelWdgt its panel, DrawingWdgt
   # its drawing). Each kind builds afresh what it works on when that is lost while I stand (a Maker its payload, a
   # page its panel or its drawing), so what I work on is found destroyed only once I am destroyed with it, by a
   # program still holding me: that is refused in words, never answered as the live thing I work on.

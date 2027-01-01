@@ -1,5 +1,5 @@
-# The framed IMAGE citizen (Frame-model plan §5.D, owner decision D2): a
-# paintable image IS its window, with paint as its EDIT MODE (the provenance
+# The framed DRAWING citizen, the Drawings Maker (Frame-model plan §5.D, owner decision D2): a
+# drawing IS its window, with paint as its EDIT MODE (the provenance
 # note's "Paint program + Image widget should use the same editing pattern as
 # Text editor + Text widget"). Kind name + icon + toolbars + the
 # paintable payload on the GenericPanelWdgt family base -- close policy, reset
@@ -16,7 +16,7 @@
 # carried away, a fresh drawing (StretchableCanvasWdgt.freshPageOfMyKind). There is no bitmap loader: a load-image-file
 # flow, when one is built, decides where a loader lives (docs/BACKLOG.md).
 
-class ImageWdgt extends GenericPanelWdgt
+class DrawingWdgt extends GenericPanelWdgt
 
   # THE TWO SIZES: a fresh drawing's, in pixels (its page's, which lays its canvas at 1:1), and the
   # window my funnel opens around it, in which that drawing, its pane's margin, the room I keep round
@@ -35,7 +35,7 @@ class ImageWdgt extends GenericPanelWdgt
   # window. Every opener of a fresh drawing comes through here (FizzyPaintApp, the demo menu), a program's too.
   # scripting API
   @openInWindowAt: (position) ->
-    world.openFrameWith (new ImageWdgt), ImageWdgt.windowExtent(), position
+    world.openFrameWith (new DrawingWdgt), DrawingWdgt.windowExtent(), position
 
   #: printing
 
@@ -70,7 +70,7 @@ class ImageWdgt extends GenericPanelWdgt
   _makeStartingPage: ->
     container = new StretchableWidgetContainerWdgt new StretchableCanvasWdgt
     container.disableDrops()
-    container._applyExtent ImageWdgt.freshDrawingExtent()
+    container._applyExtent DrawingWdgt.freshDrawingExtent()
     container
 
   #: testing

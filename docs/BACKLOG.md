@@ -248,7 +248,7 @@ AUTHORED 2026-07-10, design LOCKED by owner, no code written yet; next = Phase 0
 ### `archive/onion-widget-composition-plan.md` — "The Frame model" — ✅ FLAGSHIP ARC COMPLETE 2026-07-20 (A·C·B·D·E); follow-ons below
 Naked `Simple*` capability → framed `*Wdgt` citizen (`FrameWdgt`, was `WindowWdgt`) → App=launcher. Intrinsic-framing principle LOCKED (D1–D9). Correctness-first — no churn deferrals. Every landed phase (§5 P0, A, B, C and its two dock tails, D-1/D-2/D-3, E, E1's refusal, E3, plus the build-tooling and census riders) is in that plan's § "BACKLOG ledger".
 - [ ] §5.B follow-ons: `DeckWdgt` = D2 reserved name, no substrate yet → "§5.B follow-ons: DeckWdgt reserved name"
-- [ ] §5.D follow-ons: a load-image-FILE flow into `ImageWdgt` (its bitmap loader went with the video player; such a flow builds its loader where it needs one) → "§5.D follow-ons: a load-image-FILE flow into ImageWdgt"
+- [ ] §5.D follow-ons: a load-image-FILE flow into `DrawingWdgt` (its bitmap loader went with the video player; such a flow builds its loader where it needs one) → "§5.D follow-ons: a load-image-FILE flow into DrawingWdgt"
 
 ### `plans/creation-and-templates-plan.md`
 AUTHORED 2026-07-18, design-stage/exploratory, owner-gated; create = duplicate-a-template (Factory) | run-an-assembler (ScriptRunner); App = a Factory over an empty framed `*Wdgt` in edit mode. Supersedes the reference plan's launcher/Factory.

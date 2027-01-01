@@ -331,7 +331,7 @@ to the field that holds it (`User.DRAWING_CHOICE_FIELDS`: `armedDrawingTool`, `d
 
 - **The person**, `world.user` (`User`, a plain collaborator, not a widget). Born with an empty hand, black and the
   middle step: nothing that follows the person's hand leaves marks until a tool is picked from a toolbox, while a
-  Draw window holds the pencil if it holds none (`ImageWdgt._buildDockedToolbarsNoSettle`). ALWAYS holding an ink
+  Draw window holds the pencil if it holds none (`DrawingWdgt._buildDockedToolbarsNoSettle`). ALWAYS holding an ink
   and a step (`User.DRAWING_PIECES_ALWAYS_HELD`, read by `User.alwaysHolds`):
   of either, none is no choice, so the person's write refuses none in words ("A person always holds an ink") and a
   toolbar floating off a window that holds none hands the person nothing, while a tool of none is the empty
@@ -480,7 +480,7 @@ paint-agnostic; the logic lives on `ToolbarWdgt`, so a mixed bar transfers too.
   person docked stays where it is, and the window keeps its choices; a drawing that arrives reads them at its first use). Closing a window never writes
   the hand.
 - **Both** end in `noteToolStatesChanged`, for every toolbar: one that docks or leaves changes whom it works for.
-- **A new drawing** (`ImageWdgt._buildDockedToolbarsNoSettle`): a call that docks the drawing's TOOLBOX (missing as
+- **A new drawing** (`DrawingWdgt._buildDockedToolbarsNoSettle`): a call that docks the drawing's TOOLBOX (missing as
   the call begins) leaves the window holding `"PencilMarkWdgt"` if it holds no tool once the toolbox has arrived. The
   toolbox's arrival has already adopted the hand's tool, so this is the empty hand's fallback, and it is the
   drawing's own choice: it puts nothing in the person's hand (the person always holds an ink and a size step, so
@@ -503,7 +503,7 @@ ONE query decides what every property tool is handed, in core (`WorldWdgt`):
 
 - `editableEditorFocus(hostWindow)`: with no host, the focus wherever it is; with a host, the focus while
   `hostWindow.contents` is it or an ancestor of it, else the WINDOW'S OWN SUBJECT where the window names one
-  (`subjectForToolsWithNoFocusInReach`: a Drawings Maker, `ImageWdgt`, names its drawing's canvas; any
+  (`subjectForToolsWithNoFocusInReach`: a Drawings Maker, `DrawingWdgt`, names its drawing's canvas; any
   other window answers no such capability, asked through `?()`), else nothing. Whichever it is then meets the two refusals: undefined while it sits in view-mode
   content (its own `sitsInViewModeContent`), or is on no screen
   (`surelyNotShowingUpOnScreenBasedOnVisibilityCollapseAndOrphanage`: filed to the bin, hidden, in a collapsed

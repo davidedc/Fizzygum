@@ -51,7 +51,7 @@ class ScrolledPaneWdgt extends PanelWdgt
   # (@parent = the viewport, @parent.parent = whoever holds it — e.g. the bin, which
   # re-files storage on what enters/leaves its open window, the one implementor of all three;
   # and a Drawings Maker, which hears a departure only, putting a fresh page in its pane as its
-  # page leaves: ImageWdgt._reactToChildRemovedInViewport.)
+  # page leaves: DrawingWdgt._reactToChildRemovedInViewport.)
 
   _reactToChildDropped: (droppedWidget) ->
     # a USER DROP arrived — the third member of the _reactToChild*InViewport relay family

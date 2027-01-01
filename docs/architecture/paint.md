@@ -28,8 +28,8 @@ surface's history can take back.
 
 ## 1. The drawing
 
-- **One funnel.** `ImageWdgt.openInWindowAt(position)` opens a fresh Drawings Maker in a window of
-  `ImageWdgt.windowExtent()` (680 × 666) around a fresh drawing of `freshDrawingExtent()` (542 × 441), shown whole at
+- **One funnel.** `DrawingWdgt.openInWindowAt(position)` opens a fresh Drawings Maker in a window of
+  `DrawingWdgt.windowExtent()` (680 × 666) around a fresh drawing of `freshDrawingExtent()` (542 × 441), shown whole at
   1:1 beside its docked toolbox and colour band (`_toolbarClasses`: `PaintToolbarWdgt` on the left,
   `PaintColorsToolbarWdgt` along the bottom). Every opener of a fresh drawing comes through it (the Draw app, the demo
   menu). The window opens holding the tool the person holds, else the pencil ([`toolbars.md`](toolbars.md) §4.4, a
@@ -93,7 +93,7 @@ surface's history can take back.
   has, and words that are no size, change nothing. The picture stays at its top left: a larger size adds paper, a
   smaller one crops (`_setDrawingExtentNoSettle`, through the one core an undo and a redo take,
   `_takeDrawingSizeNoSettle`). A size change is a step of its own (§9).
-- **The close asks** whether anything is painted (`ImageWdgt.hasStartingContentBeenChangedByUser`, the drawing's
+- **The close asks** whether anything is painted (`DrawingWdgt.hasStartingContentBeenChangedByUser`, the drawing's
   `anythingPaintedYet`).
 
 ## 2. A stroke is the hand's, or a call
