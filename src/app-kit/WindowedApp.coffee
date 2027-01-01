@@ -103,16 +103,12 @@ class WindowedApp
     if @opensOneWindow
       existingWindow = world.appWindows.get @constructor.name
       if existingWindow? and !existingWindow.destroyed and existingWindow.parent?
-        # §7.5 Bug B (model a) + latent 2 (Option B): the singleton may have been closed to the bin AS
-        # A FIGURE -- if it was tilted/scaled (sugar) or explicitly islanded, the registered window is the window but
-        # its enclosing sole-content island is what carries the transform, so re-home and reposition the
-        # FIGURE, not the bare window (moving an island-resident window by SCREEN coords would be a plane
-        # mismatch, 4A-2). Off any island the figure is the window itself ⇒ byte-identical to the pre-Bug-B path.
-        figure = existingWindow._enclosingIslandFigure()
-        world.add figure
+        # The window may have been closed to the bin AS A FIGURE: turned or scaled, it lives on an island, which
+        # carries the transform, so what comes back and is placed is the figure, never the bare window (moving a
+        # window that lives on an island by SCREEN coordinates would mix two planes). Widget.spawnAt is that
+        # re-home, a shortcut's and the bin's opener's too; off any island the figure is the window itself.
+        figure = existingWindow.spawnAt world.hand.position().add new Point 100, -50
         figure.bringToForeground()
-        figure._applyMoveTo world.hand.position().add new Point 100, -50
-        figure._moveWithin world
         # RE-RECORD (the F6 family, auto-bookkeeping arc): the window carries fractional
         # bookkeeping from its previous desktop life, which the fill-only seed respects --
         # after this re-home moves it, its proportional situation must be re-derived

@@ -708,6 +708,12 @@ outermost island (or the widget itself off any island, byte-identical dormant). 
   content.
 - **Close, and the way back** (`close`, `restoreFromStorage`) — the figure is filed in the bin or on the shelf and
   comes back whole (`_closeNoSettle`), its top-left at the place a restore states.
+- **Bring back** (`spawnAt`) — the one verb that brings a widget resting somewhere else to a place on the desktop:
+  a shortcut's press and the bin's link pressed over its open window (each at the centre of what was pressed), an
+  app's one window launched again (by the hand). It hands the act to the figure, so a turned widget comes turned and
+  no island stays behind empty. A shortcut asks what comes up of its referent's figure
+  (`ShortcutWdgt._bringUpReferencedWidgetNow`), so a turned widget answers as an upright one in its place does: a
+  window's turned content is part of its window and is not brought up alone.
 - **Destroy** (`fullDestroy`, the menu's "Destroy" and a program's call) — the figure is destroyed: an island left
   turning nothing would stand where the widget stood, empty and unseen.
 

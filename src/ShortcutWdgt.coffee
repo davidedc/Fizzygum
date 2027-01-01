@@ -150,24 +150,30 @@ class ShortcutWdgt extends DesktopLinkWdgt
 
   # THE SECOND HALF of _bringUpReferencedWidget, split out so the content-readiness seam above has
   # something to call back into. It is no _NoSettle core of anything: it settles exactly as the
-  # undivided method did, through spawnNextTo and the re-title.
+  # undivided method did, through spawnAt and the re-title.
   _bringUpReferencedWidgetNow: ->
-    whatToBringUp = @referencedWidget.findRootForGrab()
+    # The question is put to my referent's FIGURE (the island a turned or scaled widget lives on, else the
+    # referent): asked of the widget inside its island, which stands free there, the answer was the widget
+    # itself, and it came up out of its island, upright, leaving the island empty where it stood -- in a window
+    # whose content it was, on a panel, on the shelf. Its figure answers as an upright widget in that place does.
+    figure = @referencedWidget._enclosingIslandFigure()
+    whatToBringUp = figure.findRootForGrab()
     # findRootForGrab can return undefined (e.g. a draggable graph has no grabbable
     # root); when the referent itself rests DIRECTLY in the bin or shelf it is
     # its own root for this purpose. A referent that is merely part of a larger
     # widget resting in storage has no such direct root -- bringing it up
     # would tear it off its container, which this path must not do.
-    if !whatToBringUp? and (@referencedWidget.isDirectlyInBin() or @referencedWidget.isDirectlyInShelf())
-      whatToBringUp = @referencedWidget
+    if !whatToBringUp? and (figure.isDirectlyInBin() or figure.isDirectlyInShelf())
+      whatToBringUp = figure
     if !whatToBringUp?
       @inform "The referenced item does exist\nhowever it's part of something\nthat can't be grabbed!"
     else
       # the desktop records where it comes: the add drops any record it held, and the cycle's seed records
-      # the place it is spawned at (docs/architecture/layout.md, the RECORD LAW)
-      whatToBringUp.spawnNextTo @, world
+      # the place it is spawned at (docs/architecture/layout.md, the RECORD LAW). What comes is the whole figure
+      # of what was found (Widget.spawnAt): a panel that stands turned comes with its turn.
+      whatToBringUp.spawnAt @center(), world
       # settling-call-sanctioned: reached from my bring-up (_bringUpReferencedWidget: a press on my tile, or a
       # script shortcut's "Edit script" row) at once, or when my referent's part arrives (a promise callback),
-      # never inside a settle or pass: the referent's own re-title settles here, as spawnNextTo does
+      # never inside a settle or pass: the referent's own re-title settles here, as spawnAt does
       whatToBringUp.setTitle? @label.text
 

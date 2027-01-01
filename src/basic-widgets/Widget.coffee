@@ -5670,12 +5670,19 @@ class Widget extends TreeNode
 
   #: structure
 
-  spawnNextTo: (widgetToBeNextTo, whereToAddIt) ->
-    if !whereToAddIt?
-      whereToAddIt = widgetToBeNextTo.parent
+  # I COME TO `place` ON `whereToAddIt` (the desktop unless said) AS MY WHOLE FIGURE, kept within it: the one way a
+  # widget that rests somewhere else -- in the bin, on the shelf, on another surface -- is brought back (a
+  # shortcut's bring-up and the bin's opener, each at the centre of what was pressed; an app's one window launched
+  # again, by the hand: WindowedApp). A widget turned or scaled lives on an island (_enclosingIslandFigure), and a
+  # re-home never takes it out of one: the island would stay behind, empty, and the widget would come back
+  # upright. So my figure takes the act when it is not me. Answers what came: the figure.
+  spawnAt: (place, whereToAddIt = world) ->
+    figure = @_enclosingIslandFigure()
+    return figure.spawnAt place, whereToAddIt  unless figure is @
     whereToAddIt.add @
-    @_applyMoveTo widgetToBeNextTo.center()
+    @_applyMoveTo place
     @_moveWithin whereToAddIt
+    @
     
   
   #: menus

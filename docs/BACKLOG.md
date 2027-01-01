@@ -237,7 +237,8 @@ H1/Arc2-4/W1-W2/A/C1/O1/O2/O4a landed; O4 attribution + correction DONE 2026-07-
 - [ ] A squeezed function or bar plot lays its x-axis 13 px below its own box, so a window that crops its content to its body cuts the axis away (seen in the "Plots and maps" dashboard's small plot windows). Reachable, low. Detail: the plan's §U4d.
 - [ ] A stretch panel squeezes a child window below its own chrome (a 3D plot window 79 px tall against 89 px of strips and border), so the window has no body and shows no content. Reachable, low. Detail: the plan's §U4d.
 - [ ] A tilted nested window is not height-stretchable by its outer window's grip where an upright one is: `FrameWdgt.contentsRecursivelyCanSetHeightFreely` recurses through `isFrame?`, which the island does not answer. Reachable, low. Detail: the plan's §U4b.
-- [ ] A tilted window content that leaves its island (its own "Attach", a destroy, a shortcut's bring-up) leaves its window an empty island: only the island is told. The page's case is filed under the editing residue. Read. Reachable, low.
+- [ ] A tilted window content that leaves its island (its own "Attach", a destroy) leaves its window an empty island: only the island is told. The page's case is filed under the editing residue. Read. Reachable, low.
+- [ ] A turned widget brought back near the desktop's edge overhangs it: `Widget.spawnAt` keeps its island's box inside, and the turned picture reaches past that box (a bin window turned 10 degrees: 32 px right, 39 px down, measured 2027-01-01). Reachable, low. → `Widget._clampedPositionWithin`
 
 ### `plans/single-file-save-plan.md`
 AUTHORED 2026-07-10, design LOCKED by owner, no code written yet; next = Phase 0 spikes S1/S2

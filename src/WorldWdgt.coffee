@@ -4561,9 +4561,10 @@ class WorldWdgt extends IconGridPanelWdgt
 
   # THE BIN'S WINDOW, opened as a press on the bin's icon opens it (BinOpenerWdgt._activateMyTile asks
   # me, `beside` its icon): a bin not on the desktop unfolds in a fresh window at its first place; an
-  # open one comes `beside` what opened it, or, opened with nothing beside, stays where it stands. Either
-  # way the desktop's record of the window is the cycle's seed's: a record belongs to one attachment, so the
-  # re-add spawnNextTo makes drops the old one, and the seed records the place the window comes to.
+  # open one comes `beside` what opened it, as its whole figure (Widget.spawnAt: a window a person turned comes
+  # turned), or, opened with nothing beside, stays where it stands. Either way the desktop's record of the window
+  # is the cycle's seed's: a record belongs to one attachment, so the re-add spawnAt makes drops the old
+  # one, and the seed records the place the window comes to.
   # Answers the window. A program's scripting-API call for what the icon opens.
   # scripting API
   openBin: (opts = {}) ->
@@ -4572,7 +4573,7 @@ class WorldWdgt extends IconGridPanelWdgt
       bin.unCollapse()
       return @openFrameWith bin, (new Point 460, 400), (new Point 140, 90)
     window = bin.parent
-    window.spawnNextTo opts.beside  if opts.beside?
+    window.spawnAt opts.beside.center(), opts.beside.parent  if opts.beside?
     window
 
   # Is any liveness edge -- a REFERENCE or a declared WIRE (flow), the same two
