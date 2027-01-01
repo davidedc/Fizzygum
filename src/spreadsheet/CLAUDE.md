@@ -20,7 +20,7 @@ It has TWO doors, each naming this ONE part in its `requiredParts`, which the in
 awaits (the inline already-loaded path is a correctness requirement, not an optimisation — the suite
 runs eager-everything and measures cycles):
 - **`SpreadsheetApp`** ("Sheets Maker", on the desktop) lives HERE, beside the grid it opens: a
-  desktop icon is built at boot from core art and the class NAME (AppLauncherWdgt's lazy mode), so the
+  desktop icon is built at boot from core art and the class NAME (AppLauncherWdgt holds no more), so the
   door costs nothing until clicked, and the click fetches door and grid as one part — the way the
   Makers live inside `authoring`.
 - **`SampleSheetApp`** (the Examples folder's "Party budget") lives in the sibling

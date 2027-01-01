@@ -34,8 +34,8 @@
 # A KEY THAT NAMES A CLASS MUST RESOLVE. A class key or an app key naming a class the loading page
 # cannot provide is refused (resolve throws, and Deserializer.whyItCanNeverBeRestored refuses the file
 # before anything is built, reading the names through Deserializer.classNamesIn), never left undefined:
-# the widget holding it would be left with nothing to show, edit or launch (an eager launcher whose app
-# is undefined throws on its first click).
+# the widget holding it would be left with nothing to show, edit or launch (a widget whose held app
+# is undefined throws on its first use of it).
 class WellKnownObjects
 
   # THE WELL-KNOWN SINGLETONS: key -> the object it names in the LIVE world, read afresh on every
@@ -148,15 +148,15 @@ class WellKnownObjects
       return if key.indexOf("prototype:") is 0 then klass.prototype else klass
     throw new SerializationError ("it names the well-known object '" + key + "', which no Fizzygum build has"), direction: "load"
 
-  # Resolve the per-app singleton for a windowed-app class name (e.g. the target of a
-  # deserialized desktop launcher). An WindowedApp subclass is a
+  # Resolve the per-app singleton for a windowed-app class name (the app a restored widget
+  # held in a field). An WindowedApp subclass is a
   # STATELESS config holder — it declares its parts, whether it opens one window, and a
   # launch()/buildWindow() apparatus, but keeps no per-world mutable state (the one window it
   # opens lives in world.appWindows, not on the app object). So a fresh instance is behaviourally identical to
-  # the one the original launcher pointed at, and it is safe to `new` during a restore (the
+  # the one the saved widget held, and it is safe to `new` during a restore (the
   # subclasses have no explicit constructor — verified). We memoize one instance per class
-  # so multiple launchers for the same app share it (matching the desktop's singleton
-  # semantics), and because the apps are stateless the cache is safe to keep across loads.
+  # so every holder of the same app shares it, and because the apps are stateless the cache
+  # is safe to keep across loads.
   # The name comes out of a file, so it is resolved by classNamed: an "app:" key naming a native
   # global or an inherited property of window is not a class, and THROWS like any class this page
   # lacks (resolve's header), never `new`-ed; and one naming a class that is not an app (isAppClass)

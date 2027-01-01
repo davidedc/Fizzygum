@@ -215,8 +215,9 @@ class Deserializer
   # resolves each through classNamed or throws:
   #   - each object record's `class`, unless it is a native-type TAG (@instantiate builds $Array, $Map,
   #     Color, ... from @TAG_BUILDERS, and a record of any other name through classNamed);
-  #   - the `{"$wk": "app:<ClassName>"}` app-singleton keys (WellKnownObjects.resolveApp) -- an eager
-  #     desktop launcher's target arrives only through one of these;
+  #   - the `{"$wk": "app:<ClassName>"}` app-singleton keys (WellKnownObjects.resolveApp) -- an app a
+  #     widget holds in a field arrives only through one of these (a launcher holds its app's NAME, a
+  #     plain string, which is no key and asks for no part until it is pressed);
   #   - the class keys, `{"$wk": "class:<ClassName>"}` / `"prototype:<ClassName>"`.
   # Nothing else is left out, whatever its spelling: a name no class answers is one the restore would
   # fail on, so it must reach the refusal. Two readers, and the point of one list is that they cannot

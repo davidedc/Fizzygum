@@ -4,8 +4,8 @@
 # used to be copy-pasted across ~12 MenusHelper methods into ONE place. A subclass
 # declares the parts its window is built from (and, for an app that opens ONE window,
 # that it does: opensOneWindow) and implements buildWindow; this base owns:
-#   - createOpener: builds the AppLauncherWdgt (the
-#     desktop or in-folder shortcut) pointing at this app's "launch" action, and
+#   - createOpener: puts this app's AppLauncherWdgt on the desktop (the launcher holds
+#     my class's name and nothing of me), and
 # ⚠ WHAT AN APP LOOKS LIKE IS NOT DECLARED HERE. Its caption, icon and tooltip live
 # in AppCatalog, keyed by class NAME, because the desktop draws an app's icon at BOOT
 # for an app whose class has not been fetched -- reading a field off this object would
@@ -13,10 +13,10 @@
 #   - launch: for an app that opens ONE window, brings that window forward or builds
 #     it; for any other app builds a new window and runs the windowOpened hook
 #     (e.g. to spawn the adjacent Info widget).
-# The launcher stores THIS object as its reflection target, and launchers are
-# deep-copyable desktop widgets, so this declares keptByReferenceOnDeepCopy: true
-# (the Duplicator then keeps the per-app singleton by reference instead of cloning
-# it -- the same guardrail Wallpaper/WidgetFactory use). OO-backlog Phase 6 step 6c.
+# No stock widget holds an app object (a launcher holds my class's name); a widget a
+# program gives one to keeps it by reference on a deep copy (keptByReferenceOnDeepCopy:
+# the Duplicator does not clone it -- the same guardrail Wallpaper/WidgetFactory use)
+# and a save writes its key (wellKnownKey).
 class WindowedApp
 
   keptByReferenceOnDeepCopy: true
@@ -73,7 +73,8 @@ class WindowedApp
 
   #: launching
 
-  # Put this app's EAGER launcher on the desktop. Takes NOTHING, and that is load-bearing: it is
+  # Put this app's launcher on the desktop, as the desktop puts its own: by my class's name
+  # (AppLauncherWdgt.addToDesktop). Takes NOTHING, and that is load-bearing: it is
   # wired to demo menu items, and ButtonWdgt dispatches actions with a fixed four-slot convention
   # (`@target[@action].call @target, menuItem, panelTarget, arg1, arg2`), so any parameter here would
   # receive a WIDGET from a click. A verb that takes nothing cannot be mis-fed by the dispatcher.
@@ -81,11 +82,7 @@ class WindowedApp
   # AppLauncherWdgt.addToFolder — go there rather than re-growing a
   # parameter here; that pair also documents why its add/size orders land the same.
   createOpener: ->
-    launcher = AppLauncherWdgt.forApp @
-    return unless launcher?
-    # desktop launcher: add (the desktop's icon grid places it), then size
-    world.add launcher
-    launcher.setExtent WidgetHolderWithCaptionWdgt.standardDesktopIconExtent()
+    AppLauncherWdgt.addToDesktop @constructor.name
 
   # ⚠ Both already-loaded paths stay SYNCHRONOUS, which is correctness rather than speed: whenAllLoaded
   # runs its callback inline when the parts are in, and an EMPTY list is inline too, so an app that

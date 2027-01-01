@@ -8,14 +8,14 @@
 # below is a STRING LITERAL for that reason; none of them may ever become a bare identifier.
 # See docs/architecture/build-and-packaging.md §2, "AN ICON IS NOT ITS APP".
 #
-# ⚠⚠ WHY ONE PLACE AND NOT TWO. An app's identity is read by two launcher modes -- the EAGER one
-# (a live app singleton in hand) and the LAZY one (a class name only) -- and one entry serves both,
-# through the single reader AppLauncherWdgt._fromCatalogEntry. The point
-# is not tidiness. Split this across the two modes and the defect you get is not that the copies
+# ⚠⚠ WHY ONE PLACE AND NOT TWO. An app's identity is read wherever a launcher of it is built -- the
+# desktop at boot, a folder as it opens, a demo menu's row, a test -- and one entry serves them all,
+# through the single reader AppLauncherWdgt.forAppNamed. The point
+# is not tidiness. State it per builder and the defect you get is not that the copies
 # DISAGREE, it is that one is INCOMPLETE -- a field present in one and simply absent from the other,
 # which reads as correct and which no gate can see (nothing asserts a tooltip, and a checker that
 # compared two copies would find them consistent). One place to write a field is the only thing that
-# prevents it: a field added below reaches both modes or neither.
+# prevents it: a field added below reaches every launcher or none.
 #
 # ⚠ AN APP HAS ONE NAME, and this is where it is written. A launcher's caption is stored on the
 # widget, so a per-placement name would put two differently-named icons for the same app side by

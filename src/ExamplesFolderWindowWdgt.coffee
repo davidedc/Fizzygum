@@ -65,7 +65,7 @@ class ExamplesFolderWindowWdgt extends FolderWindowWdgt
         @populated = true
         # ⚠ ORDER IS THE LAYOUT: the folder panel places icons in call order on a grid, so this
         # sequence is what the user sees. Each opener names its app as a STRING and resolves it on
-        # click — see AppLauncherWdgt's lazy mode.
+        # click — see AppLauncherWdgt.
         L = AppLauncherWdgt
         # ⚠ THE ONE ICON OVERRIDE IN THE SYSTEM, and it is forced rather than preferred: this art is
         # the LAZY `examples-icons` part, and only a line inside this awaited scope may legally name

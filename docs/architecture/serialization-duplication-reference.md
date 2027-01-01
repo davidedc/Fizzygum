@@ -355,7 +355,7 @@ property of `window` is no class, and throws like any class this page lacks — 
 class that is not an app (`WellKnownObjects.isAppClass`: a class whose instances a save writes as that very key,
 through their `wellKnownKey` — a load accepts exactly what a save writes, and core names no app-kit class;
 the file openers refuse such a key up front, `Deserializer.whyItCanNeverBeRestored`, so `app:WorldWdgt` never
-runs a constructor that makes itself `window.world`; a launcher's lazy click asks the same of the app name
+runs a constructor that makes itself `window.world`; a launcher's click asks the same of the app name
 it carries, `AppLauncherWdgt`), `new`s the named app — a `WindowedApp` subclass, or the stateless base itself —
 and MEMOIZES one instance per class
 (`@_appSingletons`), which is safe because such an app is a stateless config holder — its one
@@ -381,7 +381,7 @@ would restore as a fake instance, and its methods have no source a file can carr
   and load as the app's singleton.
 - A KEY THAT NAMES A CLASS MUST RESOLVE. A class key or an `app:` key naming a class the loading
   page cannot provide is REFUSED, never left undefined: the widget holding it would have nothing to
-  show, edit or launch (an eager launcher whose app is undefined throws on its first click).
+  show, edit or launch (a widget whose held app is undefined throws on its first use of it).
   `WellKnownObjects.resolve` throws in `Deserializer.instantiate`'s words, and
   `Deserializer.whyItCanNeverBeRestored` refuses such a file at either opener before anything is
   built, reading its names from `Deserializer.classNamesIn` — the ONE list of the classes a file needs,

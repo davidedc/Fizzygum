@@ -282,9 +282,9 @@ runs at boot and places every desktop and in-folder app icon, and it **construct
 an icon is built from CORE art plus the app's class **NAME**, which `AppCatalog` supplies. An icon
 needs only what it draws and what it points at, and neither is the app. ⇒ **what forces eagerness is
 boot-time REACHABILITY, and reading a name is not reaching a class.**
-`AppLauncherWdgt`'s **lazy mode** therefore holds `appClassName` as a
-string and, on the click, asks `PartsRegistry` which part owns that name, fetches it, and only then
-constructs and launches. There are no launcher parts: every app class lives in the lazy part it
+`AppLauncherWdgt` therefore holds `appClassName` as a
+string, and nothing else of its app, and on the click asks `PartsRegistry` which part owns that name,
+fetches it, and only then constructs and launches. There are no launcher parts: every app class lives in the lazy part it
 opens from, and a session that never clicks an icon never downloads or compiles the app behind it.
 
 Two things follow, and they are the ones to get right:
@@ -298,7 +298,7 @@ Two things follow, and they are the ones to get right:
   launcher pairing always had. It is CHECKED rather than remembered: `lib/profile.js` reads every
   shipped class's `requiredParts` against the profile's part list (§8).
 
-⚠ **The lazy mode is also what makes a part per DOOR worth having.** The part is the loading unit, so
+⚠ **The name is also what makes a part per DOOR worth having.** The part is the loading unit, so
 the Examples folder's five doors are five ONE-CLASS parts: with all five in one part, opening any one
 would fetch the other four. The eight desktop Makers are the opposite case and live *inside*
 `authoring` — they all declare `requiredParts: ["authoring"]` and build its widgets, so a click loads
@@ -306,13 +306,13 @@ that part regardless and separate parts would buy nothing while costing eight ma
 (The desktop's ninth opener, `FridgeMagnetsApp`, is the door shape again rather than an exception: it
 lives in `fizzytiles`, the part it opens.)
 
-⚠ **The EAGER mode is still live and still correct** — `WindowedApp.createOpener`
-hands over a live app singleton, which is what `DemoMenus`' "launcher" menu items use. Choose it when
-the app class is already in hand; choose the lazy mode when its arrival is the point.
+⚠ **There is ONE way to launch, with the app in hand or not** — `WindowedApp.createOpener`, which
+`DemoMenus`' "launcher" menu items use on an app they hold, puts the same launcher on the desktop by
+the app's class name (`AppLauncherWdgt.addToDesktop`): a launcher never holds its app.
 
-⭐ **BOTH MODES READ ONE DESCRIPTOR: `AppCatalog`.** What an app looks like as a desktop citizen — its
+⭐ **EVERY LAUNCHER READS ONE DESCRIPTOR: `AppCatalog`.** What an app looks like as a desktop citizen — its
 caption, its art, its tooltip — is written once, in `src/AppCatalog.coffee`, keyed by class NAME, and
-both modes reach it through the single `AppLauncherWdgt._fromCatalogEntry`
+every launcher is built from it by the single `AppLauncherWdgt.forAppNamed`
 path. ⚠⚠ **One reader, not two copies that must agree** — because the failure a second copy produces
 is not disagreement but **INCOMPLETENESS**: a field present in one and simply absent from the other,
 which reads as correct and is invisible to every gate (nothing asserts a tooltip). A checker that
@@ -451,7 +451,7 @@ with `sources: "none"` may not ship a lazy part at all (`lib/profile.js` fails t
 part's source *is* its code, since the image is harvested by booting `index.html`, where lazy parts
 do not load). So the appliance has no Makers — no Docs, Sheets, Slides, Dashboards, Draw,
 Patch programming, Generic panel or Super toolbar — and, correctly, no icons for them either: an
-eager launcher on a tree without its engine is a desktop icon whose click can only reject. An
+icon on a tree without its engine is one whose click can only reject. An
 appliance that wants the Makers back wants `sources: "lazy"`, which is a different artifact.
 
 ---

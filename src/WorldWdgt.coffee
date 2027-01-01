@@ -929,11 +929,11 @@ class WorldWdgt extends IconGridPanelWdgt
 
     # ⚠⚠ EVERY DESKTOP ICON IS BUILT WITHOUT ITS APP. An icon needs its ART -- all of it core, below
     # -- and the app's class NAME; the launcher resolves that name to a part when it is CLICKED
-    # (AppLauncherWdgt's lazy mode). So the Makers' eight app classes sit
+    # (AppLauncherWdgt holds the name and nothing of the app). So the Makers' eight app classes sit
     # in the lazy 'authoring' part they already build from, Sheets Maker's SpreadsheetApp in lazy
     # 'spreadsheet' beside the grid it opens, the last opener's FridgeMagnetsApp in lazy
     # 'fizzytiles', and a session that never opens a Maker never downloads or compiles one.
-    # ⇒ what forces an eager launcher is BOOT-TIME REACHABILITY, and an icon is not its app: reading
+    # ⇒ what forces an app to be eager is BOOT-TIME REACHABILITY, and an icon is not its app: reading
     # a name at boot is not reaching the class. (Before this, an eager sliver part existed for each
     # lazy app precisely because createDesktop constructed the app to ask it for its title and icon.)
     # ⚠ The guard is canEverProvideClass, NOT `if SimpleDocumentApp?`: for a lazy class an existence
