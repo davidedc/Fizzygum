@@ -4235,6 +4235,14 @@ class Widget extends TreeNode
   _reactToBeingAdded: (whereTo, beingDropped) ->
     @_reLayoutSelf()
 
+  # THE DATAFLOW EDGES I BRING AS I JOIN THE WORLD, asked of every widget of a joining subtree
+  # (_addNoSettle): my wires', where I hold any (Wiring.declareEdges: the forward edges and a tracking
+  # wire's opposite one). A widget whose edges come from more than its wires adds its own
+  # (CalculatingPatchNodeWdgt: its formula's).
+  _declareDataflowEdges: ->
+    @wiring().declareEdges()  if @wires?
+    return
+
   # _addNoSettle (NOT add): these run from _addOrRemoveAdders during a layout pass, so a
   # self-settle would re-enter the flush guard; for the other caller
   # (showResizeAndMoveHandlesAndLayoutAdjusters, a menu action) it is byte-identical
@@ -4341,17 +4349,17 @@ class Widget extends TreeNode
     aWdgt._fullChanged()
     @__add aWdgt, atIndex: atIndex, skipExtentCalculation: true
     aWdgt._reactToBeingAdded @, beingDropped
-    # A subtree JOINING the live world brings every widget's wire RECORDS and none of its
-    # dataflow EDGES: the index is derived, never duplicated or serialized, and each client
-    # re-declares its own (dataflow spec §2). Only the add ROOT hears _reactToBeingAdded, so the
-    # declaration is the add's to make, for the whole subtree: every widget in it that holds
-    # wires declares them (Wiring.declareEdges), the forward edges and a tracking control's
-    # opposite one. Without it a copied or loaded circuit delivers nothing and the scrollbar of
-    # a duplicated or snapshot-loaded viewport does not follow its content: no fire derives an
-    # edge (Wiring.fire). It moves no value: a copy arrives saying what its original says.
-    # Idempotent, and asked only of a widget that holds wires.
+    # A subtree JOINING the live world brings every widget's wire RECORDS and formula TEXT and
+    # none of its dataflow EDGES: the index is derived, never duplicated or serialized, and each
+    # client re-declares its own (dataflow spec §2). Only the add ROOT hears _reactToBeingAdded,
+    # so the declaration is the add's to make, for the whole subtree: every widget in it declares
+    # the edges it brings (_declareDataflowEdges), its wires' and, for a calculating node, its
+    # formula's. Without it a copied or loaded circuit delivers nothing, the scrollbar of a
+    # duplicated or snapshot-loaded viewport does not follow its content and a copied node whose
+    # formula names a time source does not tick: no fire derives an edge (Wiring.fire). It moves
+    # no value: a copy arrives saying what its original says. Idempotent.
     unless aWdgt.isOrphan()
-      aWdgt.forAllChildrenBottomToTop (each) -> each.wiring().declareEdges() if each.wires?
+      aWdgt.forAllChildrenBottomToTop (each) -> each._declareDataflowEdges()
     if previousParent?._reactToChildRemoved?
       previousParent._reactToChildRemoved aWdgt
 
@@ -4387,9 +4395,9 @@ class Widget extends TreeNode
   # shortcut's press, whose receiver is the world). The person's GESTURE tells me, once, after its edit.
   # The edit verbs it drives -- injectProperty and its add, duplicate, rename and remove twins, evaluateString --
   # tell no one, as a class's meta-object tells no one (Class.applyMemberEdit): the product calls
-  # them too, as plumbing (a patch node compiles its formula with evaluateString on every recompute, a
-  # load re-injects each {"$src"}), where there is no edit of a person's to show. What layout and paint
-  # derive from my code follows on the next frame; what my code already STORED does not, until its next
+  # them too, as plumbing (a load re-injects each {"$src"}), where there is no edit of a person's to
+  # show. What layout and paint derive from my code follows on the next frame; what my code already
+  # STORED does not, until its next
   # trigger (an edit changes code, not state). And the edit may be what mends a widget whose paint or step
   # threw -- a run reaches whatever it names, not only me -- so every banned widget gets another chance
   # (WorldWdgt.noteCodeStepped).

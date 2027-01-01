@@ -211,7 +211,8 @@ class DataflowEngine
 
   # Remove the REFERENCE edges into this node: the plain ones, with no action and not `firesOnAnyChange`,
   # which a formula declares for the names it reads (a cell it references, a time source). Its holder
-  # drops them as it commits a new text, before declaring the new formula's (SheetCellRecord.commitSource).
+  # drops them as it commits a new text, before declaring the new formula's (SheetCellRecord.commitSource,
+  # CalculatingPatchNodeWdgt._takeTextAsFormula).
   # It spares the WIRES into the node (records with an action: they are their producers' to cut) and
   # any re-reading subscription (the subscriber's own to revoke, removeAnyChangeEdge). A time source
   # losing its last subscriber deregisters from the stepping loop, as at a node's death
@@ -412,8 +413,9 @@ class DataflowEngine
 
   # ── TIME SOURCES (spec §6) — lazily-built world singletons ───────────────────────────────
   # A time source is a pure dataflow SOURCE (dataflowValue, no dataflowRecompute) that ticks itself
-  # stale via the stepping loop while — and only while — a cell depends on it. Built on first
-  # subscription and kept for the world's life; the sheet's `seconds`/`frame` bindings are edges
+  # stale via the stepping loop while — and only while — a formula's holder (a cell, a calculating
+  # node) depends on it. Built on first
+  # subscription and kept for the world's life; a formula's `seconds`/`frame` bindings are edges
   # into these (Formula.declareTimeEdgesInto). Never serialized (this engine is a $wk singleton; its
   # own-props are never walked — see the class header).
 

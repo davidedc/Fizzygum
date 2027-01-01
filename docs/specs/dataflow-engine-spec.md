@@ -96,8 +96,9 @@ Node roles:
 - The engine keeps a **derived, disposable index** of all edges (forward + reverse
   adjacency), rebuilt on load, on copy, on wire creation/removal, on formula commit. For a
   copied or restored subtree the rebuild happens as it JOINS the world: `Widget._addNoSettle`
-  has every widget in the subtree that holds wires declare them (`Wiring.declareEdges`): the
-  forward edges and a tracking control's reverse one. The add makes the declaration because only
+  has every widget in the subtree declare the edges it brings (`Widget._declareDataflowEdges`): its
+  wires' (`Wiring.declareEdges`, the forward edges and a tracking control's reverse one) and, for a
+  calculating node, its formula's time edges. The add makes the declaration because only
   the add root hears `_reactToBeingAdded`, and no fire makes it later: a fire derives no edge (one
   that did could serve only a widget changed at event time, and a widget driven by a wire fires
   inside a pass). A wire list that changes while a pass walks the index is held by the engine and

@@ -150,7 +150,10 @@ const METHOD_CEILINGS = {
   // Lowered 423 -> 422 on 2026-12-30 (the wires-for-any-value-widget plan's U1): openTargetPropertySelector and
   // _popUpTargetPropertyMenu went to the Wiring that the one new method, wiring, answers -- a widget that produces
   // a value drives others through it, where only a ControllerWdgt could.
-  Widget: { file: 'basic-widgets/Widget.coffee', ceiling: 422 },
+  // Raised 422 -> 423 on 2026-12-31 under the owner's standing ruling of 2026-11-16 (the node-as-cell plan's U2):
+  // _declareDataflowEdges, the one question the add of a joining subtree asks of every widget in it -- the dataflow
+  // edges it brings: its wires' here, and its formula's too where a class says so (a calculating node).
+  Widget: { file: 'basic-widgets/Widget.coffee', ceiling: 423 },
   // raised 126 -> 128 on 2026-11-16, owner-approved (the right shape over the count): content in view mode refuses
   // restyling through one public funnel, editableEditorFocus, and the edit-mode flip is announced by its own
   // intent-named notification, noteEditModeChanged. Raised 128 -> 129 on 2026-11-18 for the toolbar residue's U3, on

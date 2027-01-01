@@ -309,7 +309,7 @@ class Wiring
   # so this is for a list that reached its widget with NO verb: the wires a widget was copied or loaded with.
   # The engine's index is derived, never copied or saved (dataflow spec §2), so such a widget arrives with its
   # records and none of its edges. A subtree joining the world asks this of every widget in it that holds wires
-  # (Widget._addNoSettle). The engine asks it too, of a widget whose list a verb changed while a pass walked, as
+  # (Widget._declareDataflowEdges, asked by Widget._addNoSettle). The engine asks it too, of a widget whose list a verb changed while a pass walked, as
   # that walk ends (DataflowEngine.ensureWireEdges).
   #   ⚠ The declaration cannot wait for the widget's first fire: a widget DRIVEN by a wire fires its own wires
   # inside a pass, where the index stands still, so a copied or loaded circuit would stop at its first driven

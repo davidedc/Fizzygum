@@ -493,13 +493,16 @@ const JOIN_CALL = new RegExp('[@.]\\s*' + TIERS.join + '\\b');   // the join lan
 // JOINS an already-open layout pass instead of throwing the flow-violation guard (it IS the reactive-connection
 // settle lane -- see [P]); reaching one by a hard-coded @/.-textual call is a way to smuggle "a setText that never
 // throws" past that guard. The ONLY legitimate textual callers are the patch nodes' recalculateOutput renders (a
-// node rendering its OWN output mid-cascade -- connection-cascade-settle-fix-plan.md step 4). The reactive dispatch
+// node rendering its OWN output mid-cascade -- connection-cascade-settle-fix-plan.md step 4) and the calculating
+// node's dataflowNoteError (the same render for a formula that threw: the engine calls it from the catch around
+// that node's recompute, inside the same pass, and it writes the error's badge in the node's output box). The reactive dispatch
 // (DataflowEngine._deliverWireValue) resolves the connector name at RUNTIME (@target[actionToCall]) and is invisible
 // to this name-scanner regardless. Extend the allowlist only when another genuine mid-cascade self-render appears.
 // Keyed by caller METHOD NAME in any class, like [O]'s: an entry that excuses no call this run FAILS as stale
 // (STALE_ALLOWLIST_ENTRY).
 const CONNECTOR_CALL = /[@.]\s*(_\w+Connector)\b/;
-const CONNECTOR_CALLER_ALLOWLIST = new Set(['recalculateOutput']);
+// hand-list-sanctioned: check-layering.js fails STALE_ALLOWLIST_ENTRY on an entry that excuses no connector call
+const CONNECTOR_CALLER_ALLOWLIST = new Set(['recalculateOutput', 'dataflowNoteError']);
 
 // [R] USERLAND-PUBLIC-METHODS (Tier I, 2026-07-03, docs/archive/layout-optimizations-and-oo-cleanup-plan.md §7 I12). MenusHelper
 // is the STANDARD-USER-USE exemplar: it builds the windows/panels a user creates from the menus, so -- per the owner's

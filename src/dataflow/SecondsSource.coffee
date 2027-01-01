@@ -13,7 +13,7 @@
 # rendering a pure function of the event stream (spec §10 determinism).
 #
 # ── ITS PRIVATE TRANSDUCER IS THE STEPPING LOOP ──────────────────────────────────────────────
-# While it has subscriber edges (a `seconds` cell) it registers in world.steppingWdgts at fps:1,
+# While it has subscriber edges (a cell or a calculating node whose formula names `seconds`) it registers in world.steppingWdgts at fps:1,
 # and its step() does exactly ONE thing: markStale itself. So about once per second the drain
 # re-runs every dependent cell, each PULLING the current value. NOTIFICATIONS CARRY NO VALUE. The
 # engine's edge verbs keep @subscriberCount and call subscriberCountChanged as cells

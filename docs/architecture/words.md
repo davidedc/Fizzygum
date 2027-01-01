@@ -71,9 +71,10 @@ role") applied to prose, and the same shape as the damage/dirty law in
   no corner is named for what it does: a cell edit accepted (`_acceptEditNoSettle`), a pending stamp laid
   (`_layPendingStamp`), a wire value delivered (`_deliverWireValue`), a row's reflection re-read
   (`_rereadReflectionNoSettle`), a saved class record replayed (`SourceEditsRegistry._replayClassRecord`).
-- In prose, commit is a person's act, in two subsystems of their own, nowhere near a corner: a source entered into a
-  spreadsheet cell (its public `SheetCellRecord.commitSource`, called by scripts and tests:
-  [`../../src/spreadsheet/CLAUDE.md`](../../src/spreadsheet/CLAUDE.md)) and a pending text laid into a drawing
+- In prose, commit is a person's act, in two subsystems of their own, nowhere near a corner: a formula's text taken
+  by what computes with it, the source entered into a spreadsheet cell (its public `SheetCellRecord.commitSource`,
+  called by scripts and tests: [`../../src/spreadsheet/CLAUDE.md`](../../src/spreadsheet/CLAUDE.md)) or the text of a
+  calculating node's formula box (its private `_takeTextAsFormula`), and a pending text laid into a drawing
   ([`paint.md`](paint.md)). `Class.applyMemberEdit` is the meta-object's one way to change a member; a rule or a verb
   applies; a commit point is git's.
 

@@ -57,9 +57,11 @@ is core.
 A `Formula` is a typed text compiled ONCE (`new Formula source, clientNameScan`): the function it
 means and the names it reads, bound as the function's parameters by one scan of the source
 (comments and strings stripped). It is core because it names no client: its HOLDER, the dataflow
-node that computes with it (a sheet's cell, `SheetCellRecord`), states its own names as a pattern (a
-cell: cell addresses) and says what each is worth as the formula computes
-(`valueFor scope, clientValueOf`, `scope` being `@` inside the formula). The other names are the
+node that computes with it (a sheet's cell, `SheetCellRecord`; a calculating node,
+`CalculatingPatchNodeWdgt`), states its own names as a pattern (a cell: cell addresses; a node:
+`in1` to `in4`) and says what each is worth as the formula computes
+(`valueFor scope, clientValueOf`, `scope` being `@` inside the formula: a cell's sheet, a node
+itself). The other names are the
 formula's own, the same for every holder: each `FormulaHelpers` static (`mix`), and the time names
 `seconds` / `frame` (`Formula.TIME_SOURCES`, one table for the scan, the value and the edge).
 
@@ -69,17 +71,28 @@ formula's own, the same for every holder: each `FormulaHelpers` static (`mix`), 
 - **Errors are values** (`FormulaError`, spec §9.6): a text that does not compile makes a formula
   whose value is a `#SYNTAX` error; a name whose value is an error makes the formula that same
   error, before it runs; a formula that throws is caught by the engine around the holder's
-  recompute, and the holder's `dataflowNoteError` answers a `#ERR`.
+  recompute, and the holder's `dataflowNoteError` answers a `#ERR`. A cell's value IS the error, so
+  the cells reading it show it too; a calculating node shows the badge in its output box and
+  delivers nothing, so what it drives keeps the last value it computed.
 - **A formula's edges are its holder's to declare, at its commit.** The holder first drops the
   edges of the formula it held, `removeReferenceEdgesInto` (the plain records into the node, with no
   action and not `firesOnAnyChange`: wires into the node and re-reading subscriptions are spared),
-  then declares the new ones: its own (a cell: one from each cell it names, cycle-checked) and the
-  time names' (`Formula.declareTimeEdgesInto`).
+  then declares the new ones: its own (a cell: one from each cell it names, cycle-checked; a node:
+  none, its inputs come by wires) and the time names' (`Formula.declareTimeEdgesInto`).
+- **A cell commits as its edit is accepted; a node, whenever nobody is typing in its formula box**:
+  as an edit of the box ends, however it ends, and at any change of its text made with no caret in
+  it (a program's, an undo from outside the box, a wire's). The box's text tells the node of both
+  (`StringWdgt.checkIfTextContentWasModifiedFromTextAtStart`, `TextWdgt.noteEditEnded`), and while a
+  person types the node computes with the formula committed last
+  (`CalculatingPatchNodeWdgt.textContentModified`).
+- **A copied or loaded node declares its formula's time edges as it JOINS the world**
+  (`_declareDataflowEdges`, below), never as it is copied or loaded: a node never added would stay
+  in the engine's maps.
 
 ## Time sources & the subscriber count (spec §6)
 
-A "ticking" cell is an ORDINARY node with an edge FROM a time source — there is no volatile-cell
-concept (NOMENCLATURE). The engine keeps each source ticking **only while something needs it**:
+A "ticking" cell (or calculating node) is an ORDINARY node with an edge FROM a time source — there
+is no volatile-cell concept (NOMENCLATURE). The engine keeps each source ticking **only while something needs it**:
 `addEdge` and the verbs that remove an edge call `_notifySubscriberCount(producer)`, which — for a producer that
 implements `subscriberCountChanged` (a time source does; a cell does not) — reports its current
 out-edge count. The source registers in the stepping loop on the `0 → positive` crossing and
@@ -100,8 +113,8 @@ and engine delivery is the only path:
   eagerly: a wire has its edge the moment it is made, by the "Connect to" menu or in code (a
   `ViewportWdgt` scrollbar's `@hBar.wiring().trackTarget @, "setScrollX"`, the prompt slider's
   `slider.wiring().declareWireTo @, "takeSliderValue"`). A widget that JOINS the world with wires it
-  was copied or loaded with declares them then (`Wiring.declareEdges`, asked of the whole joining
-  subtree by `Widget._addNoSettle`). ⚠ The index STANDS STILL while a pass walks it: a list that
+  was copied or loaded with declares them then (`Wiring.declareEdges`, by the widget's
+  `_declareDataflowEdges`, asked of the whole joining subtree by `Widget._addNoSettle`). ⚠ The index STANDS STILL while a pass walks it: a list that
   changes inside a pass (a cell wiring to itself the widget its formula made, a sink making or
   cutting a wire) is HELD by the engine and declared as that walk ends (`_declareHeldWireLists`),
   so the wire has its edge for the next pass of the same drain, the one that walks the offer it
@@ -126,7 +139,8 @@ and engine delivery is the only path:
 - **Calc-style patch nodes** carry `dataflowRecompute` on their shared base (`PatchNodeWdgt` — run
   the node's computation over the stored inputs → `@output`), and their `updateTarget` is
   unconditionally `markStale`. It derives no edge and needs none: a node's wires are declared as the
-  verbs make them, or as the node joins the world with them.
+  verbs make them, or as the node joins the world with them, and a calculating node's formula's time
+  edges as it commits its formula, or as it joins ("Formulas" above).
 - **An action a wire can reach must be drain-safe.** The prompt slider's action reaches `edit()`
   (public and self-settling, illegal mid-drain-flush), so it is a `public / _NoSettle / _Connector`
   trio that JOINS the drain settle (`NumberPromptWdgt.takeSliderValue`, over
@@ -158,8 +172,9 @@ engine keeps only a **derived, disposable** forward+reverse index (`@edgesFrom` 
 edges live locally on the widgets (a controller's `@wires`, one `WireSpec` each) and in formula text (a cell's
 references), so a duplicated or restored wired structure needs no engine fix-up — the client
 re-declares its edges. ⚠ For a copied or restored SUBTREE that happens as it joins the world:
-`Widget._addNoSettle` has every widget in the subtree that holds wires declare them
-(`Wiring.declareEdges`: the forward edges, and a tracking control's opposite one). The add makes it
+`Widget._addNoSettle` has every widget in the subtree declare the edges it brings
+(`Widget._declareDataflowEdges`: its wires', by `Wiring.declareEdges`, the forward edges and a
+tracking control's opposite one; a calculating node adds its formula's time edges). The add makes it
 because only the add ROOT hears `_reactToBeingAdded`, and no fire makes it later: a fire derives no
 edge, since one that did could serve only a widget changed at event time, and a widget DRIVEN by a wire
 fires inside a pass (without the declaration a copied or loaded circuit delivers nothing, and a
@@ -175,7 +190,7 @@ A node is any object held by identity. It MAY implement:
 | `dataflowRecompute() -> value` | a COMPUTING node's thunk (a cell's formula, a calc patch node). Absence = a pure source/sink. |
 | `dataflowValue() -> value` | current value, pulled by consumers and by the cutoff for non-computing nodes (a widget's `exportedValue()`). |
 | `dataflowApply(value)` | a RESERVED sink hook — no node implements it today; wire delivery goes through the engine's own `_deliverWireValue` instead. If ever implemented it must route via the target's `_<action>Connector` lane or a bare mutator, NEVER a public self-settling setter. |
-| `dataflowNoteError(error) -> value` | optional: turn a mid-recompute throw into the node's own error VALUE (a cell → a `FormulaError`). |
+| `dataflowNoteError(error) -> value` | optional: turn a mid-recompute throw into the node's own answer (a cell → a `FormulaError`, its value; a calculating node → its last output, the `#ERR` badge shown in its output box). |
 
 A node with neither `dataflowRecompute` nor `dataflowValue` is treated as **always-changed**
 (the safe default for a source), unless it was seeded only by `markNonValueChange`. Equality for the equal-value cutoff is `_valuesEqual`

@@ -55,11 +55,11 @@ class DegreesConverterApp extends WindowedApp
     # panel to ~181) the output box's third of the height is 27, so it takes its 28 and the formula
     # box the rest, its two lines included. calc2 at 186 still ends inside the 552px container.
     calcFrameExtent = new Point 241, 186
-    calc1 = new FrameWdgt new CalculatingPatchNodeWdgt("# °C → °F formula\n(in1)->Math.round in1*9/5+32")
+    calc1 = new FrameWdgt new CalculatingPatchNodeWdgt("# °C → °F formula\nMath.round in1*9/5+32")
     calc1._applyBounds (container.position().add new Point 148+xCorrection/2, 19), calcFrameExtent
     container._addNoSettle calc1
 
-    calc2 = new FrameWdgt new CalculatingPatchNodeWdgt("# °F → °C formula\n(in1)->Math.round (in1-32)*5/9")
+    calc2 = new FrameWdgt new CalculatingPatchNodeWdgt("# °F → °C formula\nMath.round (in1-32)*5/9")
     calc2._applyBounds (container.position().add new Point 148+xCorrection/2, 365), calcFrameExtent
     container._addNoSettle calc2
 

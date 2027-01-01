@@ -1,9 +1,10 @@
 # FormulaError — a failed computation IS its holder's value (spec docs/specs/dataflow-engine-spec.md
-# §9.6: "errors are values"). A formula's holder is a sheet's cell (Formula). A holder whose value is
-# a FormulaError is SETTLED: the dataflow drain moves on (it never spins on a throwing node), the
-# holder shows the error's badge where it shows its value, and a cell's references receive and
-# PROPAGATE the error value (a formula reading an errored cell yields that same error, short-circuit:
-# Formula.valueFor).
+# §9.6: "errors are values"). A formula's holder is a sheet's cell or a calculating node (Formula). A
+# holder whose formula is in error is SETTLED: the dataflow drain moves on (it never spins on a
+# throwing node) and the holder shows the error's badge where it shows its value. A cell's value IS
+# the error, and its references receive and PROPAGATE it (a formula reading an errored cell yields
+# that same error, short-circuit: Formula.valueFor). A calculating node shows the badge and delivers
+# nothing: what it drives keeps the last value it computed (CalculatingPatchNodeWdgt.recalculateOutput).
 #
 # Kinds:
 #   "SYNTAX"  the source did not compile (Formula)

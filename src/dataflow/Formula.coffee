@@ -3,21 +3,23 @@
 # a recompute never compiles).
 #
 # WHO HOLDS ONE: whatever computes a value from a text a person types. A sheet's cell (SheetCellRecord)
-# holds the formula of its source, and is the dataflow NODE the engine recomputes; I am what the holder
-# computes WITH. I name no sheet: a holder states its own names by a pattern and says what each is worth.
+# holds the formula of its source and a calculating node (CalculatingPatchNodeWdgt) the formula of its
+# formula box; each is the dataflow NODE the engine recomputes, and I am what it computes WITH. I name
+# neither: a holder states its own names by a pattern and says what each is worth.
 #
 # THE NAMES A FORMULA READS become the PARAMETERS of its function, found by ONE scan of the source
 # (comments and string literals stripped from a scan copy), in this order:
 #   - its holder's own names, the CLIENT names, which the holder states as a pattern (a cell: the
-#     addresses of cells, `A1`) and resolves as I compute (valueFor's `clientValueOf`). What edge a
-#     client name needs is the holder's business: a cell declares one from the cell it names;
+#     addresses of cells, `A1`; a calculating node: its inputs, `in1`) and resolves as I compute
+#     (valueFor's `clientValueOf`). What edge a client name needs is the holder's business: a cell
+#     declares one from the cell it names, and a node's inputs come by its wires and need none;
 #   - the FormulaHelpers names (`mix`), each bound to the helper itself;
 #   - the time names `seconds` and `frame` (TIME_SOURCES), each bound to its source's value as I
 #     compute, and each an edge from that source into the holder's node (declareTimeEdgesInto), so the
 #     holder is recomputed at each tick.
 # The wrapper is `"(boundNames) ->\n  <indented source>"`, compiled by compileFGCode (bare) and
 # evaluated to the function. It is a THIN arrow: `@` inside a formula is whatever the holder computes
-# me against (valueFor's `scope`: a cell's sheet), with full access to the world and no sandbox
+# me against (valueFor's `scope`: a cell's sheet, a calculating node itself), with full access to the world and no sandbox
 # (spec §9.2).
 #
 # AN ERROR IS A VALUE (spec §9.6, FormulaError). A text that does not compile makes a formula that

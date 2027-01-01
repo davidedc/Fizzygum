@@ -953,9 +953,14 @@ class TextWdgt extends StringWdgt
   # takes back a whole edit, would leave me standing empty. What takes back that typing is what takes back my making,
   # the step of the page I was made on (PanelWdgt.noteWidgetMadeOnMe), and I go with my letters. A later edit of me
   # starts from letters, and its typing is kept.
+  #   WHOEVER FOLLOWS MY CHANGES HEARS HOW MY TEXT STANDS, once more, now that nobody is typing in me
+  # (checkIfTextContentWasModifiedFromTextAtStart, the notice each change of my text gives): a follower that waits
+  # for an edit to end before taking my text takes it here (CalculatingPatchNodeWdgt.textContentModified: a node's
+  # formula). The others are told what they were told at my last change.
   noteEditEnded: ->
     @boxFollowsItsLetters = false  if @boxFollowsItsLetters
     @forgetUndoHistory()  if @goesWhenLeftEmpty and @undoLeadsBackToNoLetters()
+    @checkIfTextContentWasModifiedFromTextAtStart()
     return
 
   #: evaluating code
