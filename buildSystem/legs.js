@@ -118,7 +118,7 @@ const LEGS = [
   // leg that sees what no replay of the suite can and costs one browser: the product page's apps, a lazy part, every
   // menu row, every pin, the drain station, the docs' rules (the `refs` leg's second step), a frame laid again, a
   // saved world. What stays the gauntlet's alone is what costs a share of the width for minutes — the real clock, dpr 2
-  // past the `fracplane` rider, WebKit, the finger, the seven audits past paint's, the script twins past dpr 1, the
+  // past the `fracplane` rider, WebKit, the finger, normal speed, the seven audits past paint's, the script twins past dpr 1, the
   // scripting API's hold, the headless self-tests — and the references' pixels, minutes of one core.
   { name: 'apps', in: ['presuite', 'gauntlet'],
     steps: [{ cwd: 'tests', script: 'scripts/smoke-apps-headless.js', args: [] }],
@@ -259,6 +259,26 @@ const LEGS = [
   { name: 'finger', in: ['gauntlet'],
     steps: [{ suite: ['--pointer=finger', '--browser=webkit', '--dpr=2', '--shards={SHARDS}'] }],
     headline: SUITE, verb: 'finger' },
+  // THE WATCHED SPEED: the suite at the speed a person watching the harness page sees it played (--speed=normal, the
+  // page's default), under a mouse and as a finger. Every other replay plays at `fastest`, where a gesture's spans are
+  // 3% of what a test asks for, so a gesture that meets a recognition window only at its full length passes them all
+  // and fails the person watching: a plain window drag whose rest outlasted the drag-embed dwell armed an embed, and a
+  // finger's drag was sampled by the span it played in (eight tests under a mouse and seventeen under a finger,
+  // unseen until counted, 2027-01-01: Fizzygum-tests/DETERMINISM.md §3s). On the virtual frame clock, as the
+  // presuite's suites are: at this speed the real clock takes 22 minutes of eight browsers for the failures the
+  // virtual one showed in three.
+  //   EACH HOLDS TWICE THE BROWSERS IT LAUNCHES, as the static leg holds its node processes: 2 shards, counted 4. A page
+  // on the virtual clock computes without pause, and its browser keeps two cores busy where a real-clock one keeps
+  // under one (measured 2027-01-01, the machine's own load taken off: 2 browsers at this speed 4.1 cores and 4
+  // browsers 8.9, 4 at `fastest` 8.2 on the virtual clock and 3.4 on the real one). Counted at their shards, 4 each,
+  // the two started beside the static leg and took eighteen cores of sixteen: eight of its self-tests ran 250 to 290 s
+  // side by side and four gate launches passed their 120-s bound (2027-01-01).
+  { name: 'normalspeed', in: ['gauntlet'], browsers: 4,
+    steps: [{ suite: ['--speed=normal', '--clock=virtual', '--shards=2'] }],
+    headline: SUITE },
+  { name: 'normalspeed-finger', in: ['gauntlet'], browsers: 4,
+    steps: [{ suite: ['--speed=normal', '--clock=virtual', '--pointer=finger', '--shards=2'] }],
+    headline: SUITE },
   // THE SCRIPT TWINS (docs/archive/two-mode-tests-plan.md, Phase 7): every other replay of the suite again, driven by
   // public method wherever a step or a verb has a script body (--drive=script), held to the same references and the
   // same audits — a script body that leaves a different world, or reaches it by a path an audit refuses, is seen at

@@ -547,7 +547,9 @@ const sleptNote = (name) => (slept.has(name) ? `, slept ${slept.get(name)}s` : '
 // one slows, and every wall-clock reading in the run measures contention instead of the work (the waves this replaced
 // asked for ~2× the width, and their legs failed on time). So a run holds at most WIDTH browsers at any moment: every leg
 // holds its browsers from the budget — a sharded leg its shards, any other row its `browsers` (legs.js) — and waits for
-// them. A leg wider than the share starts first: the run's start is the one moment every browser is free, and once the
+// them. (A browser on the virtual frame clock does not wait, and keeps two cores busy: a gauntlet leg on that clock is
+// counted at twice the browsers it launches, legs.js THE WATCHED SPEED.)
+// A leg wider than the share starts first: the run's start is the one moment every browser is free, and once the
 // run is going the legs that fit in a share take each share as it frees, so a wider leg would wait for the run's tail and
 // say its verdict last (the static leg, 8 at a share of 4, started at ~2870 s of a 2931-s gauntlet, 2026-12-15; first,
 // the run ends ~7 s later on a model of that run's legs, and a gate failure shows in its first minute). Then legs start
