@@ -119,8 +119,8 @@ A scrolling container decomposes into three responsibilities, each with an hones
    its own (`DrawingViewportWdgt.dropReceiverForPointsOnMyBody`), and the window holding it asks the
    pane for the points of the window's body (`FrameWdgt.dropReceiverForPointsOnMyBody`), so a release
    on the window's body around the drawing (its room, its grip strip beside the grip, beside a docked band) stamps it too, moved first inside the drawing's visible box. The color/alpha up-relays that keep the viewport's mimic true
-   are NOT here — every panel-family plane relays, so they live on `PanelWdgt` (see
-   Boundaries).
+   are NOT here — every plane relays, a panel or a stack, so they live on the clipping base
+   class, `ClippingWdgt` (see Boundaries).
 3. **`PanelWdgt`** — purely the SURFACE class: a clipping, drop-accepting, free-placement
    editing surface (the desktop family, the shelf, transform islands, the spreadsheet cells
    plane). It has no scroll personality of its own: no back-pointer, no stored role — where
@@ -491,8 +491,8 @@ generic viewport is "viewport"; composites take their contents' name
   interception from `ViewportWdgt` to the clipping base class (`ClippingWdgt`), making scrollability a
   property of every panel — is designed but deliberately unlifted until a second user
   exists (the plan's owner-gated Phase 4).
-- The color/alpha up-relay serves EVERY plane: the pair lives on `PanelWdgt` (parent-soaked,
-  a no-op under any non-viewport parent), and the stack — a `Widget`, not a panel — declares
-  its own; only `ViewportWdgt` implements the receiving hooks.
+- The color/alpha up-relay serves EVERY plane: the pair lives on `ClippingWdgt`, the base a
+  panel and the vertical stack share (parent-soaked, a no-op under any non-viewport parent);
+  only `ViewportWdgt` implements the receiving hooks.
 - Viewport-anchored vs plane-anchored children is answered STRUCTURALLY: a child of the
   viewport is fixed chrome, a child of the plane scrolls.

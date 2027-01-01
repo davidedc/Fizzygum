@@ -81,19 +81,6 @@ class VerticalStackPanelWdgt extends ClippingWdgt
   managesOwnScrollPinning: ->
     true
 
-  # keep an enclosing viewport's MIMIC paint values true when I am recolored/faded DIRECTLY —
-  # the same parent-soaked pair PanelWdgt gives every panel-family plane (I extend Widget, so
-  # I declare it myself); a no-op under any non-viewport parent.
-  setColor: (aColor) ->
-    aColor = super aColor
-    @parent?._reactToChildColorChanged? @, aColor
-    return aColor
-
-  setAlphaScaled: (alpha) ->
-    alpha = super alpha
-    @parent?._reactToChildAlphaChanged? @, alpha
-    return alpha
-
   # _addNoSettle -- the non-settling core of add(): Widget.add, the one public settle wrapper, reaches
   # it by late binding. The stack-specific work (_resizeToWithoutSpacing + the drop's sibling slot)
   # only uses immediate mutators / structural cores, so build-time / layout-time / teardown adders

@@ -275,3 +275,22 @@ class ClippingWdgt extends Widget
     @children.forEach (child) ->
       child.__commitMoveBy delta
     @_changed()
+
+  #: accessing
+
+  # Keep an enclosing viewport's MIMIC paint values true when its plane is recolored/faded
+  # DIRECTLY — a parent-soaked notification, a no-op under any non-viewport parent
+  # (ViewportWdgt._reactToChildColorChanged guards on `child is @contents`). Living here, every
+  # widget that can be a viewport's plane relays — a panel of any kind (the default
+  # ScrolledPaneWdgt, a FolderPanelWdgt, a ToolPanelWdgt) and a vertical stack alike.
+  setColor: (aColor) ->
+    aColor = super aColor
+    @parent?._reactToChildColorChanged? @, aColor
+    return aColor
+
+  #: pins and dataflow
+
+  setAlphaScaled: (alpha) ->
+    alpha = super alpha
+    @parent?._reactToChildAlphaChanged? @, alpha
+    return alpha

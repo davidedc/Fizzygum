@@ -73,25 +73,6 @@ class PanelWdgt extends ClippingWdgt
     world.untitledNamingService.noteShortcutCreated()
     return newFolderWindow
 
-  #: accessing
-
-  # Keep an enclosing viewport's MIMIC paint values true when a plane is recolored/faded
-  # DIRECTLY — a parent-soaked notification, a no-op under any non-viewport parent
-  # (ViewportWdgt._reactToChildColorChanged guards on `child is @contents`). Living here, every
-  # panel-family plane relays — the default ScrolledPaneWdgt, a FolderPanelWdgt, a ToolPanelWdgt
-  # alike; VerticalStackPanelWdgt (a Widget, not a panel) declares the same pair itself.
-  setColor: (aColor) ->
-    aColor = super aColor
-    @parent?._reactToChildColorChanged? @, aColor
-    return aColor
-
-  #: pins and dataflow
-
-  setAlphaScaled: (alpha) ->
-    alpha = super alpha
-    @parent?._reactToChildAlphaChanged? @, alpha
-    return alpha
-
   #: layout
 
   # The panel half of the scrolled-content contract (scroll-frame role plan P5): the PURE
